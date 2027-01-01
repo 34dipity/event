@@ -1,5 +1,10 @@
-import type { Catalog, CatalogFailure, Edition } from "@event/application";
-import type { Result } from "@event/domain";
+import type {
+	Catalog,
+	CatalogFailure,
+	Clock,
+	Edition,
+} from "@event/application";
+import type { Instant, Result } from "@event/domain";
 import { POINTER_PATH, pointedManifest } from "./pointer.ts";
 import { storedEdition } from "./stored-edition.ts";
 import {
@@ -26,6 +31,28 @@ async function pointedEdition(
 		: manifest;
 }
 
-export function storedCatalog(read: ReadFile): Catalog {
-	return { edition: () => pointedEdition(read) };
+interface KeptEdition {
+	readonly edition: Edition;
+	readonly since: Instant;
+}
+
+export function storedCatalog(
+	read: ReadFile,
+	clock: Clock,
+	keepForMilliseconds: number,
+): Catalog {
+	let kept: KeptEdition | undefined;
+	return {
+		edition: async () => {
+			const now = clock.now();
+			if (kept && Math.abs(now - kept.since) < keepForMilliseconds) {
+				return { ok: true, value: kept.edition };
+			}
+			const found = await pointedEdition(read);
+			if (found.ok) {
+				kept = { edition: found.value, since: now };
+			}
+			return found;
+		},
+	};
 }

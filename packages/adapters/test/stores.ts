@@ -1,10 +1,11 @@
 import type {
 	Catalog,
 	CatalogFailure,
+	Clock,
 	Edition,
 	EditionContent,
 } from "@event/application";
-import type { Result } from "@event/domain";
+import { instant, type Result } from "@event/domain";
 import * as adapters from "../src/index.ts";
 import { accepted, known } from "./contents.ts";
 
@@ -61,8 +62,19 @@ export function pathIn(store: Store, kind: string): string {
 	return known(pathsIn(store, kind)[0]);
 }
 
-export function catalogOver({ read }: Store): Catalog {
-	return adapters.storedCatalog(read);
+interface TestClock extends Clock {
+	time: number;
+}
+
+export function clockFrom(time: number): TestClock {
+	const clock: TestClock = { time, now: () => known(instant(clock.time)) };
+	return clock;
+}
+
+export const KEEP_FOR = 60_000;
+
+export function catalogOver({ read }: Store, clock = clockFrom(0)): Catalog {
+	return adapters.storedCatalog(read, clock, KEEP_FOR);
 }
 
 export async function keptEdition(store: Store): Promise<Edition> {
