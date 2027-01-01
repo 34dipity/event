@@ -6,3 +6,10 @@ export function accepted<Value>(made: Result<Value, string>): Value {
 	}
 	return made.value;
 }
+
+export function known<Value>(made: Value | undefined): Value {
+	if (made === undefined) {
+		throw new Error("The domain refuses a value of a sample.");
+	}
+	return made;
+}
