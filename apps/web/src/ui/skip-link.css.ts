@@ -6,13 +6,12 @@ import { token } from "./tokens.ts";
 export const skipLink = style([
 	button,
 	{
-		marginBlock: token("space-2"),
-		marginInlineStart: margin,
+		position: "absolute",
+		insetBlockStart: token("space-2"),
+		insetInlineStart: margin,
+		zIndex: 1,
 		selectors: {
-			"&:not(:focus, :active)": {
-				position: "absolute",
-				clipPath: "inset(50%)",
-			},
+			"&:not(:focus, :active)": { clipPath: "inset(50%)" },
 		},
 	},
 ]);

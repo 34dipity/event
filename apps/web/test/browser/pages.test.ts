@@ -68,7 +68,7 @@ test("the link that skips the header shows each state of a secondary button", as
 		await page.goto(origin);
 		await page.focus(control);
 	};
-	const focus = `ink text; ink border of 2px; ${RING}`;
+	const focus = `ink text; ink border of 2px; paper surface; ${RING}`;
 	const pressed = "paper text; ink border of 2px; ink surface";
 	deepStrictEqual(
 		await inEveryEngine((browser) => looks(browser, control, reach)),
@@ -76,7 +76,7 @@ test("the link that skips the header shows each state of a secondary button", as
 			const states = {
 				rest: focus,
 				focus,
-				hover: `ink text; ink border of 3px; ink rule of 2px; ${RING}`,
+				hover: `ink text; ink border of 3px; ink rule of 2px; paper surface; ${RING}`,
 				pressed: name === "webkit" ? pressed : `${pressed}; ${RING}`,
 			};
 			return { light: states, dark: states };
@@ -175,7 +175,7 @@ test("a link to another site shows each state of the design", async () => {
 	);
 });
 
-test("the link that skips the header opens a line above it on focus alone", async () => {
+test("the link that skips the header lies over it on focus alone", async () => {
 	const script = `(() => {
 		const link = document.querySelector("body > a");
 		const { left, top, height } = link.getBoundingClientRect();
@@ -197,8 +197,8 @@ test("the link that skips the header opens a line above it on focus alone", asyn
 		await page.focus("body > a");
 		return { before, after: await page.evaluate(script) };
 	};
-	const phone = { link: [16, 8, 48], icon: 20 };
-	const desktop = { link: [96, 8, 48], icon: 20 };
+	const phone = { link: [16, 8, 48], icon: 20, header: 0 };
+	const desktop = { link: [96, 8, 48], icon: 20, header: 0 };
 	deepStrictEqual(
 		await inEveryEngine(async (browser) => ({
 			phone: await read(browser, 390),
@@ -206,12 +206,12 @@ test("the link that skips the header opens a line above it on focus alone", asyn
 		})),
 		alike({
 			phone: {
-				before: { shown: false, ...phone, header: 0 },
-				after: { shown: true, ...phone, header: 64 },
+				before: { shown: false, ...phone },
+				after: { shown: true, ...phone },
 			},
 			desktop: {
-				before: { shown: false, ...desktop, header: 0 },
-				after: { shown: true, ...desktop, header: 64 },
+				before: { shown: false, ...desktop },
+				after: { shown: true, ...desktop },
 			},
 		}),
 	);

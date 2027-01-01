@@ -42,6 +42,7 @@ export const button = style([
 		paddingBlock: `calc(${token("space-2")} - ${border})`,
 		paddingInline: `calc(${token("space-6")} - ${border})`,
 		border: `${border} solid ${ink}`,
+		backgroundColor: token("color-paper"),
 		textDecoration: "none",
 		"@media": {
 			"(hover: hover)": {
