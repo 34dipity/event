@@ -1,0 +1,69 @@
+import type * as domain from "../../src/index.ts";
+import { openDaysOf, runs } from "./span-model.ts";
+
+function padded(value: number): string {
+	return String(value).padStart(4, "0");
+}
+
+export function dayLine(entry: domain.DayEntry<domain.Scheduled>): string {
+	const { day, rank, end, lastDay, status, event } = entry;
+	const untimed = rank === "unstated" ? "untimed" : "whole run";
+	const place = typeof rank === "number" ? padded(rank) : untimed;
+	return [padded(day), place, event.id, end, lastDay, status].join(" ");
+}
+
+export interface ListedDays {
+	readonly event: domain.Scheduled;
+	readonly days: readonly domain.OpenDay[];
+	readonly run: domain.Spanned | undefined;
+}
+
+export function listedDays(event: domain.Scheduled): ListedDays {
+	const { schedule } = event;
+	if (schedule.kind === "dated") {
+		return { event, days: schedule.occurrences, run: undefined };
+	}
+	const run = runs(schedule) ? schedule : undefined;
+	return { event, days: openDaysOf(schedule), run };
+}
+
+const HELD: readonly string[] = ["scheduled", "rescheduled", "movedOnline"];
+
+function isHeld({ status }: domain.OpenDay): boolean {
+	return HELD.includes(status);
+}
+
+function liesIn({
+	first,
+	last,
+}: domain.DayRange): (held: domain.OpenDay) => boolean {
+	return ({ day }) => first <= day && day <= last;
+}
+
+function lineOf(event: domain.Scheduled, held: domain.OpenDay): string {
+	const { day, start, end, status } = held;
+	const rank = start === undefined ? "unstated" : start;
+	return dayLine({ day, rank, end, lastDay: undefined, status, event });
+}
+
+function wholeLine(
+	event: domain.Scheduled,
+	{ lastDay, status }: domain.Spanned,
+	{ day }: domain.OpenDay,
+): string {
+	return dayLine({ day, rank: "run", end: undefined, lastDay, status, event });
+}
+
+export function dailyLines(
+	{ event, days, run }: ListedDays,
+	range: domain.DayRange,
+): string[] {
+	if (run === undefined) {
+		return days.filter(liesIn(range)).map((each) => lineOf(event, each));
+	}
+	const opening = days.find(isHeld) ?? days[0];
+	return days
+		.filter((each) => each === opening)
+		.filter(liesIn(range))
+		.map((each) => wholeLine(event, run, each));
+}

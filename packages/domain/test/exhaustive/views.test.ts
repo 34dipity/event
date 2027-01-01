@@ -2,6 +2,7 @@ import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../../src/index.ts";
 import { countsOf } from "./enumeration.ts";
+import { compareDaily } from "./view-comparison.ts";
 import { chosenSpans, everyList } from "./view-scope.ts";
 
 test("the scope of the views holds lists, shorter spans, and runs", () => {
@@ -21,4 +22,10 @@ test("the scope of the views holds lists, shorter spans, and runs", () => {
 	});
 	strictEqual(lists.ranges.length, 28);
 	strictEqual(spans.ranges.length, 66);
+});
+
+test("dailyEntries agrees with a list of every day", () => {
+	ok("dailyEntries" in domain);
+	strictEqual(compareDaily(everyList()), 26_460);
+	strictEqual(compareDaily(chosenSpans()), 116_490);
 });
