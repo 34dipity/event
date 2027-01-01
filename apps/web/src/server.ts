@@ -11,7 +11,7 @@ export default createServerEntry({
 		}
 		const { pathname } = new URL(request.url);
 		return pathname.startsWith("/catalog/")
-			? catalogFile()
+			? catalogFile(pathname)
 			: render.fetch(request, options);
 	},
 });
