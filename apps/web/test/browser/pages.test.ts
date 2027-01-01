@@ -5,7 +5,7 @@ import { serveBuiltSite } from "../build/built-site.ts";
 import { alike, byEngine, inEveryEngine } from "./browsers.ts";
 import { findings } from "./findings.ts";
 import { looks } from "./looks.ts";
-import { places } from "./places.ts";
+import { gaps, places } from "./places.ts";
 
 const origin = await serveBuiltSite();
 
@@ -238,6 +238,20 @@ test("the footer stacks its links on a phone and puts them in a row at the end",
 	deepStrictEqual(
 		await inEveryEngine(read),
 		alike({ height: [208, 112, 112], end: [374, 928, 1344] }),
+	);
+});
+
+test("the parts of a page without sections stand 16 px apart", async () => {
+	const address = new URL("/nowhere", origin).href;
+	const parts = "h1, main p, main a";
+	deepStrictEqual(
+		await inEveryEngine((browser) =>
+			gaps(browser, address, parts, [390, 1440]),
+		),
+		alike([
+			[16, 16],
+			[16, 16],
+		]),
 	);
 });
 
