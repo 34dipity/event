@@ -12,10 +12,6 @@ export function dayNumber(value: number): DayNumber | undefined {
 	return isDayNumber(value) ? assume(value + 0) : undefined;
 }
 
-export function daysFrom(first: DayNumber, length: number): DayNumber[] {
-	return Array.from({ length }, (_, index) => assume(first + index));
-}
-
 export function daysBetween(first: DayNumber, last: DayNumber): DayNumber[] {
 	const length = last - first + 1;
 	return Array.from({ length }, (_, index) => assume(first + index));

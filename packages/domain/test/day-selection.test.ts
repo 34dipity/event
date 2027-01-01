@@ -35,3 +35,16 @@ test("selectDays refuses a period without a day or of more than 3,660 days", () 
 	}
 	deepStrictEqual(selected([], between(0, 3659)), []);
 });
+
+test("selectDays refuses a range that is reversed or outside its period", () => {
+	ok("selectDays" in domain);
+	const refused: [domain.DaySelector[], domain.SelectionRefusal][] = [
+		[[days(3, 3), days(9, 8)], "range-reversed"],
+		[[days(4, 31), days(3, 4)], "range-outside-period"],
+		[[days(31, 32)], "range-outside-period"],
+	];
+	for (const [selectors, reason] of refused) {
+		const made = domain.selectDays(selectors, between(4, 31));
+		deepStrictEqual(made, { ok: false, reason });
+	}
+});

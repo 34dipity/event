@@ -3,23 +3,35 @@ import { type DaySelector, daysOf } from "./day-selector.ts";
 import { accept, type Result, refuse } from "./result.ts";
 import type { DayRange } from "./schedule.ts";
 
-export type SelectionRefusal = "last-before-first" | "too-long";
+export type SelectionRefusal =
+	"last-before-first" | "too-long" | "range-reversed" | "range-outside-period";
 
 const LONGEST_PERIOD_IN_DAYS = 3660;
 
-function selectionRefusal(period: DayRange): SelectionRefusal | undefined {
+function selectionRefusal(
+	selectors: readonly DaySelector[],
+	period: DayRange,
+): SelectionRefusal | undefined {
 	const length = period.last - period.first + 1;
 	if (length < 1) {
 		return "last-before-first";
 	}
-	return length > LONGEST_PERIOD_IN_DAYS ? "too-long" : undefined;
+	if (length > LONGEST_PERIOD_IN_DAYS) {
+		return "too-long";
+	}
+	if (!selectors.every(({ first, last }) => first <= last)) {
+		return "range-reversed";
+	}
+	const isInside = ({ first, last }: DayRange): boolean =>
+		first >= period.first && last <= period.last;
+	return selectors.every(isInside) ? undefined : "range-outside-period";
 }
 
 export function selectDays(
 	selectors: readonly DaySelector[],
 	period: DayRange,
 ): Result<readonly DayNumber[], SelectionRefusal> {
-	const refusal = selectionRefusal(period);
+	const refusal = selectionRefusal(selectors, period);
 	if (refusal !== undefined) {
 		return refuse(refusal);
 	}
