@@ -37,7 +37,6 @@ test("line refuses a text that is no single checked line", () => {
 		["\u3000", "outer-space"],
 		["\u00A0a", "outer-space"],
 		["a\u3000", "outer-space"],
-		["\uFEFF名前", "outer-space"],
 		["上\n下", "forbidden-character"],
 		["上\u2028下", "forbidden-character"],
 		["上\t下", "forbidden-character"],
@@ -60,6 +59,22 @@ test("line refuses every class of forbidden character inside a text", () => {
 		const refused = { ok: false, reason: "forbidden-character" };
 		deepStrictEqual(domain.line(text), refused);
 	}
+});
+
+test("line refuses invisible characters, noncharacters, and tag characters", () => {
+	ok("line" in domain);
+	const refused = { ok: false, reason: "forbidden-character" };
+	const points = [
+		0xad, 0x180e, 0x200b, 0x2060, 0xfeff, 0xfffd, 0xfdd0, 0xfdef, 0xfffe,
+		0xffff, 0x1fffe, 0x10ffff, 0xe0000, 0xe0001, 0xe0041, 0xe007f,
+	];
+	for (const point of points) {
+		const text = `東${String.fromCodePoint(point)}京`;
+		deepStrictEqual(domain.line(text), refused);
+	}
+	deepStrictEqual(domain.line("\uFEFF名前"), refused);
+	const kept = "東\u{E0080}京";
+	deepStrictEqual(domain.line(kept), { ok: true, value: kept });
 });
 
 test("line names the first reason in its stated order", () => {

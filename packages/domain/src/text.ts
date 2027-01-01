@@ -11,7 +11,10 @@ export type LineRefusal =
 	| "not-normalized";
 
 const LONGEST_LINE_IN_CODE_POINTS = 200;
-const FORBIDDEN = /[\p{Cc}\p{Zl}\p{Zp}\p{Cs}\p{Bidi_Control}]/u;
+const CONTROLS = "\\p{Cc}\\p{Zl}\\p{Zp}\\p{Cs}\\p{Bidi_Control}";
+const NEVER_TEXT = "\\p{Noncharacter_Code_Point}\\uFFFD";
+const INVISIBLE = "\\u00AD\\u180E\\u200B\\u2060\\uFEFF\\u{E0000}-\\u{E007F}";
+const FORBIDDEN = new RegExp(`[${CONTROLS}${NEVER_TEXT}${INVISIBLE}]`, "u");
 const OUTER_SPACE = /^\s|\s$/u;
 
 function tooLong(text: string): boolean {
