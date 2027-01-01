@@ -1,6 +1,8 @@
-import { deepStrictEqual, ok } from "node:assert/strict";
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
+import { array, assert, constantFrom, property } from "fast-check";
 import * as domain from "../src/index.ts";
+import { serializedAddresses } from "./arbitrary-address.ts";
 import { brokenSentences, SENTENCES } from "./serialized-address.ts";
 
 const LABEL = "a".repeat(63);
@@ -61,4 +63,25 @@ test("webAddress refuses what the URL class keeps for each of these sentences", 
 			deepStrictEqual(domain.webAddress(text), { ok: false, reason }, text);
 		}
 	}
+});
+
+test("webAddress accepts exactly what the URL class keeps and no sentence refuses", async () => {
+	ok("webAddress" in domain);
+	const hosts = ["market", ".example", "x", "0", "-", ".", ":", "443", "@"];
+	const signs = ["/", "?", "#", "%", "%2e", " ", "'", "`", "^", "\\", "é"];
+	const pieces = array(constantFrom(...hosts, ...signs), { maxLength: 12 });
+	const check = (rest: readonly string[]): void => {
+		const text = `https://market.example${rest.join("")}`;
+		const known = brokenSentences(text)?.length === 0;
+		strictEqual(domain.webAddress(text).ok, known);
+	};
+	await assert(property(pieces, check));
+});
+
+test("webAddress accepts each short address that the URL class builds", async () => {
+	ok("webAddress" in domain);
+	const check = (text: string): void => {
+		strictEqual(domain.webAddress(text).ok, text.length <= 2000);
+	};
+	await assert(property(serializedAddresses, check));
 });
