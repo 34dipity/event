@@ -26,3 +26,9 @@ test("check runs every fast gate", () => {
 		"secrets",
 	]);
 });
+
+test("every gate that reads the web app writes its route tree first", () => {
+	for (const gate of ["typecheck", "lint", "unused"]) {
+		deepStrictEqual(prerequisites(gate), ["routes"], gate);
+	}
+});

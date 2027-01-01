@@ -12,12 +12,17 @@ toml-format:
 typos:
     typos
 
+# Write the route tree that TanStack Start derives from the route files.
+[working-directory('apps/web')]
+routes:
+    node write-route-tree.ts
+
 # Type-check every project and the references between them.
-typecheck:
+typecheck: routes
     tsc --build
 
 # Check formatting, import order, and lint rules with type information.
-lint:
+lint: routes
     biome check --error-on-warnings
     oxlint
 
@@ -26,12 +31,12 @@ architecture:
     depcruise packages
 
 # Report files, exports, and dependencies that nothing uses.
-unused:
+unused: routes
     knip --treat-config-hints-as-errors
 
-# Run the unit tests and the tests that prove each gate.
+# Run the unit tests, the page tests, and the tests that prove each gate.
 test:
-    node --test "test/gates/*.test.ts" "packages/*/test/**/*.test.ts"
+    node --test "test/gates/*.test.ts" "packages/*/test/**/*.test.ts" "apps/*/test/*.test.ts"
 
 # Report dependencies with a known vulnerability.
 audit:
