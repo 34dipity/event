@@ -57,6 +57,28 @@ test("a catalog reads its pointer again when the given time is over", async () =
 	}
 });
 
+test("the newest edition always costs a read of the pointer", async () => {
+	ok("storedCatalog" in adapters);
+	const store = await storeWith(contentOf([], 1));
+	const clock = clockFrom(START);
+	const catalog = catalogOver(store, clock);
+	const steps = [
+		[1, 0, "newest", 1, "current manifests"],
+		[2, 1, "kept", 1, ""],
+		[2, 1, "newest", 2, "current manifests"],
+		[2, 2, "newest", 2, "current"],
+		[3, 60_001, "kept", 2, ""],
+		[3, 60_002, "kept", 3, "current manifests"],
+	] as const;
+	for (const [published, passed, wanted, expected, reads] of steps) {
+		await publish(store, contentOf([], published));
+		clock.time = START + passed;
+		const edition = accepted(await catalog.edition(wanted));
+		strictEqual(edition.publishedAt, expected);
+		strictEqual(store.readsSinceLastTime(), reads);
+	}
+});
+
 test("a catalog follows its pointer to another edition", async () => {
 	ok("storedCatalog" in adapters);
 	const store = await storeWith(contentOf([], 1));

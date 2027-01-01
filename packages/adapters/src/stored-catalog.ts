@@ -56,10 +56,11 @@ export function storedCatalog(
 ): Catalog {
 	let kept: KeptEdition | undefined;
 	return {
-		edition: async () => {
+		edition: async (wanted) => {
 			const now = clock.now();
-			if (kept && Math.abs(now - kept.since) < keepForMilliseconds) {
-				return { ok: true, value: kept.edition };
+			const held = wanted === "kept" ? kept : undefined;
+			if (held && Math.abs(now - held.since) < keepForMilliseconds) {
+				return { ok: true, value: held.edition };
 			}
 			const found = await pointedEdition(read, kept);
 			if (!found.ok) {
