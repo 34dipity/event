@@ -158,8 +158,10 @@ export function spanning(span: Span): Result<Schedule, SpanRefusal> {
 	if (days < SHORTEST_RUN_IN_DAYS) {
 		return accept(gather(sessions(span)));
 	}
+	const { first, last, start, end, status } = span;
 	const closed = [...span.closed].sort((left, right) => left - right);
-	const made: Run = assume({ ...span, kind: "run", closed });
+	const kind = "run";
+	const made: Run = assume({ kind, first, last, closed, start, end, status });
 	return accept(made);
 }
 

@@ -126,6 +126,14 @@ test("spanning keeps a span of eight days or more as one run", () => {
 	deepStrictEqual(made, { ok: true, value: { kind: "run", ...ordered } });
 });
 
+test("spanning copies only the fields of a span into a run", () => {
+	ok("spanning" in domain);
+	const plain = span(20_800, 20_807);
+	const noted = { ...plain, note: "left out" };
+	const made = domain.spanning(noted);
+	deepStrictEqual(made, { ok: true, value: { kind: "run", ...plain } });
+});
+
 test("spanning turns a shorter span into an occurrence for each open day", () => {
 	ok("spanning" in domain);
 	const made = domain.spanning(span(20_800, 20_806, [20_803]));
