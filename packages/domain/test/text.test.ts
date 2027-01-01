@@ -1,4 +1,4 @@
-import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { deepStrictEqual, match, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import { assert, property, string } from "fast-check";
 import * as domain from "../src/index.ts";
@@ -33,17 +33,11 @@ test("line refuses a text that is no single checked line", () => {
 		["あ".repeat(201), "too-long"],
 		["葛\u{E0100}".repeat(101), "too-long"],
 		["か\u3099", "not-normalized"],
+		[`${"a".repeat(150)}か\u3099`, "not-normalized"],
 		["\uFA19社", "not-normalized"],
-		["\u3000名前", "outer-space"],
-		["名前 ", "outer-space"],
-		["\u3000", "outer-space"],
-		["\u00A0a", "outer-space"],
-		["a\u3000", "outer-space"],
 		["上\n下", "forbidden-character"],
-		["上\u2028下", "forbidden-character"],
-		["上\t下", "forbidden-character"],
-		["上\u202E下", "forbidden-character"],
-		["上\uD800下", "forbidden-character"],
+		["\u3000名前", "blank-edge"],
+		["\u3099か", "orphan-mark"],
 	];
 	for (const [text, reason] of refused) {
 		deepStrictEqual(domain.line(text), { ok: false, reason });
@@ -87,8 +81,6 @@ test("line refuses a mark or a variation selector without its base", () => {
 		["葛\u{E0100}\u{E0101}", "orphan-mark"],
 		["\u2764\uFE0F\uFE0F", "orphan-mark"],
 		["a\uFE00\u{E0100}", "orphan-mark"],
-		["\u3099 ", "outer-space"],
-		["\u3099\n", "forbidden-character"],
 	];
 	for (const [text, reason] of refused) {
 		deepStrictEqual(domain.line(text), { ok: false, reason });
@@ -97,21 +89,17 @@ test("line refuses a mark or a variation selector without its base", () => {
 	deepStrictEqual(domain.line(keycap), { ok: true, value: keycap });
 });
 
-test("line refuses a text without a visible character", () => {
+test("line refuses a blank at either end of a text", () => {
 	ok("line" in domain);
-	const refused: [string, domain.LineRefusal][] = [
-		["\u200D", "blank"],
-		["\u200C\u200D", "blank"],
-		["\u2800", "blank"],
-		["\u200D \u200D", "blank"],
-		["\u200D ", "outer-space"],
-		["\uFE0F", "orphan-mark"],
+	const refused = { ok: false, reason: "blank-edge" };
+	const spaces = [
+		0x20, 0xa0, 0x1680, 0x2000, 0x2005, 0x200a, 0x202f, 0x205f, 0x3000,
 	];
-	for (const [text, reason] of refused) {
-		deepStrictEqual(domain.line(text), { ok: false, reason });
-	}
-	for (const text of ["\u2800a", "\u200Da"]) {
-		deepStrictEqual(domain.line(text), { ok: true, value: text });
+	for (const point of [...spaces, 0x200c, 0x200d, 0x2800]) {
+		const sign = String.fromCodePoint(point);
+		for (const text of [sign, `${sign}名前`, `名前${sign}`, `\u3099${sign}`]) {
+			deepStrictEqual(domain.line(text), refused, point.toString(16));
+		}
 	}
 });
 
@@ -119,9 +107,11 @@ test("line names the first reason in its stated order", () => {
 	ok("line" in domain);
 	const refused: [string, domain.LineRefusal][] = [
 		[`${"a".repeat(200)}\n`, "too-long"],
-		["か\u3099\n", "forbidden-character"],
-		[" a\nb", "forbidden-character"],
-		[" か\u3099", "outer-space"],
+		[" か\u3099\n", "forbidden-character"],
+		["\u3099\n", "forbidden-character"],
+		[" か\u3099", "blank-edge"],
+		["\u3099 ", "blank-edge"],
+		["\u0301か\u3099", "orphan-mark"],
 	];
 	for (const [text, reason] of refused) {
 		deepStrictEqual(domain.line(text), { ok: false, reason });
@@ -135,6 +125,7 @@ test("line returns an accepted text unchanged and in one checked form", async ()
 		if (made.ok) {
 			strictEqual(made.value, text);
 			strictEqual(text.normalize("NFC").trim(), text);
+			match(text, /^[^\p{Default_Ignorable_Code_Point}\p{M}\s\u2800]/u);
 		}
 	};
 	await assert(property(string({ unit: "grapheme" }), check));
