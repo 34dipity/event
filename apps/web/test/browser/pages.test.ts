@@ -341,6 +341,30 @@ test("a rule and the title of a section stand close to its text", async () => {
 	);
 });
 
+test("no paragraph grows wider than the measure for reading", async () => {
+	const edges = async (browser: Browser, path: string): Promise<unknown> => {
+		const address = new URL(path, origin).href;
+		const found = await places(browser, address, "main p", [390, 1440]);
+		return found.map(([left, , right]) => [left, right]);
+	};
+	deepStrictEqual(
+		await inEveryEngine(async (browser) => ({
+			events: await edges(browser, "/"),
+			about: await edges(browser, "/about"),
+		})),
+		alike({
+			events: [
+				[16, 374],
+				[96, 816],
+			],
+			about: [
+				[16, 374],
+				[440, 1160],
+			],
+		}),
+	);
+});
+
 async function layout(browser: Browser, width: number): Promise<unknown> {
 	await using page = await browser.newPage({
 		viewport: { width, height: 640 },
