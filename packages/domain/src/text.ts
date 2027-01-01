@@ -8,6 +8,7 @@ export type LineRefusal =
 	| "too-long"
 	| "forbidden-character"
 	| "outer-space"
+	| "orphan-mark"
 	| "not-normalized";
 
 const LONGEST_LINE_IN_CODE_POINTS = 200;
@@ -16,6 +17,7 @@ const NEVER_TEXT = "\\p{Noncharacter_Code_Point}\\uFFFD";
 const INVISIBLE = "\\u00AD\\u180E\\u200B\\u2060\\uFEFF\\u{E0000}-\\u{E007F}";
 const FORBIDDEN = new RegExp(`[${CONTROLS}${NEVER_TEXT}${INVISIBLE}]`, "u");
 const OUTER_SPACE = /^\s|\s$/u;
+const ORPHAN_MARK = /^\p{M}|\p{Variation_Selector}{2}/u;
 
 function tooLong(text: string): boolean {
 	return (
@@ -36,6 +38,9 @@ function lineRefusal(text: string): LineRefusal | undefined {
 	}
 	if (OUTER_SPACE.test(text)) {
 		return "outer-space";
+	}
+	if (ORPHAN_MARK.test(text)) {
+		return "orphan-mark";
 	}
 	return text.normalize("NFC") === text ? undefined : "not-normalized";
 }
