@@ -1,10 +1,11 @@
-campaign_inputs := "packages/domain test/gates/mutation-report.ts stryker.config.json justfile mise.toml mise.lock pnpm-lock.yaml"
-
 default:
     @just --list
 
 # Run every fast gate.
 check: toml-format typos typecheck lint architecture unused test audit secrets workflows
+
+# Run every gate of a release, also those that the hosted checks leave out.
+check-release: check check-build check-sweeps mutation
 
 # Build the Worker, then test the built page and its transfer budget.
 check-build:
@@ -18,10 +19,6 @@ check-sweeps:
 mutation *files:
     stryker run {{ if files == "" { "" } else { "--mutate " + replace(files, " ", ",") } }}
     node test/gates/mutation-report.ts reports/mutation/mutation.json {{ files }}
-
-# Run the mutation campaign unless the base revision holds the same inputs.
-check-mutation base:
-    git diff --quiet {{ quote(base + "...") }} -- {{ campaign_inputs }} || just mutation
 
 # Check the formatting of TOML files.
 toml-format:

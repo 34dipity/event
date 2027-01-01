@@ -1,6 +1,5 @@
-import { deepStrictEqual, match, ok, strictEqual } from "node:assert/strict";
+import { deepStrictEqual, match } from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
 import { test } from "node:test";
 
 const root = new URL("../../", import.meta.url);
@@ -59,28 +58,9 @@ test("mutation judges the report of the campaign that it ran", () => {
 	]);
 });
 
-test("check-mutation runs the campaign after a change of its inputs", () => {
-	const env = { ...process.env, JUST_DRY_RUN: "true" };
-	const starts = (base: string): boolean => {
-		const line = ["-c", planned("check-mutation", base).join("\n")];
-		const run = spawnSync("sh", line, { cwd: root, encoding: "utf8", env });
-		return run.stderr.includes("stryker run");
-	};
-	const history = ["rev-list", "--max-parents=0", "HEAD"];
-	const first = spawnSync("git", history, { cwd: root, encoding: "utf8" });
-	strictEqual(starts("HEAD"), false);
-	strictEqual(starts(first.stdout.trim()), true);
-	strictEqual(starts("a-missing-branch"), true);
-});
-
-test("check-mutation watches files that exist", () => {
-	const [line = ""] = planned("check-mutation", "HEAD");
-	const inputs = / -- (.+) \|\| /.exec(line)?.[1]?.split(" ") ?? [];
-	ok(inputs.includes("packages/domain"));
-	deepStrictEqual(
-		inputs.filter((input) => !existsSync(new URL(input, root))),
-		[],
-	);
+test("check-release adds every heavy check to the fast gates", () => {
+	const gates = ["check", "check-build", "check-sweeps", "mutation"];
+	deepStrictEqual(prerequisites("check-release"), gates);
 });
 
 test("check-build tests the built Worker within a time limit", () => {
