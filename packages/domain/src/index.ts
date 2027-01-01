@@ -43,6 +43,12 @@ export {
 export { type Dated, type DatedRefusal, dated } from "./dated.ts";
 export type { Description } from "./description.ts";
 export {
+	type EventFields,
+	type EventRecord,
+	type EventRefusal,
+	eventRecord,
+} from "./event-record.ts";
+export {
 	type DayHours,
 	type DayHoursFields,
 	dayHours,
@@ -90,6 +96,7 @@ export {
 } from "./price.ts";
 export { type Reading, reading } from "./reading.ts";
 export type { Result } from "./result.ts";
+export { type Row, rowOf } from "./row.ts";
 export {
 	type DayRange,
 	hasEnded,
