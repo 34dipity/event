@@ -100,6 +100,7 @@ test("foldedText gives the last sigma of a word the form of every other sigma", 
 		["\u03B1\u03C2", "\u03B1\u03C3"],
 		["\u0391\u03A3", "\u03B1\u03C3"],
 		["\u0391\u03A3\u0391", "\u03B1\u03C3\u03B1"],
+		["\u0391\u03A3 \u0391\u03A3", "\u03B1\u03C3\u03B1\u03C3"],
 	];
 	for (const [text, fold] of folds) {
 		strictEqual(domain.foldedText(text), fold);
