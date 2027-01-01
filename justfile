@@ -10,7 +10,7 @@ check-build:
 
 # Visit every value of an input space that is too large for the fast tests.
 check-sweeps:
-    node --test --test-timeout=300000 "packages/*/test/**/*.sweep.ts"
+    node test/gates/deadline.ts 300 node --test "packages/*/test/**/*.sweep.ts"
 
 # Check the formatting of TOML files.
 toml-format:
