@@ -1,3 +1,4 @@
+import { CATEGORY_NAMES } from "./category-names.ts";
 import type { Row } from "./row.ts";
 import { type SearchText, searchText } from "./search-text.ts";
 
@@ -11,8 +12,9 @@ function present(texts: readonly (string | undefined)[]): readonly string[] {
 }
 
 function eventTexts(row: Row): readonly string[] {
-	const { name, aliases, readings, organizers } = row;
-	return [name, ...aliases, ...readings, ...organizers];
+	const { name, aliases, readings, organizers, categories } = row;
+	const kinds = categories.flatMap((each) => CATEGORY_NAMES[each]);
+	return [name, ...aliases, ...readings, ...organizers, ...kinds];
 }
 
 function venueTexts({ attendance }: Row): readonly string[] {

@@ -4,6 +4,7 @@ import * as domain from "../src/index.ts";
 import { lineOf } from "./checked-values.ts";
 import { areaTableOf, readingOf } from "./event-values.ts";
 import { finds, rowWith, visitIn } from "./row-values.ts";
+import { accepted } from "./schedule-values.ts";
 
 test("searchable offers the names, the readings, and the organizers of an event", () => {
 	ok("searchable" in domain);
@@ -111,5 +112,67 @@ test("searchable keeps a word about Kyoto away from a venue in Tokyo", () => {
 		const address = lineOf(text);
 		const row = rowWith({ attendance: visitIn(area, { address }) }, table);
 		strictEqual(queries.filter((query) => finds(row, query)).join(" "), found);
+	}
+});
+
+const CATEGORIES: readonly domain.Category[] = [
+	"cafe",
+	"shop",
+	"exhibition",
+	"doujin",
+	"festival",
+	"trade-fair",
+	"conference",
+	"anime",
+	"local",
+];
+
+test("searchable offers the names that hold for every event of a category", () => {
+	ok("searchable" in domain);
+	const queries: [query: string, found: string][] = [
+		["コラボカフェ", "cafe"],
+		["CAFE", "cafe"],
+		["ポップアップストア", "shop"],
+		["POP UP STORE", "shop"],
+		["展示", "exhibition trade-fair"],
+		["展覧会", "exhibition"],
+		["同人誌即売会", "doujin"],
+		["見本市", "trade-fair"],
+		["展示会", "trade-fair"],
+		["カンファレンス", "conference"],
+		["CONFERENCE", "conference"],
+		["地域の催し", "local"],
+		["花火", ""],
+		["アニメ", ""],
+		["ソラまつり", CATEGORIES.join(" ")],
+	];
+	const rows = CATEGORIES.map((category) => {
+		return rowWith({ categories: accepted(domain.categories([category])) });
+	});
+	for (const [query, found] of queries) {
+		const fitting = rows.filter((row) => finds(row, query));
+		strictEqual(fitting.flatMap((row) => row.categories).join(" "), found);
+	}
+});
+
+test("searchable offers the names of each category and no other name", () => {
+	ok("searchable" in domain);
+	const lists: [list: domain.Category[], names: string[]][] = [
+		[["festival"], []],
+		[["anime"], []],
+		[
+			["cafe", "anime"],
+			["コラボカフェ", "CAFE"],
+		],
+		[
+			["exhibition", "trade-fair", "local"],
+			["展示", "展覧会", "見本市", "展示会", "地域の催し"],
+		],
+	];
+	for (const [list, names] of lists) {
+		const categories = accepted(domain.categories(list));
+		const expected = domain.searchText(["ソラまつり", ...names], []);
+		const { text } = domain.searchable(rowWith({ categories }));
+		deepStrictEqual(text, expected);
 	}
 });
