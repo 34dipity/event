@@ -35,11 +35,11 @@ export function listedDays(event: domain.Scheduled): ListedDays {
 
 const HELD: readonly string[] = ["scheduled", "rescheduled", "movedOnline"];
 
-function isHeld({ status }: domain.OpenDay): boolean {
+export function isHeld({ status }: domain.OpenDay): boolean {
 	return HELD.includes(status);
 }
 
-function liesIn({
+export function liesIn({
 	first,
 	last,
 }: domain.DayRange): (held: domain.OpenDay) => boolean {
