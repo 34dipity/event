@@ -12,6 +12,12 @@ export {
 	instant,
 } from "./calendar.ts";
 export {
+	type AdvanceSale,
+	type Charge,
+	type ChargeFields,
+	charge,
+} from "./charge.ts";
+export {
 	type EventId,
 	eventId,
 	eventIdFrom,
