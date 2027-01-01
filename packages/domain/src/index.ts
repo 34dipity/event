@@ -19,6 +19,7 @@ export {
 	seriesKey,
 	sourceId,
 } from "./identifier.ts";
+export { type Names, names } from "./names.ts";
 export { type Reading, reading } from "./reading.ts";
 export type { Result } from "./result.ts";
 export {

@@ -6,3 +6,9 @@ export function areaOf(text: string): domain.Area {
 	ok(made !== undefined);
 	return made;
 }
+
+export function lineOf(text: string): domain.Line {
+	const made = domain.line(text);
+	ok(made.ok);
+	return made.value;
+}
