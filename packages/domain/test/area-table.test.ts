@@ -26,3 +26,11 @@ test("areaTable refuses a code that two entries share", () => {
 		deepStrictEqual(domain.areaTable(list), refused);
 	}
 });
+
+test("areaTable refuses a municipality without its prefecture", () => {
+	ok("areaTable" in domain);
+	const refused = { ok: false, reason: "prefecture-missing" };
+	for (const list of [[LEAVES], [SHORE, LEAVES]]) {
+		deepStrictEqual(domain.areaTable(list), refused);
+	}
+});
