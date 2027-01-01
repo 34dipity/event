@@ -36,6 +36,9 @@ export const sections = style({
 });
 
 export const pageTitle = style({
+	scrollMarginBlockStart: token("space-4"),
+	outline: "none",
+	boxShadow: "none",
 	font: token("text-heading-1-narrow"),
 	"@media": { [WIDE]: { font: token("text-heading-1") } },
 });

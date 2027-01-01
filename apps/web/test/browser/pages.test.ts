@@ -6,6 +6,7 @@ import { alike, byEngine, inEveryEngine } from "./browsers.ts";
 import { findings } from "./findings.ts";
 import { looks } from "./looks.ts";
 import { gaps, places } from "./places.ts";
+import { tab, visitPage } from "./visit.ts";
 
 const origin = await serveBuiltSite();
 
@@ -213,6 +214,34 @@ test("the link that skips the header lies over it on focus alone", async () => {
 				before: { shown: false, ...desktop },
 				after: { shown: true, ...desktop },
 			},
+		}),
+	);
+});
+
+test("the link that skips the header moves the focus and the view to the title", async () => {
+	const script = `(() => {
+		const { outlineStyle, boxShadow } = getComputedStyle(document.activeElement);
+		return {
+			focused: document.activeElement.textContent,
+			ring: [outlineStyle, boxShadow],
+			top: document.activeElement.getBoundingClientRect().top,
+		};
+	})()`;
+	const read = async (browser: Browser): Promise<unknown> => {
+		const address = new URL("/coverage", origin).href;
+		const viewport = { width: 390, height: 640 };
+		await using page = await visitPage(browser, address, { viewport });
+		const link = await tab(page);
+		await page.keyboard.press("Enter");
+		const title = await page.evaluate(script);
+		return { link, title, next: await tab(page) };
+	};
+	deepStrictEqual(
+		await inEveryEngine(read),
+		alike({
+			link: "本文へ移動",
+			title: { focused: "収録範囲", ring: ["none", "none"], top: 16 },
+			next: "connpass",
 		}),
 	);
 });
