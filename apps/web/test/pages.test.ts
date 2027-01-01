@@ -113,6 +113,19 @@ test("the coverage page leads to each platform whose events the site leaves out"
 	]);
 });
 
+test("an unknown address answers 404 with a page that leads to the events", async () => {
+	const response = await fetch(new URL("/nowhere", origin));
+	const document = await response.text();
+	strictEqual(response.status, 404);
+	match(document, /<title>ページが見つかりません \| event<\/title>/);
+	deepStrictEqual(linesIn("main", document), [
+		"# ページが見つかりません",
+		"URLが変わったか、ページがなくなりました。",
+		"イベントを探す",
+	]);
+	deepStrictEqual(linksIn("main", document), ["イベントを探す /"]);
+});
+
 async function markedLinks(path: string): Promise<string[]> {
 	const document = await (await fetch(new URL(path, origin))).text();
 	const marked = /<a [^>]*aria-current="page"[^>]*>(.*?)<\/a>/g;
@@ -176,6 +189,7 @@ test("an address in capitals still marks the part of its page", async () => {
 
 test("an unknown address belongs to no part of the site", async () => {
 	deepStrictEqual(await markedLinks("/nowhere"), []);
+	deepStrictEqual(await markedLinks("/about/nowhere"), []);
 });
 
 test("the server answers only GET and HEAD requests", async () => {

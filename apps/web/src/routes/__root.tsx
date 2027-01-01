@@ -6,6 +6,7 @@ import {
 	useMatches,
 } from "@tanstack/react-router";
 import type { ReactElement, ReactNode } from "react";
+import { NotFoundPage } from "../ui/not-found-page.tsx";
 import { SiteFooter } from "../ui/site-footer.tsx";
 import { SiteHeader } from "../ui/site-header.tsx";
 import type { SitePart } from "../ui/site-parts.ts";
@@ -27,6 +28,7 @@ export const Route = createRootRoute({
 	staticData: { part: undefined },
 	shellComponent: Document,
 	component: Frame,
+	notFoundComponent: NotFoundPage,
 });
 
 function Document({
