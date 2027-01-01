@@ -1,7 +1,7 @@
 import { deepStrictEqual, ok } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../src/index.ts";
-import { at, between, STATUSES } from "./schedule-values.ts";
+import { at, between, day, STATUSES } from "./schedule-values.ts";
 import { event, listed, once, shown } from "./view-values.ts";
 
 test("changedEntries lists each cancelled or postponed occurrence", () => {
@@ -45,4 +45,39 @@ test("changedEntries orders like the daily view", () => {
 		"20820 unstated f",
 		"20821 unstated a",
 	]);
+});
+
+test("changedEntries keeps a postponed entry until it has ended", () => {
+	ok("changedEntries" in domain);
+	const status = "postponed";
+	const late = once(20_810, { status, start: at(25) });
+	const cases: [schedule: domain.Schedule, entries: string[]][] = [
+		[listed(once(20_810, { status })), ["20810 unstated a"]],
+		[listed(late), ["20810 1500 a"]],
+	];
+	const year = Array.from({ length: 366 }, (_, index) => 20_820 + index);
+	for (const [schedule, entries] of cases) {
+		const fair = event("a", schedule);
+		const ended = year.map((first) => domain.hasEnded(schedule, day(first)));
+		deepStrictEqual([ended.at(0), ended.at(-1)], [false, true]);
+		const found = year.map((first) =>
+			shown(domain.changedEntries([fair], between(first, first + 30))),
+		);
+		const kept = ended.map((isOver) => (isOver ? [] : entries));
+		deepStrictEqual(found, kept);
+	}
+});
+
+test("changedEntries judges the end of each occurrence alone", () => {
+	ok("changedEntries" in domain);
+	const days = [20_455, 20_813, 20_850];
+	const held = days.map((on) => once(on, { status: "postponed" }));
+	const whole = listed(...held);
+	const ended = [...held.map((each) => listed(each)), whole].map((each) =>
+		domain.hasEnded(each, day(20_820)),
+	);
+	deepStrictEqual(ended, [true, false, false, false]);
+	const range = between(20_820, 20_830);
+	const entries = domain.changedEntries([event("a", whole)], range);
+	deepStrictEqual(shown(entries), ["20813 unstated a"]);
 });
