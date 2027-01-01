@@ -1,3 +1,4 @@
+export { type AddressKey, addressKey } from "./address-key.ts";
 export {
 	type CivilDate,
 	civilDate,
@@ -43,3 +44,8 @@ export {
 	type TimeRefusal,
 } from "./schedule.ts";
 export { type Line, type LineRefusal, line } from "./text.ts";
+export {
+	type WebAddress,
+	type WebAddressRefusal,
+	webAddress,
+} from "./web-address.ts";
