@@ -1,5 +1,15 @@
 import { deepStrictEqual, ok } from "node:assert/strict";
 import { test } from "node:test";
+import {
+	array,
+	assert,
+	constantFrom,
+	integer,
+	nat,
+	oneof,
+	property,
+	tuple,
+} from "fast-check";
 import * as domain from "../src/index.ts";
 import { chargeOf, dayFrom } from "./checked-values.ts";
 
@@ -66,4 +76,26 @@ test("priceSummary counts an advance charge up to its last day of sale", () => {
 	for (const [charges, day, row] of rows) {
 		deepStrictEqual(shown({ kind: "paid", charges }, FIRST_DAY + day), row);
 	}
+});
+
+test("priceSummary skips each charge without a price today", async () => {
+	ok("priceSummary" in domain);
+	const silent = constantFrom(
+		chargeOf("庭園の入園料", undefined),
+		chargeOf("付き添い", 0),
+		chargeOf("早割", 1200, { lastDay: dayFrom(FIRST_DAY - 1) }),
+		chargeOf("前売", 1300, { lastDay: undefined }),
+	);
+	const check = (amounts: number[], added: [number, domain.Charge][]): void => {
+		const charges = ordinary(amounts);
+		for (const [place, each] of added) {
+			charges.splice(place, 0, each);
+		}
+		const kind = new Set(amounts).size > 1 ? "amountAndOthers" : "amount";
+		const row = `${kind} ${amounts[0]}`;
+		deepStrictEqual(shown({ kind: "paid", charges }), row);
+	};
+	const amount = oneof(constantFrom(1, 2), integer({ min: 1, max: 9_999_999 }));
+	const amounts = array(amount, { minLength: 1 });
+	await assert(property(amounts, array(tuple(nat(9), silent)), check));
 });
