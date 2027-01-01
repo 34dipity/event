@@ -1,4 +1,4 @@
-import { deepStrictEqual, ok } from "node:assert/strict";
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import { sampleEvents } from "@event/samples";
 import * as adapters from "../src/index.ts";
@@ -18,6 +18,14 @@ test("an edition without an event is a manifest that lists nothing", async () =>
 	const manifest =
 		'{"publishedAt":1798761600000,"months":[],"areas":[],"index":{}}';
 	deepStrictEqual([...texts], [[hashNamed("manifests/", manifest), manifest]]);
+});
+
+test("the pointer names its format and the manifest of the edition", async () => {
+	ok("POINTER_PATH" in adapters);
+	strictEqual(adapters.POINTER_PATH, "current.json");
+	const { texts, pointer } = await adapters.catalogFiles(contentOf([]));
+	const [manifest] = texts.keys();
+	strictEqual(pointer, `{"format":1,"manifest":"${manifest}"}`);
 });
 
 function shardsIn(texts: ReadonlyMap<string, string>): string[] {

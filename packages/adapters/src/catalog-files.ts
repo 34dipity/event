@@ -6,9 +6,11 @@ import type {
 import type { DayNumber, EventId, Row } from "@event/domain";
 import { type NamedFile, namedFile } from "./file-path.ts";
 import type { IndexPart, Manifest } from "./manifest.ts";
+import { pointerTo } from "./pointer.ts";
 
 export interface CatalogFiles {
 	readonly texts: ReadonlyMap<string, string>;
+	readonly pointer: string;
 }
 
 const ROWS_IN_A_SHARD = 200;
@@ -89,5 +91,6 @@ export async function catalogFiles(
 		...months.flatMap((month) => month.files),
 		manifest,
 	];
-	return { texts: new Map(files.map(({ path, text }) => [path, text])) };
+	const texts = new Map(files.map(({ path, text }) => [path, text]));
+	return { texts, pointer: pointerTo(manifest.path) };
 }
