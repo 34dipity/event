@@ -46,6 +46,16 @@ test("webAddress refuses another scheme", () => {
 	}
 });
 
+test("webAddress refuses a user name and a password before the host", () => {
+	ok("webAddress" in domain);
+	for (const user of ["user", "user:word", "", ":", ":word", "a@b", "%40"]) {
+		refuses(`https://${user}@market.example/`, "credentials");
+	}
+	for (const place of ["/@a", "/user:word@a", "/?a=@b", "/#@b"]) {
+		accepts(`https://market.example${place}`);
+	}
+});
+
 test("webAddress refuses a host that is no domain name", () => {
 	ok("webAddress" in domain);
 	const labels = ["", "localhost", ".example", "a..example", "a.example."];
@@ -67,6 +77,18 @@ test("webAddress accepts labels of 63 characters and hosts of 253", () => {
 	}
 	for (const host of [`a${label}.example`, `market.a${label}`, `${longest}b`]) {
 		refuses(`https://${host}/`, "malformed-host");
+	}
+});
+
+test("webAddress accepts a port up to 65535 that is not the default", () => {
+	ok("webAddress" in domain);
+	for (const port of ["1", "9", "10", "442", "444", "8099", "65535"]) {
+		accepts(`https://market.example:${port}/`);
+	}
+	const numbers = ["0", "01", "0443", "443", "65536", "100000", "9e9"];
+	const others = ["", "1e3", "1.5", "-1", "+1", " 1", "1 ", "a", "1:1"];
+	for (const port of [...numbers, ...others, "9".repeat(400)]) {
+		refuses(`https://market.example:${port}/`, "malformed-port");
 	}
 });
 

@@ -9,11 +9,14 @@ export type WebAddressRefusal =
 	| "forbidden-character"
 	| "malformed-escape"
 	| "not-https"
+	| "credentials"
 	| "malformed-host"
+	| "malformed-port"
 	| "missing-path"
 	| "forbidden-path-character"
 	| "dot-segment"
-	| "forbidden-query-character";
+	| "forbidden-query-character"
+	| "forbidden-fragment-character";
 
 const LONGEST_ADDRESS = 2000;
 const NOT_PRINTABLE_ASCII = /[^\u0020-\u007E]/;
@@ -22,9 +25,13 @@ const SCHEME = "https://";
 const LONGEST_HOST = 253;
 const HOST =
 	/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
-const FORBIDDEN_IN_PATH = /[ "#<>\\^`{}]/;
+const HIGHEST_PORT = 65_535;
+const DEFAULT_PORT = 443;
+const PORT = /^[1-9][0-9]*$/;
+const FORBIDDEN_IN_PATH = /[ "<>\\^`{}]/;
 const DOT_SEGMENT = /\/(?:\.|%2e){1,2}(?:\/|$)/i;
-const FORBIDDEN_IN_QUERY = /[ "#'<>]/;
+const FORBIDDEN_IN_QUERY = /[ "'<>]/;
+const FORBIDDEN_IN_FRAGMENT = /[ "<>`]/;
 
 function textRefusal(text: string): WebAddressRefusal | undefined {
 	if (text.length > LONGEST_ADDRESS) {
@@ -44,6 +51,23 @@ function hostRefusal(host: string): WebAddressRefusal | undefined {
 	return known ? undefined : "malformed-host";
 }
 
+function isPort(digits: string): boolean {
+	const port = Number(digits);
+	return PORT.test(digits) && port <= HIGHEST_PORT && port !== DEFAULT_PORT;
+}
+
+function portRefusal(port: string): WebAddressRefusal | undefined {
+	return port === "" || isPort(port.slice(1)) ? undefined : "malformed-port";
+}
+
+function authorityRefusal(authority: string): WebAddressRefusal | undefined {
+	if (authority.includes("@")) {
+		return "credentials";
+	}
+	const host = authority.replace(/:.*/, "");
+	return hostRefusal(host) ?? portRefusal(authority.slice(host.length));
+}
+
 function pathRefusal(path: string): WebAddressRefusal | undefined {
 	if (path === "") {
 		return "missing-path";
@@ -60,12 +84,19 @@ function queryRefusal(query: string): WebAddressRefusal | undefined {
 		: undefined;
 }
 
+function fragmentRefusal(fragment: string): WebAddressRefusal | undefined {
+	return FORBIDDEN_IN_FRAGMENT.test(fragment)
+		? "forbidden-fragment-character"
+		: undefined;
+}
+
 function partRefusal(text: string): WebAddressRefusal | undefined {
-	const { page, query } = addressParts(text);
+	const { page, query, fragment } = addressParts(text);
 	const location = page.slice(SCHEME.length);
-	const host = location.replace(/\/.*/, "");
-	const path = location.slice(host.length);
-	return hostRefusal(host) ?? pathRefusal(path) ?? queryRefusal(query);
+	const authority = location.replace(/\/.*/, "");
+	const path = location.slice(authority.length);
+	const located = authorityRefusal(authority) ?? pathRefusal(path);
+	return located ?? queryRefusal(query) ?? fragmentRefusal(fragment);
 }
 
 export function webAddress(
