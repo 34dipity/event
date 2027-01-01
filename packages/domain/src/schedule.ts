@@ -14,9 +14,10 @@ export function minuteOfDay(
 	hour: number,
 	minute: number,
 ): MinuteOfDay | undefined {
-	const whole = Number.isInteger(hour) && minute >= 0 && minute < 60;
+	const whole = Number.isInteger(hour) && Number.isInteger(minute);
 	const total = hour * 60 + minute;
-	return whole && isMinuteOfDay(total) ? total : undefined;
+	const known = whole && minute >= 0 && minute < 60 && isMinuteOfDay(total);
+	return known ? total : undefined;
 }
 
 export interface Moment {

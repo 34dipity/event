@@ -16,10 +16,13 @@ test("minuteOfDay refuses a time outside two days or a part of a minute", () => 
 	const refused: [number, number][] = [
 		[48, 0],
 		[-1, 0],
+		[-1, 59],
 		[10, 60],
 		[10, -1],
 		[10.5, 0],
 		[10, 0.5],
+		[10, 1e-14],
+		[23, 59.99999999999999],
 		[Number.NaN, 0],
 	];
 	for (const [hour, minute] of refused) {
