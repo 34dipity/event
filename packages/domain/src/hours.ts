@@ -1,4 +1,7 @@
+import { assume, type Brand } from "./brand.ts";
+import type { DayNumber } from "./calendar.ts";
 import type { MinuteOfDay } from "./minute-of-day.ts";
+import { accept, type Result, refuse } from "./result.ts";
 
 export interface Hours {
 	readonly start: MinuteOfDay | undefined;
@@ -39,4 +42,22 @@ function entryRefusal(hours: Hours): TimeRefusal | undefined {
 
 export function timeRefusal(hours: Hours): TimeRefusal | undefined {
 	return endRefusal(hours) ?? entryRefusal(hours);
+}
+
+export interface DayHoursFields extends Hours {
+	readonly day: DayNumber;
+}
+
+export type DayHours = Brand<DayHoursFields, "DayHours">;
+
+export function dayHours(
+	fields: DayHoursFields,
+): Result<DayHours, TimeRefusal> {
+	const refusal = timeRefusal(fields);
+	if (refusal !== undefined) {
+		return refuse(refusal);
+	}
+	const { day, start, end, lastEntry } = fields;
+	const made: DayHours = assume({ day, start, end, lastEntry });
+	return accept(made);
 }

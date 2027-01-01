@@ -1,6 +1,12 @@
 import { assume, type Brand } from "./brand.ts";
 import { type DayNumber, daysFrom } from "./calendar.ts";
-import { type Hours, type TimeRefusal, timeRefusal } from "./hours.ts";
+import {
+	type DayHours,
+	type DayHoursFields,
+	type Hours,
+	type TimeRefusal,
+	timeRefusal,
+} from "./hours.ts";
 import { MINUTES_IN_A_DAY, type MinuteOfDay } from "./minute-of-day.ts";
 import type { OccurrenceKey } from "./occurrence-key.ts";
 import { accept, type Result, refuse } from "./result.ts";
@@ -16,12 +22,6 @@ export interface Period {
 	readonly lastDay: DayNumber | undefined;
 }
 
-export interface DayHoursFields extends Hours {
-	readonly day: DayNumber;
-}
-
-export type DayHours = Brand<DayHoursFields, "DayHours">;
-
 export interface OccurrenceFields extends DayHoursFields {
 	readonly key: OccurrenceKey;
 	readonly status: Status;
@@ -29,18 +29,6 @@ export interface OccurrenceFields extends DayHoursFields {
 }
 
 export type Occurrence = Brand<OccurrenceFields, "Occurrence">;
-
-export function dayHours(
-	fields: DayHoursFields,
-): Result<DayHours, TimeRefusal> {
-	const refusal = timeRefusal(fields);
-	if (refusal !== undefined) {
-		return refuse(refusal);
-	}
-	const { day, start, end, lastEntry } = fields;
-	const made: DayHours = assume({ day, start, end, lastEntry });
-	return accept(made);
-}
 
 export function occurrence(
 	fields: OccurrenceFields,
@@ -128,7 +116,8 @@ export type SpanRefusal =
 	| "special-day-closed"
 	| "special-day-repeated"
 	| "start-repeated"
-	| "previous-unstated";
+	| "previous-unstated"
+	| "previous-reversed";
 
 function lengthOf(span: Span): number {
 	return span.lastDay - span.firstDay + 1;
@@ -204,10 +193,13 @@ function startRefusal(span: Span): SpanRefusal | undefined {
 }
 
 function periodRefusal({ previous }: Span): SpanRefusal | undefined {
-	const unstated = previous.some(
-		(each) => (each.firstDay ?? each.lastDay) === undefined,
+	if (previous.some((each) => (each.firstDay ?? each.lastDay) === undefined)) {
+		return "previous-unstated";
+	}
+	const reversed = previous.some(
+		({ firstDay = -Infinity, lastDay = Infinity }) => lastDay < firstDay,
 	);
-	return unstated ? "previous-unstated" : undefined;
+	return reversed ? "previous-reversed" : undefined;
 }
 
 function spanRefusal(span: Span): SpanRefusal | undefined {

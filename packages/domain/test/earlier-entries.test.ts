@@ -67,6 +67,28 @@ test("spanning refuses an earlier period that states no day", () => {
 	strictEqual(reasonOf(both), "start-repeated");
 });
 
+test("spanning refuses an earlier period that ends before it starts", () => {
+	ok("spanning" in domain);
+	const stated = period(20_790, 20_796);
+	const reversed = period(20_796, 20_790);
+	const cases: [string, domain.Period[]][] = [
+		["previous-reversed", [period(20_791, 20_790)]],
+		["previous-reversed", [reversed, stated]],
+		["previous-reversed", [stated, reversed]],
+		["previous-reversed", [stated, period(20_790), reversed]],
+		["previous-reversed", [period(1, 0)]],
+		["previous-reversed", [period(0, -1)]],
+		["previous-unstated", [reversed, period()]],
+		["accepted", [period(20_790, 20_790)]],
+		["accepted", [period(20_790, 20_791)]],
+		["accepted", [period(undefined, -1)]],
+	];
+	for (const [expected, previous] of cases) {
+		const made = domain.spanning({ ...week, previous });
+		strictEqual(reasonOf(made), expected);
+	}
+});
+
 test("a schedule keeps its earlier entries when its input changes later", () => {
 	ok("spanning" in domain);
 	const once = { day: day(20_790), start: at(10) };

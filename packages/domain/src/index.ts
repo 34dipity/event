@@ -33,7 +33,13 @@ export {
 	charge,
 } from "./charge.ts";
 export type { Description } from "./description.ts";
-export type { Hours, TimeRefusal } from "./hours.ts";
+export {
+	type DayHours,
+	type DayHoursFields,
+	dayHours,
+	type Hours,
+	type TimeRefusal,
+} from "./hours.ts";
 export {
 	type EventId,
 	eventId,
@@ -69,11 +75,8 @@ export type { Result } from "./result.ts";
 export {
 	type Dated,
 	type DatedRefusal,
-	type DayHours,
-	type DayHoursFields,
 	type DayRange,
 	dated,
-	dayHours,
 	isRun,
 	type Moment,
 	meets,
