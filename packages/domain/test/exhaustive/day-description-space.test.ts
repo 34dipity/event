@@ -106,3 +106,16 @@ test("describeDays is shortest for every set of days in up to ten days", () => {
 	}
 	strictEqual(judged, 7 * 2046);
 });
+
+test("describeDays is shortest for every set of two weekdays in five weeks", () => {
+	ok("describeDays" in domain);
+	const weeks = [0, 7, 14, 21, 28];
+	for (const length of [22, 29, 35]) {
+		for (const apart of [1, 2]) {
+			const universe = weeks
+				.flatMap((week) => [week, week + apart])
+				.filter((value) => value < length);
+			deepStrictEqual(wrongSets(universe, length, 4), []);
+		}
+	}
+});
