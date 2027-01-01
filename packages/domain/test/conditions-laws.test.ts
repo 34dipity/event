@@ -9,8 +9,9 @@ import {
 	shuffledSubarray,
 } from "fast-check";
 import * as domain from "../src/index.ts";
+import { writtenNames } from "./arbitrary-name.ts";
 import { lineOf } from "./checked-values.ts";
-import { rowWith, smallCountry, visitIn } from "./row-values.ts";
+import { rowWith, smallCountry, visitIn, wanting } from "./row-values.ts";
 import { accepted } from "./schedule-values.ts";
 
 function someConditions(): Arbitrary<domain.Conditions> {
@@ -86,4 +87,40 @@ test("the order of the wanted values changes nothing", async () => {
 		);
 	};
 	await assert(property(someConditions(), check));
+});
+
+function lostParts(name: domain.Line): string[] {
+	const searched = domain.searchable(rowWith({ name }));
+	const segmenter = new Intl.Segmenter("ja", { granularity: "grapheme" });
+	const places = Array.from(segmenter.segment(name), ({ index }) => index);
+	const parts = places.flatMap((start) =>
+		[...places, name.length]
+			.filter((end) => end > start)
+			.map((end) => name.slice(start, end)),
+	);
+	return parts.filter((part) => {
+		const conditions = wanting({ words: domain.keywords(part) });
+		return !domain.satisfies(searched, conditions);
+	});
+}
+
+test("satisfies finds an event by the words of each part of its name", async () => {
+	ok("satisfies" in domain);
+	const names = writtenNames
+		.map((text) => domain.line(text.normalize("NFC").trim()))
+		.filter((made) => made.ok);
+	const check = (made: domain.Result<domain.Line, string>): void => {
+		deepStrictEqual(lostParts(accepted(made)), []);
+	};
+	await assert(property(names, check), { numRuns: 1000 });
+});
+
+test("satisfies finds no event by the name of Kyoto inside the name of Tokyo", () => {
+	ok("satisfies" in domain);
+	deepStrictEqual(lostParts(lineOf("東京都ソラ館")), [
+		"京都",
+		"京都ソ",
+		"京都ソラ",
+		"京都ソラ館",
+	]);
 });
