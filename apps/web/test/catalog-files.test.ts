@@ -3,17 +3,28 @@ import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { serveSource } from "./development-site.ts";
 
-function named(folder: string, text: string): string {
+function named(start: string, text: string): string {
 	const digest = createHash("sha256").update(text).digest("hex");
-	return `catalog/${folder}${digest}.json`;
+	return `catalog/${start}${digest}.json`;
 }
 
 const pointer = '{"manifest":"invented"}';
-const shard = '{"month":"2027-01"}';
+const content = '{"month":"2027-01"}';
+const shard = named("shards/", content);
+const event = named("events/0123456789ab-", content);
+const strays = [
+	"catalog/notes.json",
+	"catalog/shards/january.json",
+	named("", content),
+	named("shards/2027/", content),
+	named("shards/january_", content),
+	`${shard}.txt`,
+];
 const origin = await serveSource({
+	...Object.fromEntries([shard, event, ...strays].map((key) => [key, content])),
 	"catalog/current.json": pointer,
-	[named("shards/", shard)]: shard,
 });
+const missing = { status: 404, lifetime: "no-store", type: null, body: "" };
 
 async function answerFor(key: string): Promise<unknown> {
 	const answer = await fetch(`${origin}/${key}`);
@@ -26,12 +37,7 @@ async function answerFor(key: string): Promise<unknown> {
 }
 
 test("no cache keeps the answer for a missing file of the catalog", async () => {
-	deepStrictEqual(await answerFor(named("shards/", "missing")), {
-		status: 404,
-		lifetime: "no-store",
-		type: null,
-		body: "",
-	});
+	deepStrictEqual(await answerFor(named("shards/", "missing")), missing);
 });
 
 test("the server reads the pointer of the catalog from its bucket", async () => {
@@ -44,10 +50,18 @@ test("the server reads the pointer of the catalog from its bucket", async () => 
 });
 
 test("a browser keeps a file that its content names for 30 days", async () => {
-	deepStrictEqual(await answerFor(named("shards/", shard)), {
+	const kept = {
 		status: 200,
 		lifetime: "max-age=2592000, s-maxage=86400, immutable",
 		type: "application/json",
-		body: shard,
-	});
+		body: content,
+	};
+	const answers = await Promise.all([shard, event].map(answerFor));
+	deepStrictEqual(answers, [kept, kept]);
+});
+
+test("the server hides a file whose name ends with no digest", async () => {
+	const answers = await Promise.all(strays.map(answerFor));
+	const hidden = strays.map(() => missing);
+	deepStrictEqual(answers, hidden);
 });
