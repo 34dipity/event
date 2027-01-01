@@ -62,6 +62,28 @@ function looksOn(path: string, control: string): Promise<unknown> {
 	);
 }
 
+test("the link that skips the header shows each state of a secondary button", async () => {
+	const control = "body > a";
+	const reach = async (page: Page): Promise<void> => {
+		await page.goto(origin);
+		await page.focus(control);
+	};
+	const focus = `ink text; ink border of 2px; ${RING}`;
+	const pressed = "paper text; ink border of 2px; ink surface";
+	deepStrictEqual(
+		await inEveryEngine((browser) => looks(browser, control, reach)),
+		byEngine((name) => {
+			const states = {
+				rest: focus,
+				focus,
+				hover: `ink text; ink border of 3px; ink rule of 2px; ${RING}`,
+				pressed: name === "webkit" ? pressed : `${pressed}; ${RING}`,
+			};
+			return { light: states, dark: states };
+		}),
+	);
+});
+
 test("the name of the site shows each state of the design", async () => {
 	const states = {
 		rest: "ink text",

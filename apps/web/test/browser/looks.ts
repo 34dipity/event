@@ -35,6 +35,7 @@ interface States {
 async function states(
 	page: Page,
 	control: string,
+	visit: (page: Page) => Promise<unknown>,
 	scheme: ColorScheme,
 ): Promise<States> {
 	const names = schemeColors(scheme);
@@ -42,13 +43,14 @@ async function states(
 		page.evaluate(
 			`(${LOOK})(document.querySelector(${JSON.stringify(control)}))`,
 		);
+	await visit(page);
 	const rest = await look();
 	const described = ({ paint, box }: Look): string =>
 		paint.replaceAll(/rgb\([^)]*\)/g, (color) => names.get(color) ?? color) +
 		(box === rest.box ? "" : "; moved");
 	await page.focus(control);
 	const focus = described(await look());
-	await page.evaluate("document.activeElement.blur()");
+	await visit(page);
 	await page.hover(control);
 	const hover = described(await look());
 	await page.mouse.down();
@@ -64,8 +66,7 @@ export async function looks(
 ): Promise<Record<ColorScheme, States>> {
 	const read = async (colorScheme: ColorScheme): Promise<States> => {
 		await using page = await browser.newPage({ colorScheme });
-		await visit(page);
-		return await states(page, control, colorScheme);
+		return await states(page, control, visit, colorScheme);
 	};
 	return { light: await read("light"), dark: await read("dark") };
 }

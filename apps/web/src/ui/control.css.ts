@@ -27,6 +27,34 @@ export const link = style([
 	},
 ]);
 
+const border = createVar();
+
+export const button = style([
+	control,
+	{
+		vars: {
+			[hoverRule]: token("border-thick"),
+			[border]: token("border-thick"),
+		},
+		justifyContent: "center",
+		gap: token("space-2"),
+		inlineSize: "fit-content",
+		paddingBlock: `calc(${token("space-2")} - ${border})`,
+		paddingInline: `calc(${token("space-6")} - ${border})`,
+		border: `${border} solid ${ink}`,
+		textDecoration: "none",
+		"@media": {
+			"(hover: hover)": {
+				selectors: {
+					"&:hover:not(:active)": {
+						vars: { [border]: token("border-focus") },
+					},
+				},
+			},
+		},
+	},
+]);
+
 export const label = style({
 	position: "relative",
 	"@media": {
