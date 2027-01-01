@@ -36,3 +36,26 @@ test("spanning refuses a cancelled day outside the span", () => {
 	const unstated = domain.spanning({ ...outer, previous: [period()] });
 	strictEqual(reasonOf(unstated), "cancelled-day-outside-span");
 });
+
+test("spanning refuses a cancelled day that is closed or repeated", () => {
+	ok("spanning" in domain);
+	const wide = span(20_800, 20_807, [20_803]);
+	const cases: [string, number[]][] = [
+		["cancelled-day-outside-span", [20_803, 20_808]],
+		["cancelled-day-outside-span", [20_808, 20_808]],
+		["cancelled-day-closed", [20_803]],
+		["cancelled-day-closed", [20_801, 20_803]],
+		["cancelled-day-closed", [20_803, 20_803]],
+		["cancelled-day-repeated", [20_801, 20_801]],
+		["cancelled-day-repeated", [20_801, 20_802, 20_801]],
+	];
+	for (const [expected, days] of cases) {
+		const made = domain.spanning({ ...wide, cancelledDays: days.map(day) });
+		strictEqual(reasonOf(made), expected);
+	}
+	const open = { ...wide, closedDays: undefined, cancelledDays: [day(20_803)] };
+	strictEqual(reasonOf(domain.spanning(open)), "accepted");
+	const twice = { ...wide, cancelledDays: [day(20_801), day(20_801)] };
+	const unstated = domain.spanning({ ...twice, previous: [period()] });
+	strictEqual(reasonOf(unstated), "cancelled-day-repeated");
+});

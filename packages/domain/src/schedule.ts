@@ -1,35 +1,21 @@
 import { assume, type Brand } from "./brand.ts";
 import { type DayNumber, daysFrom } from "./calendar.ts";
 import type { Dated } from "./dated.ts";
-import { type DayHoursFields, type TimeRefusal, timeRefusal } from "./hours.ts";
+import { type DayHoursFields, timeRefusal } from "./hours.ts";
 import { MINUTES_IN_A_DAY } from "./minute-of-day.ts";
 import { accept, type Result, refuse } from "./result.ts";
 import { hoursOn, lengthOf, type Span, statedClosures } from "./span.ts";
+import {
+	listedRefusal,
+	outside,
+	repeats,
+	type SpanRefusal,
+} from "./span-refusal.ts";
 import type { Status } from "./status.ts";
 
 export type Spanned = Brand<Span & { readonly kind: "spanned" }, "Spanned">;
 
 export type Schedule = Dated | Spanned;
-
-export type SpanRefusal =
-	| TimeRefusal
-	| "last-before-first"
-	| "single-day"
-	| "too-long"
-	| "closed-day-outside-span"
-	| "closed-day-repeated"
-	| "boundary-day-closed"
-	| "special-day-outside-span"
-	| "special-day-closed"
-	| "special-day-repeated"
-	| "start-repeated"
-	| "cancelled-day-outside-span"
-	| "previous-unstated"
-	| "previous-reversed";
-
-function outside(span: Span, day: number): boolean {
-	return day < span.firstDay || day > span.lastDay;
-}
 
 const LONGEST_SPAN_IN_DAYS = 3660;
 
@@ -49,24 +35,12 @@ function closureRefusal(span: Span): SpanRefusal | undefined {
 	if (closed.some((day) => outside(span, day))) {
 		return "closed-day-outside-span";
 	}
-	if (new Set(closed).size < closed.length) {
+	if (repeats(closed)) {
 		return "closed-day-repeated";
 	}
 	const ends = [span.firstDay, span.lastDay];
 	const shut = ends.some((day) => closed.includes(day));
 	return shut ? "boundary-day-closed" : undefined;
-}
-
-function specialRefusal(span: Span): SpanRefusal | undefined {
-	const days = span.specialHours.map((each) => each.day);
-	if (days.some((day) => outside(span, day))) {
-		return "special-day-outside-span";
-	}
-	if (days.some((day) => statedClosures(span).includes(day))) {
-		return "special-day-closed";
-	}
-	const repeated = new Set(days).size < days.length;
-	return repeated ? "special-day-repeated" : undefined;
 }
 
 function opensOn(span: Span, day: number): boolean {
@@ -88,11 +62,6 @@ function startRefusal(span: Span): SpanRefusal | undefined {
 	return shared ? "start-repeated" : undefined;
 }
 
-function cancelledRefusal(span: Span): SpanRefusal | undefined {
-	const beyond = span.cancelledDays.some((day) => outside(span, day));
-	return beyond ? "cancelled-day-outside-span" : undefined;
-}
-
 function periodRefusal({ previous }: Span): SpanRefusal | undefined {
 	if (previous.some((each) => (each.firstDay ?? each.lastDay) === undefined)) {
 		return "previous-unstated";
@@ -104,13 +73,14 @@ function periodRefusal({ previous }: Span): SpanRefusal | undefined {
 }
 
 function spanRefusal(span: Span): SpanRefusal | undefined {
+	const specialDays = span.specialHours.map((each) => each.day);
 	return (
 		lengthRefusal(span) ??
 		closureRefusal(span) ??
 		timeRefusal(span) ??
-		specialRefusal(span) ??
+		listedRefusal(span, "special", specialDays) ??
 		startRefusal(span) ??
-		cancelledRefusal(span) ??
+		listedRefusal(span, "cancelled", span.cancelledDays) ??
 		periodRefusal(span)
 	);
 }

@@ -88,7 +88,6 @@ export {
 	openDays,
 	type Schedule,
 	type Spanned,
-	type SpanRefusal,
 	spanning,
 } from "./schedule.ts";
 export {
@@ -99,6 +98,7 @@ export {
 	sources,
 } from "./source.ts";
 export type { Span } from "./span.ts";
+export type { SpanRefusal } from "./span-refusal.ts";
 export type { Status } from "./status.ts";
 export { type Line, type LineRefusal, line } from "./text.ts";
 export {
