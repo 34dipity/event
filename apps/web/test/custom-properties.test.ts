@@ -1,14 +1,10 @@
-import { deepStrictEqual, ok } from "node:assert/strict";
+import { deepStrictEqual } from "node:assert/strict";
 import { test } from "node:test";
-
-const ui = await import("../src/ui/custom-properties.ts").catch(
-	() => undefined,
-);
+import { customProperties } from "../src/ui/custom-properties.ts";
 
 test("customProperties writes one value for each type of token", () => {
-	ok(ui !== undefined);
 	deepStrictEqual(
-		ui.customProperties({
+		customProperties({
 			color: {
 				$type: "color",
 				paper: { $value: { hex: "#ffffff" } },
