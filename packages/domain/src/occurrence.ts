@@ -2,6 +2,7 @@ import { assume, type Brand } from "./brand.ts";
 import { type DayHoursFields, type TimeRefusal, timeRefusal } from "./hours.ts";
 import type { OccurrenceKey } from "./occurrence-key.ts";
 import {
+	hasMoved,
 	type Moment,
 	type PreviousRefusal,
 	previousRefusal,
@@ -25,8 +26,9 @@ function momentRefusal(
 ): OccurrenceRefusal | undefined {
 	const { day, start, status, previous } = fields;
 	const moments = previous.map((each) => [each.day, each.start]);
-	const refusal = previousRefusal(moments, [day, start]);
-	const unmoved = status === "rescheduled" && previous.length === 0;
+	const current = [day, start];
+	const refusal = previousRefusal(moments, current);
+	const unmoved = status === "rescheduled" && !hasMoved(moments, current);
 	return refusal ?? (unmoved ? "rescheduled-without-move" : undefined);
 }
 

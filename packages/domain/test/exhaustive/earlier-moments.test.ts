@@ -1,14 +1,31 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../../src/index.ts";
-import { basic, key, moment, reasonOf, STATUSES } from "../schedule-values.ts";
+import {
+	at,
+	basic,
+	key,
+	moment,
+	reasonOf,
+	STATUSES,
+} from "../schedule-values.ts";
 import { arrangements, countsOf } from "./enumeration.ts";
 
 const HOURS = [undefined, 0, 10];
 
-function moved(earlier: domain.Moment, { day, start }: domain.Moment): boolean {
-	const later = earlier.start !== undefined && earlier.start !== start;
-	return earlier.day !== day || later;
+function changed(earlier: domain.Moment, now: domain.Moment): boolean {
+	const later = earlier.start !== undefined && earlier.start !== now.start;
+	return earlier.day !== now.day || later;
+}
+
+function possibleStarts({ day, start }: domain.Moment): Set<string> {
+	const minutes = start === undefined ? [at(0), at(10)] : [start];
+	return new Set(minutes.map((minute) => `${day} at ${minute}`));
+}
+
+function moved({ previous, ...now }: domain.OccurrenceFields): boolean {
+	const starts = possibleStarts(now);
+	return previous.some((each) => possibleStarts(each).isDisjointFrom(starts));
 }
 
 function reasonFor(fields: domain.OccurrenceFields): string {
@@ -20,11 +37,10 @@ function reasonFor(fields: domain.OccurrenceFields): string {
 		return "previous-repeated";
 	}
 	const newest = previous.slice(-1);
-	if (newest.some((each) => !moved(each, fields))) {
+	if (newest.some((each) => !changed(each, fields))) {
 		return "previous-unchanged";
 	}
-	const known = newest.some((each) => moved(each, fields));
-	return status === "rescheduled" && !known
+	return status === "rescheduled" && !moved(fields)
 		? "rescheduled-without-move"
 		: "accepted";
 }
@@ -58,7 +74,7 @@ test("occurrence agrees with the rules for every list of up to three moments", (
 	deepStrictEqual(countsOf(all, judged), {
 		"previous-repeated": 1_080,
 		"previous-unchanged": 775,
-		"rescheduled-without-move": 3,
-		accepted: 2_027,
+		"rescheduled-without-move": 17,
+		accepted: 2_013,
 	});
 });

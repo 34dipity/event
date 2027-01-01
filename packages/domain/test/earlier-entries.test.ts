@@ -98,6 +98,32 @@ test("occurrence refuses the status rescheduled without an earlier moment", () =
 	strictEqual(reasonOf(made), "previous-unchanged");
 });
 
+test("occurrence refuses the status rescheduled without another known start", () => {
+	ok("occurrence" in domain);
+	const timed = moment(20_834, 19);
+	const untimed = moment(20_834);
+	const cases: [string, domain.Moment, domain.Moment[]][] = [
+		["rescheduled-without-move", timed, []],
+		["rescheduled-without-move", untimed, []],
+		["rescheduled-without-move", untimed, [timed]],
+		["rescheduled-without-move", untimed, [moment(20_834, 0), timed]],
+		["accepted", untimed, [moment(20_833)]],
+		["accepted", untimed, [moment(20_835, 19)]],
+		["accepted", untimed, [moment(20_833), moment(20_834, 18), timed]],
+		["accepted", untimed, [moment(20_834, 18), moment(20_833), timed]],
+		["accepted", timed, [moment(20_834, 18)]],
+		["accepted", timed, [moment(20_834, 0)]],
+		["accepted", moment(20_834, 0), [timed]],
+		["accepted", moment(0, 19), [moment(1, 19)]],
+		["accepted", moment(1, 19), [moment(0, 19)]],
+	];
+	for (const [expected, now, previous] of cases) {
+		const fields = { ...evening(), ...now, previous };
+		const made = domain.occurrence({ ...fields, status: "rescheduled" });
+		strictEqual(reasonOf(made), expected);
+	}
+});
+
 function week(): domain.Span {
 	return { ...span(20_800, 20_806), status: "cancelled" };
 }

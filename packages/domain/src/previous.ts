@@ -28,3 +28,15 @@ export function previousRefusal(
 		?.every((part, at) => (part ?? current[at]) === current[at]);
 	return unchanged ? "previous-unchanged" : undefined;
 }
+
+export function hasMoved(
+	earlierStarts: readonly Parts[],
+	currentStart: Parts,
+): boolean {
+	return earlierStarts.some((parts) =>
+		parts.some((part, at) => {
+			const now = currentStart[at];
+			return part !== undefined && now !== undefined && part !== now;
+		}),
+	);
+}
