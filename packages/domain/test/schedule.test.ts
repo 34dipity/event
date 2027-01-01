@@ -172,8 +172,13 @@ function span(first: number, last: number, closed: number[] = []): domain.Span {
 		first: day(first),
 		last: day(last),
 		closed: closed.map(day),
+		special: [],
 		...times,
 	};
+}
+
+function hours(on: number, start: number, end: number): domain.DayHours {
+	return { day: day(on), start: at(start), end: at(end), lastEntry: undefined };
 }
 
 test("spanning keeps a span of eight days or more as one run", () => {
@@ -224,6 +229,21 @@ test("spanning keeps the last entry time of a span", () => {
 	deepStrictEqual(domain.spanning(late), refused);
 	const shut = { ...span(20_800, 20_800, [20_800]), lastEntry: at(19) };
 	deepStrictEqual(domain.spanning(shut), { ok: false, reason: "no-open-day" });
+});
+
+test("spanning keeps the days with their own hours in a run", () => {
+	ok("spanning" in domain);
+	const late = hours(20_805, 10, 20);
+	const early = { ...hours(20_801, 9, 17), lastEntry: at(16, 30) };
+	const special = Object.freeze([{ ...late, note: "left out" }, early]);
+	const made = domain.spanning({ ...span(20_800, 20_807), special });
+	ok(made.ok && made.value.kind === "run");
+	deepStrictEqual(made.value.special, [early, late]);
+	const edges = [hours(10, 10, 20), hours(0, 10, 20), hours(9, 10, 20)];
+	const wide = domain.spanning({ ...span(0, 10), special: edges });
+	ok(wide.ok && wide.value.kind === "run");
+	const days = wide.value.special.map((each) => each.day);
+	deepStrictEqual(days, [0, 9, 10]);
 });
 
 test("spanning refuses a span that no schedule can hold", () => {

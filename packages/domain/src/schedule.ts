@@ -44,7 +44,11 @@ export interface Hours {
 	readonly lastEntry: MinuteOfDay | undefined;
 }
 
-export interface OccurrenceFields extends Moment, Hours {
+export interface DayHours extends Hours {
+	readonly day: DayNumber;
+}
+
+export interface OccurrenceFields extends DayHours {
 	readonly status: Status;
 }
 
@@ -147,6 +151,7 @@ export interface Span extends Hours {
 	readonly first: DayNumber;
 	readonly last: DayNumber;
 	readonly closed: readonly DayNumber[];
+	readonly special: readonly DayHours[];
 	readonly status: Status;
 }
 
@@ -196,22 +201,31 @@ function eachOpenDay(span: Span): Result<Schedule, SpanRefusal> {
 	return shared ? refuse("replaced-moment-shared") : accept(gather(made));
 }
 
+function ownHours(from: DayHours): DayHours {
+	const { day, start, end, lastEntry } = from;
+	return { day, start, end, lastEntry };
+}
+
+function runOf(span: Span): Run {
+	const { first, last, start, end, lastEntry } = span;
+	const closed = [...span.closed].sort((left, right) => left - right);
+	const special = span.special
+		.map(ownHours)
+		.sort((left, right) => left.day - right.day);
+	const period = { first, last, closed };
+	const hours = { start, end, lastEntry, special };
+	const status = copied(span.status);
+	const kind = "run";
+	return assume({ kind, ...period, ...hours, status });
+}
+
 export function spanning(span: Span): Result<Schedule, SpanRefusal> {
 	const days = span.last - span.first + 1;
 	const refusal = spanRefusal(span, days);
 	if (refusal !== undefined) {
 		return refuse(refusal);
 	}
-	if (days < SHORTEST_RUN_IN_DAYS) {
-		return eachOpenDay(span);
-	}
-	const { first, last, start, end, lastEntry } = span;
-	const status = copied(span.status);
-	const closed = [...span.closed].sort((left, right) => left - right);
-	const kind = "run";
-	const period = { first, last, closed };
-	const made: Run = assume({ kind, ...period, start, end, lastEntry, status });
-	return accept(made);
+	return days < SHORTEST_RUN_IN_DAYS ? eachOpenDay(span) : accept(runOf(span));
 }
 
 export interface DayRange {
