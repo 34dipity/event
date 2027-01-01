@@ -1,0 +1,55 @@
+import { ok, strictEqual } from "node:assert/strict";
+import { test } from "node:test";
+import * as domain from "../../src/index.ts";
+import { day, period, span, spanned } from "../schedule-values.ts";
+import { arrangements } from "./enumeration.ts";
+import { opensIn } from "./span-model.ts";
+
+type Kind = "open" | "closed" | "cancelled";
+
+function spanOf(kinds: readonly Kind[]): domain.Span {
+	const on = (...wanted: Kind[]): number[] =>
+		kinds
+			.flatMap((kind, index) => (wanted.includes(kind) ? [10 + index] : []))
+			.reverse();
+	return {
+		...span(10, 9 + kinds.length, on("closed")),
+		cancelledDays: on("cancelled").map(day),
+		previous: [period(5)],
+	};
+}
+
+function everySpan(
+	kinds: readonly Kind[],
+	lengths: readonly number[],
+): domain.Span[] {
+	const stated = lengths
+		.flatMap((length) => arrangements(kinds, length))
+		.map(spanOf);
+	const open = stated.filter((each) => each.closedDays?.length === 0);
+	return [
+		...stated,
+		...open.map((each) => ({ ...each, closedDays: undefined })),
+	];
+}
+
+const PLAIN = everySpan(
+	["open", "closed", "cancelled"],
+	[1, 2, 3, 4, 5, 6, 7, 8, 9],
+);
+
+test("meets agrees with a list of days on every range around a span", () => {
+	ok("meets" in domain);
+	const around = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19].map(day);
+	const ranges = around.flatMap((first) =>
+		around.map((last) => ({ first, last })),
+	);
+	const spans = PLAIN.filter((each) => domain.spanning(each).ok);
+	strictEqual(spans.length * ranges.length, 1_679_117);
+	for (const each of spans) {
+		const made = spanned(each);
+		for (const range of ranges) {
+			strictEqual(domain.meets(made, range), opensIn(each, range));
+		}
+	}
+});
