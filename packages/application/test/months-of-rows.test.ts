@@ -35,6 +35,10 @@ test("an event stands in each month from its first day until it has ended", () =
 		[listed(once("2027-01-30", { status: "postponed" })), "01 02 03 04"],
 		[listed(once("2027-01-31", { status: "postponed" })), "01 02 03 04"],
 		[listed(once("2027-02-01", { status: "postponed" })), "02 03 04 05"],
+		[lasting("2027-01-30", "2027-02-01"), "01 02"],
+		[lasting("2027-01-01", "2027-01-31"), "01"],
+		[lasting("2027-01-31", "2027-04-01"), "01 02 03 04"],
+		[lasting("2027-01-01", "2027-01-31", night), "01 02"],
 	];
 	for (const [schedule, expected] of schedules) {
 		const later = eventOf("z", listed(once("2027-06-05")));
@@ -81,4 +85,25 @@ test("a month without a row is not listed and another year follows", () => {
 		"2028-02-01 a",
 	]);
 	deepStrictEqual(monthsOf([]), []);
+});
+
+test("the months of the earliest days stand in the order of the calendar", () => {
+	ok("editionContent" in application);
+	const aroundDayTenThousand = [
+		eventOf("a", listed(once("1997-06-02"))),
+		eventOf("b", listed(once("1997-04-30"))),
+	];
+	deepStrictEqual(monthsOf(aroundDayTenThousand), [
+		"1997-04-01 b",
+		"1997-06-01 a",
+	]);
+	const fromTheFirstDay = [
+		eventOf("a", lasting("-271821-04-25", "-271821-05-02")),
+		eventOf("b", listed(once("-271821-06-15"))),
+	];
+	deepStrictEqual(monthsOf(fromTheFirstDay), [
+		"-271821-04-25 a",
+		"-271821-05-01 a",
+		"-271821-06-01 b",
+	]);
 });
