@@ -1,4 +1,4 @@
-import { deepStrictEqual, ok } from "node:assert/strict";
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../../src/index.ts";
 
@@ -28,4 +28,17 @@ test("foldedText starts each fold with a letter or a digit and holds no blank", 
 		return !letters.test(fold) || /\s|\p{White_Space}/u.test(fold);
 	});
 	deepStrictEqual(shown(wrong.slice(0, 20)), []);
+});
+
+test("foldedText merges letters across a dropped sign in Hangul and Kirat Rai alone", () => {
+	ok("foldedText" in domain);
+	const merged = ASSIGNED.filter((sign) => {
+		const letters = Array.from(sign.normalize("NFD"));
+		const start = letters.slice(0, -1).join("");
+		const fold = domain.foldedText(`${start}★${letters.at(-1)}`);
+		return !fold.includes(domain.foldedText(start));
+	});
+	const others = merged.filter((sign) => !/^\p{Script=Hangul}$/u.test(sign));
+	strictEqual(merged.length - others.length, 11_172);
+	deepStrictEqual(shown(others), ["U+16d68", "U+16d69", "U+16d6a"]);
 });
