@@ -10,7 +10,7 @@ import {
 } from "./view-model.ts";
 import type { Scope } from "./view-scope.ts";
 
-function agree(
+export function agree(
 	found: readonly string[],
 	expected: readonly string[],
 	{ first, last }: domain.OpenRange,
