@@ -90,6 +90,29 @@ test("the page about the site states what it lists and how it checks that", asyn
 	]);
 });
 
+test("the coverage page leads to each platform whose events the site leaves out", async () => {
+	const document = await (await fetch(new URL("/coverage", origin))).text();
+	match(document, /<title>収録範囲 \| event<\/title>/);
+	deepStrictEqual(linesIn("main", document), [
+		"# 収録範囲",
+		"公式ページで日程と会場を確かめたイベントを収録しています。",
+		"一覧にないイベントもあります。",
+		"## 収録していないイベント基盤",
+		"次の基盤に掲載されたイベントは、収録していません。",
+		"各基盤のサイトで探せます。",
+		"connpass",
+		"Doorkeeper",
+		"TECH PLAY",
+		"Peatix",
+	]);
+	deepStrictEqual(linksIn("main", document), [
+		"connpass https://connpass.com/",
+		"Doorkeeper https://www.doorkeeper.jp/",
+		"TECH PLAY https://techplay.jp/",
+		"Peatix https://peatix.com/",
+	]);
+});
+
 async function markedLinks(path: string): Promise<string[]> {
 	const document = await (await fetch(new URL(path, origin))).text();
 	const marked = /<a [^>]*aria-current="page"[^>]*>(.*?)<\/a>/g;
@@ -104,12 +127,14 @@ test("the header names its navigation and leads to each part of the site", async
 	deepStrictEqual(linksIn("header", document), [
 		"event /",
 		"イベント /",
+		"収録範囲 /coverage",
 		"サイトについて /about",
 	]);
 });
 
 test("the navigation marks the part of the site that holds the open page", async () => {
 	deepStrictEqual(await markedLinks("/"), ["イベント"]);
+	deepStrictEqual(await markedLinks("/coverage"), ["収録範囲"]);
 	deepStrictEqual(await markedLinks("/about"), ["サイトについて"]);
 });
 
