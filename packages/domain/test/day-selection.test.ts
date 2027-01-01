@@ -1,6 +1,7 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../src/index.ts";
+import { dateOf, on } from "./days.ts";
 import { between } from "./schedule-values.ts";
 
 function selected(
@@ -49,7 +50,7 @@ test("selectDays refuses a range that is reversed or outside its period", () => 
 	}
 });
 
-const EVERY = { kind: "weekday" } as const;
+const EVERY = { kind: "weekday", ordinalInMonth: undefined } as const;
 
 test("selectDays lists each weekday of its period", () => {
 	ok("selectDays" in domain);
@@ -65,5 +66,34 @@ test("selectDays lists each weekday of its period", () => {
 	for (const [weekday, expected] of listed) {
 		const found = selected([{ ...EVERY, weekday }], between(4, 23));
 		strictEqual(found.join(" "), expected);
+	}
+});
+
+function selectedDates(
+	selector: domain.DaySelector,
+	first: domain.DayNumber,
+	last: domain.DayNumber,
+): string {
+	return selected([selector], { first, last }).map(dateOf).join(" ");
+}
+
+test("selectDays lists the weekdays with one ordinal in their month", () => {
+	ok("selectDays" in domain);
+	const listed = [
+		[1, "thursday", "2027-01-07 2027-02-04"],
+		[1, "friday", "2027-01-01 2027-02-05"],
+		[2, "thursday", "2027-01-14 2027-02-11"],
+		[2, "friday", "2027-01-08 2027-02-12"],
+		[3, "thursday", "2027-01-21 2027-02-18"],
+		[3, "friday", "2027-01-15 2027-02-19"],
+		[4, "thursday", "2027-01-28 2027-02-25"],
+		[4, "friday", "2027-01-22 2027-02-26"],
+		[5, "thursday", ""],
+		[5, "friday", "2027-01-29"],
+	] as const;
+	for (const [ordinalInMonth, weekday, expected] of listed) {
+		const rule = { ...EVERY, weekday, ordinalInMonth };
+		const found = selectedDates(rule, on(2027, 1, 1), on(2027, 2, 28));
+		strictEqual(found, expected);
 	}
 });
