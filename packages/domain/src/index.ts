@@ -33,6 +33,7 @@ export {
 	charge,
 } from "./charge.ts";
 export type { Description } from "./description.ts";
+export { type FoldedText, foldedText } from "./folded-text.ts";
 export {
 	type EventId,
 	eventId,
