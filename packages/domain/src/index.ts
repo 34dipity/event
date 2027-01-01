@@ -48,6 +48,12 @@ export {
 } from "./schedule.ts";
 export { type Line, type LineRefusal, line } from "./text.ts";
 export {
+	type Venue,
+	type VenueFields,
+	type VenueRefusal,
+	venue,
+} from "./venue.ts";
+export {
 	type WebAddress,
 	type WebAddressRefusal,
 	webAddress,
