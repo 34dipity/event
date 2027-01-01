@@ -133,3 +133,33 @@ test("satisfies admits an event that names the prefecture of a wanted city alone
 		strictEqual(placesOf({ areas, admitsPrefectureAlone: true }), found);
 	}
 });
+
+test("satisfies computes no text without a word or after another refusal", () => {
+	ok("satisfies" in domain);
+	const plain = rowWith({});
+	let reads = 0;
+	const row: domain.Row = {
+		...plain,
+		get name() {
+			reads += 1;
+			return plain.name;
+		},
+	};
+	const words = domain.keywords("ソラ");
+	const searched = domain.searchable(row);
+	const refusing: Partial<domain.Conditions>[] = [
+		{ areas: [areaOf("45")] },
+		{ categories: ["shop"] },
+		{ modes: ["onsite"] },
+		{ isFree: true },
+	];
+	for (const each of refusing) {
+		const conditions = wanting({ ...each, words });
+		strictEqual(domain.satisfies(searched, conditions), false);
+	}
+	const holding = { categories: ["festival"], modes: ["online"] } as const;
+	strictEqual(domain.satisfies(searched, wanting(holding)), true);
+	strictEqual(reads, 0);
+	strictEqual(domain.satisfies(searched, wanting({ ...holding, words })), true);
+	strictEqual(reads, 1);
+});

@@ -34,7 +34,7 @@ export function satisfies(
 	searched: SearchableRow,
 	conditions: Conditions,
 ): boolean {
-	const { row, text } = searched;
+	const { row } = searched;
 	const { words, areas, categories, modes, isFree } = conditions;
 	const { admitsPrefectureAlone } = conditions;
 	const { mode } = row.attendance;
@@ -42,10 +42,10 @@ export function satisfies(
 		liesIn(wanted, row.areas) ||
 		(admitsPrefectureAlone && mayLieIn(wanted, row.areas));
 	return (
-		findsEvery(text, words) &&
 		holds(areas, fits) &&
 		holds(categories, (wanted) => row.categories.includes(wanted)) &&
 		holds(modes, (wanted) => mode === wanted || mode === "mixed") &&
-		(!isFree || row.price?.kind === "free")
+		(!isFree || row.price?.kind === "free") &&
+		(words.length === 0 || findsEvery(searched.text, words))
 	);
 }
