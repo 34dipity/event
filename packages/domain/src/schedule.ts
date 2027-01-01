@@ -1,8 +1,10 @@
 import type { DayNumber } from "./calendar.ts";
 import type { Dated } from "./dated.ts";
+import type { Hours } from "./hours.ts";
+import { MINUTES_IN_A_DAY } from "./minute-of-day.ts";
+import type { OpenDay } from "./open-day.ts";
 import { statedClosures } from "./span.ts";
 import type { Spanned } from "./spanned.ts";
-import type { Status } from "./status.ts";
 
 export type Schedule = Dated | Spanned;
 
@@ -28,16 +30,25 @@ export function meets(schedule: Schedule, range: DayRange): boolean {
 
 const DAYS_THAT_A_POSTPONED_ENTRY_STAYS = 90;
 
-function isOver(lastDay: DayNumber, status: Status, today: DayNumber): boolean {
+function reachesIntoTheNextDay(hours: Hours): boolean {
+	const { start = 0, end = 0, lastEntry = 0 } = hours;
+	return (
+		start >= MINUTES_IN_A_DAY ||
+		lastEntry >= MINUTES_IN_A_DAY ||
+		end > MINUTES_IN_A_DAY
+	);
+}
+
+function isOver(entry: OpenDay, today: DayNumber): boolean {
+	const { day, status } = entry;
+	const last = reachesIntoTheNextDay(entry) ? day + 1 : day;
 	return status === "postponed"
-		? today - lastDay >= DAYS_THAT_A_POSTPONED_ENTRY_STAYS
-		: lastDay < today;
+		? today - last >= DAYS_THAT_A_POSTPONED_ENTRY_STAYS
+		: last < today;
 }
 
 export function hasEnded(schedule: Schedule, today: DayNumber): boolean {
 	return schedule.kind === "dated"
-		? schedule.occurrences.every(({ day, status }) =>
-				isOver(day, status, today),
-			)
-		: isOver(schedule.lastDay, schedule.status, today);
+		? schedule.occurrences.every((each) => isOver(each, today))
+		: isOver({ ...schedule, day: schedule.lastDay }, today);
 }

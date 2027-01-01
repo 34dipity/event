@@ -30,13 +30,42 @@ function listed(...occurrences: domain.Occurrence[]): domain.Dated {
 
 test("hasEnded waits until the last day of a schedule has passed", () => {
 	ok("hasEnded" in domain);
-	const night = listed(held(20_810, at(25, 30)));
+	const untimed = listed(held(20_810));
 	const both = listed(held(20_810, at(19)), held(20_805, at(19)));
 	const run = spanned(span(20_800, 20_810, [20_809]));
-	for (const schedule of [night, both, run]) {
+	for (const schedule of [untimed, both, run]) {
 		strictEqual(domain.hasEnded(schedule, day(20_806)), false);
 		strictEqual(domain.hasEnded(schedule, day(20_810)), false);
 		strictEqual(domain.hasEnded(schedule, day(20_811)), true);
+	}
+});
+
+test("hasEnded waits one more day when the hours reach into the next day", () => {
+	ok("hasEnded" in domain);
+	const none = { start: undefined, end: undefined, lastEntry: undefined };
+	const start = at(19);
+	const cases: [number, Partial<domain.Hours>][] = [
+		[20_811, {}],
+		[20_811, { start: at(23, 59) }],
+		[20_812, { start: at(24) }],
+		[20_812, { start: at(25, 30) }],
+		[20_811, { start, lastEntry: at(23, 59) }],
+		[20_812, { start, lastEntry: at(24) }],
+		[20_811, { start, end: at(24) }],
+		[20_812, { start, end: at(24, 1) }],
+		[20_811, { start, end: at(24), lastEntry: at(23, 59) }],
+		[20_812, { start, end: at(24), lastEntry: at(24) }],
+		[20_812, { start, end: at(29), lastEntry: at(23) }],
+	];
+	for (const [first, stated] of cases) {
+		const times = { ...none, ...stated };
+		const now = { ...basic, ...times, key: key("night"), day: day(20_810) };
+		const one = listed(accepted(domain.occurrence(now)));
+		const week = spanned({ ...span(20_804, 20_810), ...times });
+		for (const schedule of [one, week]) {
+			strictEqual(domain.hasEnded(schedule, day(first - 1)), false);
+			strictEqual(domain.hasEnded(schedule, day(first)), true);
+		}
 	}
 });
 
