@@ -1,5 +1,5 @@
 import type * as domain from "../../src/index.ts";
-import { daysOf } from "./span-model.ts";
+import { daysOf, openDaysOf } from "./span-model.ts";
 
 type Days = readonly domain.DayNumber[];
 type Rule = readonly [
@@ -17,6 +17,16 @@ function leaves(days: Days, listed: Days = []): boolean {
 
 function shut(span: domain.Span, days: readonly unknown[]): boolean {
 	return (span.closedDays ?? []).some((each) => days.includes(each));
+}
+
+function specialDays(span: domain.Span): Days {
+	return span.specialHours.map((each) => each.day);
+}
+
+function starts(span: domain.Span): number[] {
+	return openDaysOf(span).flatMap(({ day, start }) =>
+		start === undefined ? [] : [day * 24 * 60 + start],
+	);
 }
 
 const RULES: readonly Rule[] = [
@@ -43,6 +53,21 @@ const RULES: readonly Rule[] = [
 		"last-entry-after-end",
 		({ end, lastEntry }) =>
 			end !== undefined && lastEntry !== undefined && lastEntry > end,
+	],
+	["special-day-outside-span", (span, days) => leaves(days, specialDays(span))],
+	["special-day-closed", (span) => shut(span, specialDays(span))],
+	["special-day-repeated", (span) => twice(specialDays(span))],
+	["start-repeated", (span) => twice(starts(span))],
+	[
+		"cancelled-day-outside-span",
+		({ cancelledDays }, days) => leaves(days, cancelledDays),
+	],
+	["cancelled-day-closed", (span) => shut(span, span.cancelledDays)],
+	["cancelled-day-repeated", ({ cancelledDays }) => twice(cancelledDays)],
+	[
+		"every-open-day-cancelled",
+		(span) =>
+			openDaysOf(span).every((each) => span.cancelledDays.includes(each.day)),
 	],
 ];
 

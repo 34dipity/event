@@ -9,7 +9,7 @@ export function daysOf({ firstDay, lastDay }: Ends): domain.DayNumber[] {
 	return CALENDAR.slice(firstDay, lastDay + 1);
 }
 
-function openDaysOf(span: domain.Span): domain.OpenDay[] {
+export function openDaysOf(span: domain.Span): domain.OpenDay[] {
 	const open = daysOf(span).filter((each) => !span.closedDays?.includes(each));
 	return open.map((each) => {
 		const own = span.specialHours.filter((hours) => hours.day === each);
