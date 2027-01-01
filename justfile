@@ -8,6 +8,10 @@ check: toml-format typos typecheck lint architecture unused test audit secrets w
 check-build:
     node --test --test-timeout=120000 "apps/*/test/build/*.test.ts"
 
+# Visit every value of an input space that is too large for the fast tests.
+check-sweeps:
+    node test/gates/deadline.ts 300 node --test "packages/*/test/**/*.sweep.ts"
+
 # Check the formatting of TOML files.
 toml-format:
     taplo format --check
