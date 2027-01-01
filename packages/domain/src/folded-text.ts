@@ -1,10 +1,12 @@
 import { assume, type Brand } from "./brand.ts";
 import { KANA_FORMS } from "./kana-forms.ts";
+import { KANJI_FORMS } from "./kanji-forms.ts";
 
 export type FoldedText = Brand<string, "FoldedText">;
 
-const LISTED = new RegExp(`[${KANA_FORMS}]`, "gu");
-const PAIRS = [...KANA_FORMS.matchAll(/(\S)(\S)/gu)];
+const FORMS = KANA_FORMS + KANJI_FORMS;
+const LISTED = new RegExp(`[${FORMS}]`, "gu");
+const PAIRS = [...FORMS.matchAll(/(\S)(\S)/gu)];
 const REPRESENTATIVES: ReadonlyMap<string | undefined, string | undefined> =
 	new Map(PAIRS.map(([, variant, kept]) => [variant, kept]));
 const TRADE_MARKS = /[™℠]/g;
