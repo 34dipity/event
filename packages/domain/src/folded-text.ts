@@ -15,7 +15,7 @@ const NUMBER_DASH = /(?<=\d)-(?=\d)/u;
 const NAME_SIGNS = /(?<=\p{Script=Latin})[+#]+/u;
 const KEPT = `${LONG_VOWEL.source}|${NUMBER_DASH.source}|${NAME_SIGNS.source}`;
 const DROPPED =
-	/[\p{C}\p{Me}\p{P}\p{S}\p{Z}\p{Default_Ignorable_Code_Point}]\p{M}*|^\p{M}+/u;
+	/[\p{C}\p{Me}\p{P}\p{S}\p{Z}\p{Default_Ignorable_Code_Point}\u02B9-\u02EE]\p{M}*|^\p{M}+/u;
 const SIGNS = new RegExp(`(${KEPT})|${DROPPED.source}`, "gu");
 
 function representative(variant: string): string {
