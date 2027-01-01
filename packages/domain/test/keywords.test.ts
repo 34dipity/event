@@ -17,3 +17,17 @@ test("keywords splits a query at each blank and folds every word", () => {
 		deepStrictEqual(domain.keywords(query), words);
 	}
 });
+
+test("keywords drops a word that holds neither a letter nor a digit", () => {
+	ok("keywords" in domain);
+	const queries: [query: string, words: string[]][] = [
+		["", []],
+		[" ", []],
+		["★ ＋ # - ー 〜 \u3099", []],
+		["\u3000花火  夏 ", ["花火", "夏"]],
+		["花火 × 7 & A", ["花火", "7", "a"]],
+	];
+	for (const [query, words] of queries) {
+		deepStrictEqual(domain.keywords(query), words);
+	}
+});
