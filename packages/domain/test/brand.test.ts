@@ -64,6 +64,26 @@ test("the type check accepts a span whose closures are not stated", () => {
 	strictEqual(result, "0 ");
 });
 
+test("the type check refuses to compare the key of an address with an address", () => {
+	const result = check([
+		`import type { AddressKey, WebAddress } from ${JSON.stringify(domain)};`,
+		"export function same(key: AddressKey, address: WebAddress): boolean {",
+		"\treturn key === address;",
+		"}",
+	]);
+	match(result, /^2 .*copy\.ts\(3,9\): error TS2367/s);
+});
+
+test("the type check accepts a comparison of the keys of two addresses", () => {
+	const result = check([
+		`import type { AddressKey } from ${JSON.stringify(domain)};`,
+		"export function same(left: AddressKey, right: AddressKey): boolean {",
+		"\treturn left === right;",
+		"}",
+	]);
+	strictEqual(result, "0 ");
+});
+
 test("the type check refuses plain fields as a day with its own hours", () => {
 	const result = check([
 		`import type { DayHoursFields, Span } from ${JSON.stringify(domain)};`,
