@@ -22,7 +22,12 @@ test("the hosted checks run every check recipe", () => {
 		new URL(".github/workflows/checks.yml", root),
 		"utf8",
 	);
-	for (const recipe of ["check", "check-build", "check-sweeps"]) {
+	for (const recipe of [
+		"check",
+		"check-build",
+		"check-sweeps",
+		'check-mutation "origin/\\$GITHUB_BASE_REF"',
+	]) {
 		match(hosted, new RegExp(`^ +run: mise x -- just ${recipe}$`, "m"));
 	}
 });
