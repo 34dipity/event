@@ -1,5 +1,7 @@
+import { globSync, readFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 
+export const CAMPAIGN = "packages/domain/src/**/*.ts";
 const EXPORTED_AGAIN = /^export \{[^}]*\} from "[^"]+";$/gm;
 
 function holdsLogic(source: string): boolean {
@@ -44,4 +46,17 @@ export function unproven(
 	return [...sources].flatMap(([file, source]) =>
 		left(field(files, file), file, source),
 	);
+}
+
+function textOf(file: string): [string, string] {
+	return [file, readFileSync(file, "utf8")];
+}
+
+if (import.meta.main) {
+	const [path = "", ...named] = process.argv.slice(2);
+	const files = named.length > 0 ? named : globSync(CAMPAIGN);
+	const report: unknown = JSON.parse(readFileSync(path, "utf8"));
+	const reasons = unproven(report, new Map(files.map(textOf)));
+	process.stderr.write(reasons.map((reason) => `${reason}\n`).join(""));
+	process.exitCode = reasons.length > 0 ? 1 : 0;
 }

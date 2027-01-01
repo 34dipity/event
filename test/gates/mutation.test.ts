@@ -1,19 +1,33 @@
-import { deepStrictEqual } from "node:assert/strict";
+import { deepStrictEqual, match, ok, strictEqual } from "node:assert/strict";
+import { type SpawnSyncReturns, spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
-import { unproven } from "./mutation-report.ts";
+import { fileURLToPath } from "node:url";
+import { CAMPAIGN, unproven } from "./mutation-report.ts";
 
+const root = fileURLToPath(new URL("../../", import.meta.url));
 const source = "export const one = 1;\n";
 const sources = new Map([["a.ts", source]]);
 
-function reportOf(...statuses: readonly string[]): object {
+function resultOf(text: string, ...statuses: readonly string[]): object {
 	const location = { start: { line: 3, column: 1 } };
-	const mutants = statuses.map((status) => ({
-		mutatorName: "Regex",
-		status,
-		location,
-	}));
-	return { files: { "a.ts": { source, mutants } } };
+	const mutatorName = "Regex";
+	const mutants = statuses.map((status) => ({ mutatorName, status, location }));
+	return { source: text, mutants };
 }
+
+function reportOf(...statuses: readonly string[]): object {
+	return { files: { "a.ts": resultOf(source, ...statuses) } };
+}
+
+test("the campaign leaves out no file of the domain", () => {
+	const text = readFileSync(join(root, "stryker.config.json"), "utf8");
+	const config: unknown = JSON.parse(text);
+	ok(typeof config === "object" && config !== null && "mutate" in config);
+	deepStrictEqual(config.mutate, [CAMPAIGN]);
+});
 
 test("the report check accepts killed mutants alone", () => {
 	deepStrictEqual(unproven(reportOf("Killed", "Killed"), sources), []);
@@ -47,4 +61,26 @@ test("the report check rejects the report of another source", () => {
 test("the report check rejects an empty list of sources", () => {
 	const left = ["the campaign has no source file"];
 	deepStrictEqual(unproven(reportOf("Killed"), new Map()), left);
+});
+
+test("the report command judges the named file or the whole domain", () => {
+	const named = "packages/domain/src/result.ts";
+	const text = readFileSync(join(root, named), "utf8");
+	const path = join(mkdtempSync(join(tmpdir(), "report-")), "planted.json");
+	const judge = (
+		status: string,
+		...only: string[]
+	): SpawnSyncReturns<string> => {
+		const report = { files: { [named]: resultOf(text, status) } };
+		writeFileSync(path, JSON.stringify(report));
+		const line = ["test/gates/mutation-report.ts", path, ...only];
+		return spawnSync("node", line, { cwd: root, encoding: "utf8" });
+	};
+	strictEqual(judge("Killed", named).status, 0);
+	const late = judge("Timeout", named);
+	strictEqual(late.status, 1);
+	match(late.stderr, /^packages\/domain\/src\/result\.ts:3 Regex Timeout$/m);
+	const whole = judge("Killed");
+	strictEqual(whole.status, 1);
+	match(whole.stderr, /^packages\/domain\/src\/calendar\.ts holds logic/m);
 });
