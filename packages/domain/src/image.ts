@@ -1,4 +1,5 @@
 import { assume, type Brand } from "./brand.ts";
+import type { Licence } from "./licence.ts";
 import { accept, type Result, refuse } from "./result.ts";
 
 const USES = [
@@ -33,4 +34,14 @@ export function permission(
 	}
 	const made: Permission = assume({ kind: "permission", uses: ordered });
 	return accept(made);
+}
+
+export type ImageBasis =
+	Licence | Permission | { readonly kind: "searchPreview" };
+
+export function permittedUses(basis: ImageBasis): readonly ImageUse[] {
+	if (basis.kind === "permission") {
+		return basis.uses;
+	}
+	return basis.kind === "licence" ? USES : ["list", "eventPage"];
 }

@@ -43,11 +43,14 @@ export {
 	sourceId,
 } from "./identifier.ts";
 export {
+	type ImageBasis,
 	type ImageUse,
 	type Permission,
 	type PermissionRefusal,
 	permission,
+	permittedUses,
 } from "./image.ts";
+export type { Licence } from "./licence.ts";
 export { type Names, names } from "./names.ts";
 export {
 	type Price,
