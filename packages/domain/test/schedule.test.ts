@@ -271,6 +271,43 @@ test("spanning refuses a span that no schedule can hold", () => {
 	]);
 });
 
+test("spanning refuses a day with its own hours that the span cannot hold", () => {
+	ok("spanning" in domain);
+	const wide = span(20_800, 20_807, [20_803]);
+	const late = { ...hours(20_802, 10, 20), lastEntry: at(21) };
+	const open = { start: undefined, end: undefined };
+	const reasons = [
+		[hours(20_808, 10, 20)],
+		[hours(20_801, 10, 20), hours(20_799, 10, 20)],
+		[hours(20_801, 10, 20), hours(20_803, 10, 20)],
+		[hours(20_801, 10, 20), hours(20_802, 9, 17), hours(20_801, 11, 19)],
+		[hours(20_801, 20, 10)],
+		[hours(20_801, 10, 20), late],
+		[hours(20_800, 10, 20), hours(20_807, 10, 20)],
+		[{ ...hours(20_801, 10, 20), ...open }],
+	].map((special) => {
+		const made = domain.spanning({ ...wide, special });
+		return made.ok ? "accepted" : made.reason;
+	});
+	deepStrictEqual(reasons, [
+		"special-day-outside-span",
+		"special-day-outside-span",
+		"special-day-closed",
+		"special-day-repeated",
+		"end-not-after-start",
+		"last-entry-after-end",
+		"accepted",
+		"accepted",
+	]);
+	const short = { ...span(20_800, 20_802), special: [hours(20_803, 10, 20)] };
+	const refused = { ok: false, reason: "special-day-outside-span" };
+	deepStrictEqual(domain.spanning(short), refused);
+	const beyond = [hours(20_808, 9, 17)];
+	const untimed = { ...wide, start: undefined, special: beyond };
+	const first = { ok: false, reason: "end-without-start" };
+	deepStrictEqual(domain.spanning(untimed), first);
+});
+
 test("spanning refuses days that would share one replaced moment", () => {
 	ok("spanning" in domain);
 	const replaced = { day: day(20_790), start: at(10) };

@@ -165,21 +165,46 @@ export type SpanRefusal =
 	| "closed-day-outside-span"
 	| "closed-day-repeated"
 	| "no-open-day"
+	| "special-day-outside-span"
+	| "special-day-closed"
+	| "special-day-repeated"
 	| "replaced-moment-shared";
 
 const SHORTEST_RUN_IN_DAYS = 8;
 
-function spanRefusal(span: Span, days: number): SpanRefusal | undefined {
+function outside(span: Span, day: DayNumber): boolean {
+	return day < span.first || day > span.last;
+}
+
+function periodRefusal(span: Span, days: number): SpanRefusal | undefined {
 	if (days < 1) {
 		return "last-before-first";
 	}
-	if (span.closed.some((day) => day < span.first || day > span.last)) {
+	if (span.closed.some((day) => outside(span, day))) {
 		return "closed-day-outside-span";
 	}
 	if (new Set(span.closed).size < span.closed.length) {
 		return "closed-day-repeated";
 	}
-	return span.closed.length === days ? "no-open-day" : timeRefusal(span);
+	return span.closed.length === days ? "no-open-day" : undefined;
+}
+
+function specialRefusal(span: Span): SpanRefusal | undefined {
+	const days = span.special.map((each) => each.day);
+	if (days.some((day) => outside(span, day))) {
+		return "special-day-outside-span";
+	}
+	if (days.some((day) => span.closed.includes(day))) {
+		return "special-day-closed";
+	}
+	if (new Set(days).size < days.length) {
+		return "special-day-repeated";
+	}
+	return span.special.map(timeRefusal).find((reason) => reason !== undefined);
+}
+
+function spanRefusal(span: Span, days: number): SpanRefusal | undefined {
+	return periodRefusal(span, days) ?? timeRefusal(span) ?? specialRefusal(span);
 }
 
 function sessions(span: Span): Occurrence[] {
