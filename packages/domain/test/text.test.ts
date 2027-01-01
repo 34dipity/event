@@ -14,11 +14,16 @@ test("line accepts one line of text and returns the same text", () => {
 		"①㈱Ａｶﾞ",
 		"葛\u{E0100}城市",
 		"\u{1F468}\u200D\u{1F469}\u200D\u{1F467} \u2764\uFE0F",
+		"\u2764\uFE0F\u200D\u{1F525}",
+		"1\uFE0F\u20E3",
 		"Café Ōsaka",
 		"\u0645\u06CC\u200C\u062E\u0648\u0627\u0647\u0645",
 		"東京\u3000冬",
 		"\uFA11",
 		"\uE000",
+		"\uFF9E",
+		"\u{1F3FB}",
+		"\u0378",
 	];
 	for (const text of texts) {
 		deepStrictEqual(domain.line(text), { ok: true, value: text });
@@ -69,24 +74,32 @@ test("line accepts the neighbors of every forbidden range inside a text", () => 
 	}
 });
 
-test("line refuses a mark or a variation selector without its base", () => {
+test("line refuses a mark, a selector, or a joiner without its base", () => {
 	ok("line" in domain);
-	const refused: [string, domain.LineRefusal][] = [
-		["\uFE0F", "orphan-mark"],
-		["\u3099か", "orphan-mark"],
-		["\u0301a", "orphan-mark"],
-		["\u0301a\u0301", "orphan-mark"],
-		["\u20DDa", "orphan-mark"],
-		["\u093E\u0915", "orphan-mark"],
-		["葛\u{E0100}\u{E0101}", "orphan-mark"],
-		["\u2764\uFE0F\uFE0F", "orphan-mark"],
-		["a\uFE00\u{E0100}", "orphan-mark"],
+	const texts = [
+		"\uFE0F",
+		"\u3099か",
+		"\u0300a",
+		"\u0301\u0301a",
+		"\u20DDa",
+		"\u093E\u0915",
+		"葛\u{E0100}\u{E0101}",
+		"葛\uFE0F\uFE0F城",
+		"葛\uFE0F\u180B",
+		"葛\uFE0F\u{E01EF}",
+		"葛 \uFE0F城",
+		"葛\u3000\uFE0F城",
+		"葛\u200C\uFE0F城",
+		"葛\u200D\u{E0100}城",
+		"葛\u200C\u200C城",
+		"葛\u200C\u200D城",
+		"葛\u200D\u200C城",
+		"葛\u200D\u200D城",
 	];
-	for (const [text, reason] of refused) {
-		deepStrictEqual(domain.line(text), { ok: false, reason });
+	for (const text of texts) {
+		const refused = { ok: false, reason: "orphan-mark" };
+		deepStrictEqual(domain.line(text), refused);
 	}
-	const keycap = "1\uFE0F\u20E3";
-	deepStrictEqual(domain.line(keycap), { ok: true, value: keycap });
 });
 
 test("line refuses a blank at either end of a text", () => {

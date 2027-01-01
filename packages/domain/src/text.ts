@@ -17,7 +17,8 @@ const NEVER_TEXT = /[\p{Noncharacter_Code_Point}\uFFF9-\uFFFD]/u;
 const INVISIBLE =
 	/(?![\p{Variation_Selector}\u200C\u200D])\p{Default_Ignorable_Code_Point}/u;
 const BLANK_EDGE = /^[\s\u2800\u200C\u200D]|[\s\u2800\u200C\u200D]$/u;
-const ORPHAN_MARK = /^\p{M}|\p{Variation_Selector}{2}/u;
+const ORPHAN_MARK =
+	/^\p{M}|[\s\p{Variation_Selector}\u200C\u200D]\p{Variation_Selector}|[\u200C\u200D]{2}/u;
 
 function forbidden(text: string): boolean {
 	return CONTROL.test(text) || NEVER_TEXT.test(text) || INVISIBLE.test(text);
