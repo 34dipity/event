@@ -1,0 +1,22 @@
+name: Planted defect
+
+on:
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: planted-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify
+    runs-on: ubuntu-26.04
+    timeout-minutes: 1
+    permissions: {}
+    steps:
+      - name: Read the output of a step that does not exist
+        env:
+          STORE: ${{ steps.missing.outputs.path }}
+        run: echo "$STORE"

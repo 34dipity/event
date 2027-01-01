@@ -1,0 +1,19 @@
+name: Planted defect
+
+on:
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: planted-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify
+    runs-on: ubuntu-26.04
+    timeout-minutes: 1
+    permissions: {}
+    steps:
+      - uses: jdx/mise-action@v5
