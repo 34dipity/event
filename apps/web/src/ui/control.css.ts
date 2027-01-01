@@ -1,4 +1,4 @@
-import { createVar, style } from "@vanilla-extract/css";
+import { createVar, globalStyle, style } from "@vanilla-extract/css";
 import { token } from "./tokens.ts";
 
 export const hoverRule = createVar();
@@ -54,6 +54,8 @@ export const button = style([
 		},
 	},
 ]);
+
+globalStyle(`${button} > svg`, { marginBlockStart: token("space-1") });
 
 export const label = style({
 	position: "relative",

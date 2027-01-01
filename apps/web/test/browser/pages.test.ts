@@ -175,6 +175,48 @@ test("a link to another site shows each state of the design", async () => {
 	);
 });
 
+test("the link that skips the header opens a line above it on focus alone", async () => {
+	const script = `(() => {
+		const link = document.querySelector("body > a");
+		const { left, top, height } = link.getBoundingClientRect();
+		const icon = link.querySelector("svg").getBoundingClientRect();
+		const front = document.elementFromPoint(left + 24, top + 24);
+		return {
+			shown: link.contains(front),
+			link: [left, top, height],
+			icon: icon.top,
+			header: document.querySelector("header").getBoundingClientRect().top,
+		};
+	})()`;
+	const read = async (browser: Browser, width: number): Promise<unknown> => {
+		await using page = await browser.newPage({
+			viewport: { width, height: 640 },
+		});
+		await page.goto(origin);
+		const before = await page.evaluate(script);
+		await page.focus("body > a");
+		return { before, after: await page.evaluate(script) };
+	};
+	const phone = { link: [16, 8, 48], icon: 20 };
+	const desktop = { link: [96, 8, 48], icon: 20 };
+	deepStrictEqual(
+		await inEveryEngine(async (browser) => ({
+			phone: await read(browser, 390),
+			desktop: await read(browser, 1440),
+		})),
+		alike({
+			phone: {
+				before: { shown: false, ...phone, header: 0 },
+				after: { shown: true, ...phone, header: 64 },
+			},
+			desktop: {
+				before: { shown: false, ...desktop, header: 0 },
+				after: { shown: true, ...desktop, header: 64 },
+			},
+		}),
+	);
+});
+
 test("the header puts the navigation below the name of the site or beside it", async () => {
 	const widths = [390, 700, 960, 1440];
 	const read = async (browser: Browser): Promise<unknown> => {
