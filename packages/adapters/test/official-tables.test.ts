@@ -74,3 +74,88 @@ test("the official list of areas keeps the digest of its compared copy", () => {
 	const digest = createHash("sha256").update(textOf("areas")).digest("hex");
 	equal(digest, DIGEST_OF_THE_AREAS);
 });
+
+const DATES = [
+	["01-01", "元日"],
+	["02-11", "建国記念の日"],
+	["02-23", "天皇誕生日"],
+	["04-29", "昭和の日"],
+	["05-03", "憲法記念日"],
+	["05-04", "みどりの日"],
+	["05-05", "こどもの日"],
+	["08-11", "山の日"],
+	["11-03", "文化の日"],
+	["11-23", "勤労感謝の日"],
+] as const;
+
+const MONDAYS = [
+	[1, 2, "成人の日"],
+	[7, 3, "海の日"],
+	[9, 3, "敬老の日"],
+	[10, 2, "スポーツの日"],
+] as const;
+
+const EQUINOXES = [
+	["2026-03-20", "春分の日"],
+	["2026-09-23", "秋分の日"],
+	["2027-03-21", "春分の日"],
+	["2027-09-23", "秋分の日"],
+] as const;
+
+type Holiday = readonly [day: string, name: string];
+
+function after(day: string, days: number): string {
+	return Temporal.PlainDate.from(day).add({ days }).toString();
+}
+
+function isOn(weekday: number, day: string): boolean {
+	return Temporal.PlainDate.from(day).dayOfWeek === weekday;
+}
+
+function namedDaysOf(year: number): Holiday[] {
+	const dates = DATES.map(([date, name]): Holiday => [`${year}-${date}`, name]);
+	const mondays = MONDAYS.flatMap(([month, ordinal, name]): Holiday[] => {
+		const first = `${year}-${String(month).padStart(2, "0")}-01`;
+		const week = [0, 1, 2, 3, 4, 5, 6].map((days) =>
+			after(first, 7 * (ordinal - 1) + days),
+		);
+		return week.filter((day) => isOn(1, day)).map((day) => [day, name]);
+	});
+	return [...dates, ...mondays];
+}
+
+function substitutesOf(named: ReadonlySet<string>): string[] {
+	const sundays = [...named].filter((day) => isOn(7, day));
+	return sundays.flatMap((sunday) => {
+		const later = [1, 2, 3, 4, 5, 6].map((days) => after(sunday, days));
+		return later.filter((day) => !named.has(day)).slice(0, 1);
+	});
+}
+
+function daysBetween(named: ReadonlySet<string>): string[] {
+	const next = [...named].map((day) => after(day, 1));
+	return next.filter((day) => !named.has(day) && named.has(after(day, 1)));
+}
+
+test("the official list of public holidays holds the days of the law and no other", () => {
+	const named = [...[2026, 2027].flatMap(namedDaysOf), ...EQUINOXES];
+	const days = new Set(named.map(([day]) => day));
+	const unnamed = new Set([...substitutesOf(days), ...daysBetween(days)]);
+	const holidays = [...named, ...[...unnamed].map((day) => [day, "休日"])];
+	const rows = holidays.map((holiday) => holiday.join(",")).toSorted();
+	deepStrictEqual(rowsOf("public-holidays"), rows);
+});
+
+test("readPublicHolidays reads each day of the official list", () => {
+	ok("readPublicHolidays" in adapters);
+	const numberOf = (day: string): number =>
+		Temporal.PlainDate.from("1970-01-01").until(day).days;
+	const days = rowsOf("public-holidays").map((row) => row.slice(0, 10));
+	const read = adapters.readPublicHolidays(textOf("public-holidays"));
+	const value = {
+		first: numberOf("2026-01-01"),
+		last: numberOf("2027-12-31"),
+		days: days.map(numberOf),
+	};
+	deepStrictEqual(read, { ok: true, value });
+});
