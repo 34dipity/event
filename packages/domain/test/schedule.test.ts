@@ -50,7 +50,8 @@ test("occurrence keeps its day, its times, and its status", () => {
 		end: at(19, 30),
 		status: { kind: "rescheduled", replaced },
 	};
-	deepStrictEqual(domain.occurrence(fields), { ok: true, value: fields });
+	const noted = { ...fields, note: "left out" };
+	deepStrictEqual(domain.occurrence(noted), { ok: true, value: fields });
 	const untimed = { ...fields, start: undefined, end: undefined };
 	deepStrictEqual(domain.occurrence(untimed), { ok: true, value: untimed });
 	ok(domain.occurrence({ ...fields, start: at(22), end: at(29) }).ok);
@@ -81,7 +82,7 @@ function held(on: number, start?: domain.MinuteOfDay): domain.Occurrence {
 test("dated orders its occurrences by day and start", () => {
 	ok("dated" in domain);
 	const late = held(20_828, at(15));
-	const early = held(20_828, at(11));
+	const early = held(20_828, at(0));
 	const untimed = held(20_828);
 	const first = held(20_827, at(19));
 	const made = domain.dated([late, untimed, first, early]);
@@ -142,13 +143,18 @@ test("spanning turns a shorter span into an occurrence for each open day", () =>
 	deepStrictEqual(days, [20_800, 20_801, 20_802, 20_804, 20_805, 20_806]);
 	const open = { start: at(10), end: at(18), status: scheduled };
 	deepStrictEqual(made.value.occurrences[0], { day: day(20_800), ...open });
+	const single = domain.spanning(span(20_800, 20_800));
+	ok(single.ok && single.value.kind === "dated");
+	strictEqual(single.value.occurrences.length, 1);
 });
 
 test("spanning refuses a span that no schedule can hold", () => {
 	ok("spanning" in domain);
 	const reasons = [
 		span(20_807, 20_800),
+		span(20_801, 20_800),
 		span(20_800, 20_807, [20_808]),
+		span(20_800, 20_807, [20_799]),
 		span(20_800, 20_807, [20_803, 20_803]),
 		span(20_800, 20_801, [20_800, 20_801]),
 		{ ...span(20_800, 20_807), start: undefined },
@@ -158,6 +164,8 @@ test("spanning refuses a span that no schedule can hold", () => {
 	});
 	deepStrictEqual(reasons, [
 		"last-before-first",
+		"last-before-first",
+		"closed-day-outside-span",
 		"closed-day-outside-span",
 		"closed-day-repeated",
 		"no-open-day",
