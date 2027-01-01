@@ -3,8 +3,11 @@ import { type DayHoursFields, type TimeRefusal, timeRefusal } from "./hours.ts";
 import type { OccurrenceKey } from "./occurrence-key.ts";
 import {
 	type Moment,
+	momentProvesAnotherStart,
 	type PreviousRefusal,
 	previousRefusal,
+	type StatusRefusal,
+	statusRefusal,
 } from "./previous.ts";
 import { accept, type Result, refuse } from "./result.ts";
 import type { Status } from "./status.ts";
@@ -17,17 +20,15 @@ export interface OccurrenceFields extends DayHoursFields {
 
 export type Occurrence = Brand<OccurrenceFields, "Occurrence">;
 
-export type OccurrenceRefusal =
-	TimeRefusal | PreviousRefusal | "rescheduled-without-move";
+export type OccurrenceRefusal = TimeRefusal | PreviousRefusal | StatusRefusal;
 
 function momentRefusal(
 	fields: OccurrenceFields,
 ): OccurrenceRefusal | undefined {
 	const { day, start, status, previous } = fields;
 	const moments = previous.map((each) => [each.day, each.start]);
-	const refusal = previousRefusal(moments, [day, start]);
-	const unmoved = status === "rescheduled" && previous.length === 0;
-	return refusal ?? (unmoved ? "rescheduled-without-move" : undefined);
+	const moved = previous.some((each) => momentProvesAnotherStart(each, fields));
+	return previousRefusal(moments, [day, start]) ?? statusRefusal(status, moved);
 }
 
 export function occurrence(
