@@ -98,6 +98,7 @@ export {
 	rangeOf,
 } from "./requested-days.ts";
 export type { Result } from "./result.ts";
+export { type RunEntry, runningEntries } from "./running-entries.ts";
 export {
 	type DayRange,
 	hasEnded,
