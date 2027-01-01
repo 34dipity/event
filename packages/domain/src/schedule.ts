@@ -208,12 +208,13 @@ function spanRefusal(span: Span, days: number): SpanRefusal | undefined {
 }
 
 function sessions(span: Span): Occurrence[] {
-	const { start, end, lastEntry } = span;
 	const status = copied(span.status);
 	const made: Occurrence[] = [];
 	for (let value: number = span.first; value <= span.last; value += 1) {
 		const day = dayNumber(value);
 		if (day !== undefined && !span.closed.includes(day)) {
+			const own = span.special.find((each) => each.day === day) ?? span;
+			const { start, end, lastEntry } = own;
 			made.push(assume({ day, start, end, lastEntry, status }));
 		}
 	}

@@ -271,6 +271,23 @@ test("spanning refuses a span that no schedule can hold", () => {
 	]);
 });
 
+test("spanning gives each day of a shorter span the hours of that day", () => {
+	ok("spanning" in domain);
+	const eve = { ...hours(20_802, 10, 15), lastEntry: at(14, 30) };
+	const untimed = { ...hours(20_801, 9, 12), start: undefined, end: undefined };
+	const special = [eve, untimed];
+	const short = { ...span(20_800, 20_803), lastEntry: at(17), special };
+	const made = domain.spanning(short);
+	ok(made.ok && made.value.kind === "dated");
+	const usual = { ...basic, start: at(10), end: at(18), lastEntry: at(17) };
+	deepStrictEqual(made.value.occurrences, [
+		{ day: day(20_800), ...usual },
+		{ ...untimed, status: scheduled },
+		{ ...eve, status: scheduled },
+		{ day: day(20_803), ...usual },
+	]);
+});
+
 test("spanning refuses a day with its own hours that the span cannot hold", () => {
 	ok("spanning" in domain);
 	const wide = span(20_800, 20_807, [20_803]);
