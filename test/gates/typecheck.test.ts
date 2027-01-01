@@ -4,10 +4,10 @@ import { test } from "node:test";
 
 const root = new URL("../../", import.meta.url);
 
-function checkPlantedDefects(): string {
+function checkPlantedDefects(project = "packages/domain"): string {
 	const check = spawnSync(
 		"tsc",
-		["--project", "test/gates/fixtures/layers/packages/domain", "--noEmit"],
+		["--project", `test/gates/fixtures/layers/${project}`, "--noEmit"],
 		{ cwd: root, encoding: "utf8" },
 	);
 	strictEqual(check.status, 2, check.stderr);
@@ -37,5 +37,12 @@ test("the type check rejects a package the domain does not declare", () => {
 	match(
 		checkPlantedDefects(),
 		/imports-undeclared-package\.ts\(1,29\): error TS2307/,
+	);
+});
+
+test("the type check rejects a document in the code with bindings", () => {
+	match(
+		checkPlantedDefects("apps/web/worker"),
+		/reads-document\.ts\(1,22\): error TS2584: Cannot find name 'document'/,
 	);
 });
