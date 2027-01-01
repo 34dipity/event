@@ -57,3 +57,37 @@ test("readPublicHolidays names the first line without a day", () => {
 		deepStrictEqual(read, { ok: false, reason });
 	}
 });
+
+test("readPublicHolidays refuses a list of another form", () => {
+	ok("readPublicHolidays" in adapters);
+	const broken: [text: string, line: number, reason: string][] = [
+		["code,name\n2041-01-20,花の日\n", 1, "wrong-header"],
+		["day,name\n", 1, "no-entry"],
+		["day,name\n2041-01-20,花の日", 2, "line-feed-missing"],
+		['day,name\n2041-01-20,"花の日"\n', 2, "quotation-mark"],
+		["day,name\n2041-01-20\n", 2, "not-two-fields"],
+		["day,name\n2041-01-20,\n", 2, "name-empty"],
+	];
+	for (const [text, line, reason] of broken) {
+		const read = adapters.readPublicHolidays(text);
+		deepStrictEqual(read, { ok: false, reason: { line, reason } });
+	}
+});
+
+test("readPublicHolidays names the first line that its period refuses", () => {
+	ok("readPublicHolidays" in adapters);
+	const [early, first, middle] = ["2040-12-31", "2041-01-20", "2041-12-31"];
+	const [last, late] = ["2042-01-20", "2043-01-01"];
+	const refused: [days: string[], line: number, reason: string][] = [
+		[[last, middle], 2, "last-before-first"],
+		[[last, last, late, middle], 2, "last-before-first"],
+		[[first, early, late, last], 3, "holiday-outside-period"],
+		[[first, first, last, late, last], 5, "holiday-outside-period"],
+		[[first, last, middle, last, last], 5, "holiday-repeated"],
+		[[first, first, last, last], 3, "holiday-repeated"],
+	];
+	for (const [days, line, reason] of refused) {
+		const read = adapters.readPublicHolidays(listOf(days));
+		deepStrictEqual(read, { ok: false, reason: { line, reason } });
+	}
+});

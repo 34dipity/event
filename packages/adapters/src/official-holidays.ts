@@ -16,6 +16,7 @@ import {
 	readEntries,
 	refusedAt,
 } from "./official-list.ts";
+import { refusedLine } from "./refused-line.ts";
 
 type HolidayListRefusal = FormRefusal | "not-a-day" | PublicHolidaysRefusal;
 
@@ -51,7 +52,16 @@ export function readPublicHolidays(
 	if (!read.ok) {
 		return read;
 	}
-	const days = read.value.map(({ key }) => key);
-	const made = publicHolidays({ ...periodOf(read.value), days });
-	return made.ok ? made : refusedAt(1, made.reason);
+	const entries = read.value;
+	const period = periodOf(entries);
+	const holidaysOf = (
+		listed: readonly Entry<DayNumber>[],
+	): Result<PublicHolidays, PublicHolidaysRefusal> =>
+		publicHolidays({ ...period, days: listed.map(({ key }) => key) });
+	const made = holidaysOf(entries);
+	if (made.ok) {
+		return made;
+	}
+	const { reason } = made;
+	return refusedAt(refusedLine(reason, entries, holidaysOf), reason);
 }
