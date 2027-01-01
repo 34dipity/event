@@ -212,6 +212,22 @@ test("the icons of the navigation stand above their labels on a small phone", as
 	);
 });
 
+test("the footer stacks its links on a phone and puts them in a row at the end", async () => {
+	const widths = [390, 960, 1440];
+	const read = async (browser: Browser): Promise<unknown> => {
+		const footers = await places(browser, origin, "footer", widths);
+		const lists = await places(browser, origin, "footer ul", widths);
+		return {
+			height: footers.map(([, top = 0, , bottom = 0]) => bottom - top),
+			end: lists.map(([, , right]) => right),
+		};
+	};
+	deepStrictEqual(
+		await inEveryEngine(read),
+		alike({ height: [208, 112, 112], end: [374, 928, 1344] }),
+	);
+});
+
 async function layout(browser: Browser, width: number): Promise<unknown> {
 	await using page = await browser.newPage({
 		viewport: { width, height: 640 },
