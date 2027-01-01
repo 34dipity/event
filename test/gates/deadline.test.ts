@@ -51,8 +51,22 @@ test("a command that cannot start fails with the reason", () => {
 	strictEqual(missing.status, 127);
 });
 
-test("a signal to the deadline ends every process of the command", async () => {
-	const line = ["test/gates/deadline.ts", "30", ...outlives];
+const holdTheStart = `
+import child from "node:child_process";
+import { syncBuiltinESMExports } from "node:module";
+const { spawn } = child;
+child.spawn = (...call) => {
+	const started = spawn(...call);
+	Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 500);
+	return started;
+};
+syncBuiltinESMExports();
+`;
+
+test("a signal during the start of a command ends every process", async () => {
+	const hold = `data:text/javascript,${encodeURIComponent(holdTheStart)}`;
+	const program = ["--import", hold, "test/gates/deadline.ts"];
+	const line = [...program, "30", ...outlives];
 	const statuses = { SIGHUP: 129, SIGINT: 130, SIGTERM: 143 } as const;
 	for (const signal of ["SIGHUP", "SIGINT", "SIGTERM"] as const) {
 		const watched = spawn("node", line, {

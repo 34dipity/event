@@ -20,6 +20,13 @@ if (!(limit > 0 && limit <= LONGEST_TIMER) || command === "") {
 	fail(REFUSED, "usage: deadline SECONDS COMMAND [ARGUMENT]...");
 }
 
+for (const [name, signal] of Object.entries({ SIGHUP, SIGINT, SIGTERM })) {
+	process.on(name, () => {
+		endEveryProcess();
+		process.exit(128 + signal);
+	});
+}
+
 const started = spawn(command, rest, {
 	detached: true,
 	stdio: ["ignore", "inherit", "inherit"],
@@ -43,10 +50,3 @@ setTimeout(() => {
 	endEveryProcess();
 	fail(EXPIRED, `${command} outlived its deadline of ${seconds} s.`);
 }, limit);
-
-for (const [name, signal] of Object.entries({ SIGHUP, SIGINT, SIGTERM })) {
-	process.on(name, () => {
-		endEveryProcess();
-		process.exit(128 + signal);
-	});
-}
