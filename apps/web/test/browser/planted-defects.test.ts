@@ -8,6 +8,7 @@ import { type Findings, findings } from "./findings.ts";
 const PLAIN: Findings = {
 	foreign: [],
 	errors: [],
+	colors: [],
 	violations: [],
 	undecided: [],
 	unseen: ["style sheet", "script", "adoption"],
@@ -60,11 +61,26 @@ test("a script that adopts no element leaves the adoption unseen", async (t) => 
 test("pale text in the dark scheme alone violates the contrast rule", async (t) => {
 	const body =
 		"<style>@media (prefers-color-scheme: dark) { p { color: #ccc } }</style><p>Pale text</p>";
+	const colors = ["rgb(204, 204, 204)"];
 	const violations = ["color-contrast"];
 	deepStrictEqual(await found(t, body, "light"), alike(PLAIN));
 	deepStrictEqual(
 		await found(t, body, "dark"),
-		alike({ ...PLAIN, violations }),
+		alike({ ...PLAIN, colors, violations }),
+	);
+});
+
+test("a color that the scheme does not hold is a finding", async (t) => {
+	const body = `<style>p::before { content: "1"; color: #d12b0e }</style><h1 style="box-shadow: 0 0 1px #010203">Colors</h1><p>Text</p>`;
+	const shadow = "rgb(1, 2, 3)";
+	const accent = "rgb(209, 43, 14)";
+	deepStrictEqual(
+		await found(t, body, "light"),
+		alike({ ...PLAIN, colors: [shadow] }),
+	);
+	deepStrictEqual(
+		await found(t, body, "dark"),
+		alike({ ...PLAIN, colors: [shadow, accent] }),
 	);
 });
 

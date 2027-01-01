@@ -1,12 +1,26 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import type { Browser, Page } from "playwright-core";
+import { dark, light } from "../../src/ui/tokens.ts";
 import { watch } from "./watched-page.ts";
 
 const WCAG_22_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
+const SCHEMES = { light, dark };
+
+/** Each color that a page computes, without the one that the browser alone paints on a tap. */
+const COMPUTED_COLORS = `[...document.querySelectorAll("*")].flatMap((element) =>
+	[null, "::before", "::after", "::marker", "::placeholder"].flatMap((part) => {
+		if (part === "::placeholder" && !("placeholder" in element)) return [];
+		const style = getComputedStyle(element, part);
+		const names = [...style].filter((name) => name !== "-webkit-tap-highlight-color");
+		const color = /(?:rgba?|(?:ok)?(?:lab|lch)|color)\\([^()]*\\)/g;
+		return names.flatMap((name) => style.getPropertyValue(name).match(color) ?? []);
+	}))`;
+
 export interface Findings {
 	readonly foreign: readonly string[];
 	readonly errors: readonly string[];
+	readonly colors: readonly string[];
 	readonly violations: readonly string[];
 	readonly undecided: readonly string[];
 	readonly unseen: readonly string[];
@@ -20,6 +34,23 @@ function adopted(page: Page, patience: number): Promise<boolean> {
 		() => true,
 		() => false,
 	);
+}
+
+/** Lists the colors of a page that are neither transparent nor in its scheme. */
+async function strayColors(
+	page: Page,
+	scheme: Record<string, string>,
+): Promise<string[]> {
+	const known = Object.entries(scheme)
+		.filter(([name]) => name.startsWith("--color-"))
+		.map(([, hex]) => {
+			const parts = hex.match(/[\da-f]{2}/g) ?? [];
+			return `rgb(${parts.map((part) => Number.parseInt(part, 16)).join(", ")})`;
+		});
+	const computed = await page.evaluate<string[]>(COMPUTED_COLORS);
+	return [...new Set(computed).difference(new Set(known))]
+		.filter((color) => color !== "rgba(0, 0, 0, 0)")
+		.toSorted();
 }
 
 /** Visits a page once and lists what is wrong with it and what the visit never saw. */
@@ -49,6 +80,7 @@ export async function findings(
 	return {
 		foreign: foreign.toSorted(),
 		errors: errors.toSorted(),
+		colors: await strayColors(page, SCHEMES[colorScheme]),
 		violations: axe.violations.map(({ id }) => id),
 		undecided: axe.incomplete.map(({ id }) => id),
 		unseen: Object.entries(seen).flatMap(([name, found]) =>
