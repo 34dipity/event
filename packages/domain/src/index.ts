@@ -89,6 +89,11 @@ export {
 	priceSummary,
 } from "./price.ts";
 export { type Reading, reading } from "./reading.ts";
+export {
+	type OpenRange,
+	type RequestedDays,
+	rangeOf,
+} from "./requested-days.ts";
 export type { Result } from "./result.ts";
 export {
 	type DayRange,
