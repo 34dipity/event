@@ -25,9 +25,15 @@ const origin = await serveSource({
 	"catalog/current.json": pointer,
 });
 const missing = { status: 404, lifetime: "no-store", type: null, body: "" };
+const kept = {
+	status: 200,
+	lifetime: "max-age=2592000, s-maxage=86400, immutable",
+	type: "application/json",
+	body: content,
+};
 
-async function answerFor(key: string): Promise<unknown> {
-	const answer = await fetch(`${origin}/${key}`);
+async function answerFor(key: string, method = "GET"): Promise<unknown> {
+	const answer = await fetch(`${origin}/${key}`, { method });
 	return {
 		status: answer.status,
 		lifetime: answer.headers.get("cache-control"),
@@ -50,18 +56,16 @@ test("the server reads the pointer of the catalog from its bucket", async () => 
 });
 
 test("a browser keeps a file that its content names for 30 days", async () => {
-	const kept = {
-		status: 200,
-		lifetime: "max-age=2592000, s-maxage=86400, immutable",
-		type: "application/json",
-		body: content,
-	};
-	const answers = await Promise.all([shard, event].map(answerFor));
-	deepStrictEqual(answers, [kept, kept]);
+	deepStrictEqual(await answerFor(shard), kept);
+	deepStrictEqual(await answerFor(event), kept);
 });
 
 test("the server hides a file whose name ends with no digest", async () => {
-	const answers = await Promise.all(strays.map(answerFor));
-	const hidden = strays.map(() => missing);
-	deepStrictEqual(answers, hidden);
+	for (const stray of strays) {
+		deepStrictEqual(await answerFor(stray), missing, stray);
+	}
+});
+
+test("a HEAD request for a file of the catalog gets its headers alone", async () => {
+	deepStrictEqual(await answerFor(shard, "HEAD"), { ...kept, body: "" });
 });
