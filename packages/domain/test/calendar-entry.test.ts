@@ -1,9 +1,51 @@
-import { deepStrictEqual, ok } from "node:assert/strict";
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
+import { assert, constantFrom, property, uniqueArray } from "fast-check";
 import * as domain from "../src/index.ts";
-import { at, day, hours, span, spanned } from "./schedule-values.ts";
+import {
+	at,
+	basic,
+	day,
+	held,
+	hours,
+	key,
+	span,
+	spanned,
+} from "./schedule-values.ts";
 
 const event = domain.eventId("0123456789ab");
+
+test("calendarEntries names each occurrence by its key", () => {
+	ok("calendarEntries" in domain && event !== undefined);
+	const late = { ...basic, key: key("day-2"), day: day(20_827), start: at(19) };
+	const early = { ...basic, key: key("noon"), day: day(20_827), start: at(12) };
+	const night = domain.occurrence({
+		...late,
+		end: at(21),
+		status: "cancelled",
+	});
+	const noon = domain.occurrence({ ...early, lastEntry: at(13) });
+	ok(night.ok && noon.ok);
+	const made = domain.dated([night.value, noon.value]);
+	ok(made.ok);
+	const days = { firstDay: 20_827, lastDay: 20_827 };
+	deepStrictEqual(domain.calendarEntries(event, made.value), [
+		{
+			identifier: "0123456789ab-noon",
+			...days,
+			start: at(12),
+			end: undefined,
+			status: "scheduled",
+		},
+		{
+			identifier: "0123456789ab-day-2",
+			...days,
+			start: at(19),
+			end: at(21),
+			status: "cancelled",
+		},
+	]);
+});
 
 test("calendarEntries counts the days of a shorter span from its first day", () => {
 	ok("calendarEntries" in domain && event !== undefined);
@@ -43,4 +85,19 @@ test("calendarEntries gives a run one entry without a time", () => {
 			status: "movedOnline",
 		},
 	]);
+});
+
+test("calendarEntries never repeats an identifier inside one list", async () => {
+	ok("calendarEntries" in domain && event !== undefined);
+	const names = ["day-1", "day-2", "day-3", "1", "2", "day", "a-day-1", "a"];
+	const check = (chosen: readonly string[]): void => {
+		const all = chosen.map((name, on) => held(on, undefined, name));
+		const made = domain.dated(all);
+		ok(made.ok);
+		const entries = domain.calendarEntries(event, made.value);
+		const identifiers = new Set(entries.map((each) => each.identifier));
+		strictEqual(identifiers.size, chosen.length);
+	};
+	const lists = uniqueArray(constantFrom(...names), { minLength: 1 });
+	await assert(property(lists, check));
 });

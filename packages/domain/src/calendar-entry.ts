@@ -2,6 +2,7 @@ import type { DayNumber } from "./calendar.ts";
 import type { EventId } from "./identifier.ts";
 import type { MinuteOfDay } from "./minute-of-day.ts";
 import { type OpenDay, openDays } from "./open-day.ts";
+import type { Schedule } from "./schedule.ts";
 import { isRun, type Spanned } from "./spanned.ts";
 import type { Status } from "./status.ts";
 
@@ -27,8 +28,13 @@ function runEntry(identifier: string, run: Spanned): CalendarEntry {
 
 export function calendarEntries(
 	event: EventId,
-	schedule: Spanned,
+	schedule: Schedule,
 ): CalendarEntry[] {
+	if (schedule.kind === "dated") {
+		return schedule.occurrences.map((held) =>
+			dayEntry(`${event}-${held.key}`, held),
+		);
+	}
 	return isRun(schedule)
 		? [runEntry(event, schedule)]
 		: openDays(schedule).map((held) => {
