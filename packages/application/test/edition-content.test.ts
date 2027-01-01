@@ -1,27 +1,11 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
-import {
-	areaTable,
-	type EventRecord,
-	instant,
-	type NamedArea,
-} from "@event/domain";
+import { areaTable, instant, type NamedArea } from "@event/domain";
 import { sampleAreas, sampleEvents } from "@event/samples";
+import { assert, property, shuffledSubarray } from "fast-check";
 import * as application from "../src/index.ts";
-
-function contentOf(
-	records: readonly EventRecord[],
-): application.EditionContent {
-	const nineOnNewYearsDay = instant(1_798_761_600_000);
-	ok(nineOnNewYearsDay !== undefined);
-	const made = application.editionContent(
-		records,
-		sampleAreas(),
-		nineOnNewYearsDay,
-	);
-	ok(made.ok);
-	return made.value;
-}
+import { accepted, known } from "./checked.ts";
+import { contentOf } from "./editions.ts";
 
 function codesOf(areas: readonly NamedArea[]): string {
 	return areas.map(({ area }) => area).join(" ");
@@ -57,27 +41,23 @@ test("an edition holds one document for each event in the order of the IDs", () 
 
 test("an edition names the smallest event of the first fault that it finds", () => {
 	ok("editionContent" in application);
-	const noAreas = areaTable([]);
-	const publishedAt = instant(0);
-	ok(noAreas.ok && publishedAt !== undefined);
+	const noAreas = accepted(areaTable([]));
+	const publishedAt = known(instant(0));
 	const events = new Map(
 		sampleEvents().map((event) => [event.id.slice(0, 2), event]),
 	);
-	const lists: readonly (readonly [names: string, expected: string])[] = [
-		["", "no fault"],
-		["g2", "no fault"],
-		["k3", "unknown-area k3v9x0m2p7qd"],
-		["g2 k3 9c", "unknown-area 9c0r7mxe2gva"],
-		["g2 k3 g2", "id-repeated g2p7d9z4m1sv"],
-		["k3 g2 k3 g2 k3", "id-repeated g2p7d9z4m1sv"],
-		["g2 9c g2", "id-repeated g2p7d9z4m1sv"],
+	const lists: readonly (readonly [names: string[], expected: string])[] = [
+		[[], "no fault"],
+		[["g2"], "no fault"],
+		[["k3"], "unknown-area k3v9x0m2p7qd"],
+		[["g2", "k3", "9c"], "unknown-area 9c0r7mxe2gva"],
+		[["g2", "k3", "g2"], "id-repeated g2p7d9z4m1sv"],
+		[["k3", "g2", "k3", "g2", "k3"], "id-repeated g2p7d9z4m1sv"],
+		[["g2", "9c", "g2"], "id-repeated g2p7d9z4m1sv"],
 	];
 	for (const [names, expected] of lists) {
-		const made = application.editionContent(
-			names.split(" ").flatMap((name) => events.get(name) ?? []),
-			noAreas.value,
-			publishedAt,
-		);
+		const records = names.map((name) => known(events.get(name)));
+		const made = application.editionContent(records, noAreas, publishedAt);
 		const fault = made.ok ? ["no fault"] : Object.values(made.reason);
 		strictEqual(fault.join(" "), expected);
 	}
@@ -93,4 +73,15 @@ test("an edition holds each area of its events once in the order of the codes", 
 	strictEqual(content.areas.at(-1)?.name, "横浜市西区");
 	deepStrictEqual(contentOf(events).areas, [...sampleAreas()]);
 	deepStrictEqual(contentOf([]).areas, []);
+});
+
+test("the order of the records never changes an edition", async () => {
+	ok("editionContent" in application);
+	const events = sampleEvents();
+	const expected = contentOf(events);
+	const orders = shuffledSubarray([...events], { minLength: events.length });
+	const same = property(orders, (records) => {
+		deepStrictEqual(contentOf(records), expected);
+	});
+	await assert(same);
 });
