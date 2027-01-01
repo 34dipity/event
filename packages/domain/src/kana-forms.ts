@@ -12,4 +12,8 @@ const SMALL_KANA = `
 	ㇿろ
 `;
 
-export const KANA_FORMS = KATAKANA + SMALL_KANA;
+const OLD_KANA = `
+	ゐい ゑえ をお ヰい ヱえ ヲお 𛅐い 𛅑え 𛅒お 𛅤い 𛅥え 𛅦お
+`;
+
+export const KANA_FORMS = KATAKANA + SMALL_KANA + OLD_KANA;

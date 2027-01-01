@@ -76,3 +76,19 @@ test("foldedText gives a small kana the form of its large kana", () => {
 		strictEqual(domain.foldedText(text), fold);
 	}
 });
+
+test("foldedText gives an old kana the form of its modern kana", () => {
+	ok("foldedText" in domain);
+	const folds: [text: string, fold: string][] = [
+		["ゐゑを", "いえお"],
+		["ヰヱヲ", "いえお"],
+		["𛅐𛅑𛅒", "いえお"],
+		["𛅤𛅥𛅦", "いえお"],
+		["ヸヹヺ", "い\u3099え\u3099お\u3099"],
+		["ヱヴリデヰ", "えゔりでい"],
+		["ﾎｼｦみる", "ほしおみる"],
+	];
+	for (const [text, fold] of folds) {
+		strictEqual(domain.foldedText(text), fold);
+	}
+});
