@@ -33,10 +33,12 @@ The first one names the source, and the second one names the change and who made
 ```
 
 The copy joins the two sheets of the workbook, and the 20 designated cities that both sheets hold stand in it once.
+Its header is `code,name`.
 It drops the sixth digit of each code, because that digit only checks the other five.
 A prefecture keeps the first two digits alone, so `140007` became `14`.
 Nine codes that the workbook stores as numbers became text.
-The copy leaves out the readings in kana and the column that repeats the prefecture.
+A prefecture takes its name from the column `都道府県名（漢字）`, and every other area takes its name from the column `市区町村名（漢字）`.
+The copy leaves out the readings in kana and the name of the prefecture beside each municipality.
 Its lines follow the order of the codes, in UTF-8 and without a byte order mark.
 
 Every name keeps the spelling of the ministry.
