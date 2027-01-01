@@ -7,6 +7,8 @@
 		{ "path": "./packages/application/test" },
 		{ "path": "./packages/adapters" },
 		{ "path": "./packages/adapters/test" },
+		{ "path": "./apps/web" },
+		{ "path": "./apps/web/test" },
 		{ "path": "./test" }
 	]
 }
