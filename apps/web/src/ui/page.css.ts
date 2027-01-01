@@ -1,13 +1,11 @@
 import { style } from "@vanilla-extract/css";
+import { margin } from "./margin.css.ts";
 import { token } from "./tokens.ts";
-
-const WIDE = "(min-width: 60rem)";
+import { WIDE } from "./wide.ts";
 
 export const page = style({
-	maxInlineSize: token("measure-reading"),
-	marginInline: "auto",
 	paddingBlock: `${token("space-4")} ${token("space-12")}`,
-	paddingInline: token("space-4"),
+	paddingInline: margin,
 	"@media": {
 		[WIDE]: {
 			paddingBlock: `${token("space-12")} ${token("space-16")}`,

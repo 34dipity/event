@@ -66,12 +66,13 @@ test("a ring of ink outside a gap of paper surrounds a focused link", async () =
 
 async function margins(browser: Browser, path: string): Promise<unknown> {
 	const address = new URL(path, origin).href;
-	const titles = await places(browser, address, "h1", [320, 390]);
+	const widths = [320, 390, 959, 960, 1440, 1920];
+	const titles = await places(browser, address, "h1", widths);
 	return titles.map(([left]) => left);
 }
 
 test("the title of each page begins at the margin of the design", async () => {
-	const expected = [16, 16];
+	const expected = [16, 16, 28, 32, 96, 336];
 	deepStrictEqual(
 		await inEveryEngine(async (browser) => ({
 			events: await margins(browser, "/"),
