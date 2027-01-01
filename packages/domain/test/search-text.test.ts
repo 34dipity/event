@@ -64,6 +64,8 @@ test("findsEvery keeps a word about Kyoto out of the metropolis of Tokyo", () =>
 		["京都東の星空展", "京都東京の星空", false],
 		["北京・東京都市写真展", "京都", false],
 		["関東・京都の星空展", "京都", false],
+		["関東（京都）の星空展", "関東（京都）", false],
+		["関西（京都）の星空展", "関西（京都）", true],
 	];
 	for (const [name, query, found] of cases) {
 		const text = domain.searchText([name], []);
