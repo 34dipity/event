@@ -2,6 +2,7 @@ import { assume, type Brand } from "./brand.ts";
 import type { Categories } from "./category.ts";
 import type { EventId } from "./identifier.ts";
 import { names } from "./names.ts";
+import type { Reading } from "./reading.ts";
 import { accept, type Result, refuse } from "./result.ts";
 import type { Schedule } from "./schedule.ts";
 import type { Sources } from "./source.ts";
@@ -12,22 +13,34 @@ export interface EventFields {
 	readonly id: EventId;
 	readonly name: Line;
 	readonly aliases: readonly Line[];
+	readonly readings: readonly Reading[];
 	readonly categories: Categories;
 	readonly schedule: Schedule;
+	readonly organizers: readonly Line[];
 	readonly officialPage: WebAddress;
 	readonly sources: Sources;
 }
 
 export type EventRecord = Brand<EventFields, "EventRecord">;
 
-export type EventRefusal = "alias-repeated" | "alias-equals-name";
+export type EventRefusal =
+	| "alias-repeated"
+	| "alias-equals-name"
+	| "reading-repeated"
+	| "organizer-repeated";
 
 function nameRefusal(fields: EventFields): EventRefusal | undefined {
-	const { name, aliases } = fields;
+	const { name, aliases, readings, organizers } = fields;
 	if (names(aliases) === undefined) {
 		return "alias-repeated";
 	}
-	return aliases.includes(name) ? "alias-equals-name" : undefined;
+	if (aliases.includes(name)) {
+		return "alias-equals-name";
+	}
+	if (names(readings) === undefined) {
+		return "reading-repeated";
+	}
+	return names(organizers) === undefined ? "organizer-repeated" : undefined;
 }
 
 function kept(fields: EventFields): EventRecord {
@@ -36,8 +49,10 @@ function kept(fields: EventFields): EventRecord {
 		id,
 		name,
 		aliases: [...fields.aliases],
+		readings: [...fields.readings],
 		categories,
 		schedule,
+		organizers: [...fields.organizers],
 		officialPage,
 		sources,
 	});
