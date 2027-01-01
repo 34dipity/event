@@ -32,7 +32,12 @@ function endEveryProcess(): void {
 }
 
 started.on("error", (error) => fail(NOT_STARTED, error.message));
-started.on("exit", (status) => process.exit(status ?? 1));
+started.on("exit", (status, signal) => {
+	if (status === null) {
+		fail(1, `${command} ended by ${String(signal)}.`);
+	}
+	process.exit(status);
+});
 
 setTimeout(() => {
 	endEveryProcess();

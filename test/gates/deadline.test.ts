@@ -21,6 +21,12 @@ test("a command that ends before the deadline keeps its exit status", () => {
 	}
 });
 
+test("a command that a signal ends fails with the name of the signal", () => {
+	const ended = within("30", "sh", "-c", "kill -KILL $$");
+	match(ended.stderr, /^sh ended by SIGKILL\.$/m);
+	strictEqual(ended.status, 1);
+});
+
 test("the deadline ends a command with every process that it started", () => {
 	const ended = within("3", ...outlives);
 	strictEqual(ended.error, undefined);
