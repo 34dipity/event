@@ -12,11 +12,7 @@ export interface DaysDescription {
 	readonly ranges: readonly DayRange[];
 }
 
-function lengthOf({ weekdays, ranges }: DaysDescription): number {
-	const exceptions = weekdays.flatMap((each) => each.exceptions);
-	const edges = ranges.flatMap(({ first, last }) => [first, last]);
-	return weekdays.length + exceptions.length + new Set(edges).size;
-}
+type Names = readonly (Weekday | undefined)[];
 
 function neighborhoods(days: readonly DayNumber[]): DayNumber[][] {
 	const groups = Map.groupBy(days, (day, index) => day - index);
@@ -38,6 +34,21 @@ function everyChoice(
 	return choices;
 }
 
+function lengthOf(
+	weekdays: readonly DescribedWeekday[],
+	groups: readonly Names[][],
+): number {
+	const chosen: Names = weekdays.map(({ weekday }) => weekday);
+	const words = weekdays.map(({ exceptions }) => 1 + exceptions.length);
+	const ends = groups.flatMap((alike) =>
+		alike.slice(0, 1).map((names) => {
+			const left = names.filter((name) => !chosen.includes(name));
+			return alike.length * Math.min(left.length, 2);
+		}),
+	);
+	return [...words, ...ends].reduce((sum, each) => sum + each, 0);
+}
+
 export function describeDays(
 	days: readonly DayNumber[],
 	period: DayRange,
@@ -50,19 +61,19 @@ export function describeDays(
 		weekday,
 		exceptions: missing.filter((day) => fallsOn(day, weekday)),
 	}));
-	return everyChoice(described)
-		.map((weekdays) => {
-			const isLeft = (day: DayNumber): boolean =>
-				!(
-					inside.has(day) &&
-					weekdays.some(({ weekday }) => fallsOn(day, weekday))
-				);
-			return {
-				weekdays,
-				ranges: runs.flatMap((run) => rangeOver(run.filter(isLeft))),
-			};
-		})
+	const nameOf = (day: DayNumber): Weekday | undefined =>
+		WEEKDAYS.find((weekday) => inside.has(day) && fallsOn(day, weekday));
+	const named = runs.map((run) => run.map(nameOf));
+	const groups = [...Map.groupBy(named, (names) => names.join()).values()];
+	const { weekdays } = everyChoice(described)
+		.map((choice) => ({ weekdays: choice, length: lengthOf(choice, groups) }))
 		.reduce((shortest, each) =>
-			lengthOf(each) < lengthOf(shortest) ? each : shortest,
+			each.length < shortest.length ? each : shortest,
 		);
+	const isLeft = (day: DayNumber): boolean =>
+		!weekdays.some(({ weekday }) => weekday === nameOf(day));
+	return {
+		weekdays,
+		ranges: runs.flatMap((run) => rangeOver(run.filter(isLeft))),
+	};
 }
