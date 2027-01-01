@@ -191,6 +191,24 @@ test("spanning refuses days that would share one replaced moment", () => {
 	deepStrictEqual(run.value.status, status);
 });
 
+test("a schedule keeps its status when its input changes later", () => {
+	ok("spanning" in domain);
+	const replaced = { day: day(20_790), start: at(10) };
+	const status: domain.Status = { kind: "rescheduled", replaced };
+	const kept = structuredClone(status);
+	const fields = { day: day(20_834), start: at(19), end: undefined, status };
+	const one = domain.occurrence(fields);
+	const short = domain.spanning({ ...span(20_800, 20_800), status });
+	const run = domain.spanning({ ...span(20_800, 20_807), status });
+	Object.assign(replaced, { day: day(20_000) });
+	Object.assign(status, { kind: "cancelled" });
+	ok(one.ok && short.ok && short.value.kind === "dated");
+	deepStrictEqual(one.value.status, kept);
+	deepStrictEqual(short.value.occurrences[0]?.status, kept);
+	ok(run.ok && run.value.kind === "run");
+	deepStrictEqual(run.value.status, kept);
+});
+
 function between(first: number, last: number): domain.DayRange {
 	return { first: day(first), last: day(last) };
 }

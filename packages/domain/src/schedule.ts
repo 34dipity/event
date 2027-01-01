@@ -29,6 +29,14 @@ export type Status =
 	| { readonly kind: "scheduled" | "cancelled" | "postponed" | "movedOnline" }
 	| { readonly kind: "rescheduled"; readonly replaced: Moment };
 
+function copied(status: Status): Status {
+	if (status.kind !== "rescheduled") {
+		return { kind: status.kind };
+	}
+	const { day, start } = status.replaced;
+	return { kind: status.kind, replaced: { day, start } };
+}
+
 export interface OccurrenceFields extends Moment {
 	readonly end: MinuteOfDay | undefined;
 	readonly status: Status;
@@ -58,7 +66,8 @@ export function occurrence(
 	if (refusal !== undefined) {
 		return refuse(refusal);
 	}
-	const { day, start, end, status } = fields;
+	const { day, start, end } = fields;
+	const status = copied(fields.status);
 	const made: Occurrence = assume({ day, start, end, status });
 	return accept(made);
 }
@@ -140,7 +149,8 @@ function spanRefusal(span: Span, days: number): SpanRefusal | undefined {
 }
 
 function sessions(span: Span): Occurrence[] {
-	const { start, end, status } = span;
+	const { start, end } = span;
+	const status = copied(span.status);
 	const made: Occurrence[] = [];
 	for (let value: number = span.first; value <= span.last; value += 1) {
 		const day = dayNumber(value);
@@ -166,7 +176,8 @@ export function spanning(span: Span): Result<Schedule, SpanRefusal> {
 	if (days < SHORTEST_RUN_IN_DAYS) {
 		return eachOpenDay(span);
 	}
-	const { first, last, start, end, status } = span;
+	const { first, last, start, end } = span;
+	const status = copied(span.status);
 	const closed = [...span.closed].sort((left, right) => left - right);
 	const kind = "run";
 	const made: Run = assume({ kind, first, last, closed, start, end, status });
