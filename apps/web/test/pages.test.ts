@@ -40,6 +40,11 @@ test("the name of the site never counts as the link of the open page", async () 
 	doesNotMatch(attributes, /aria-current/);
 });
 
+test("the title of a page has an address and can hold the focus", async () => {
+	const document = await (await fetch(origin)).text();
+	match(document, /<h1 [^>]*id="page-title" tabindex="-1"[^>]*>/i);
+});
+
 function plainText(markup = ""): string {
 	return markup.replaceAll(/<[^>]*>/g, "");
 }
