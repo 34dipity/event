@@ -6,6 +6,10 @@ export interface Scheduled {
 	readonly schedule: Schedule;
 }
 
+export function inIdOrder(left: Scheduled, right: Scheduled): number {
+	return left.id < right.id ? -1 : 1;
+}
+
 export function eventCount(
 	entries: readonly { readonly event: Scheduled }[],
 ): number {

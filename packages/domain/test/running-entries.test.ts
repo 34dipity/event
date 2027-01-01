@@ -83,3 +83,19 @@ test("runningEntries lists no run that is cancelled or postponed", () => {
 	});
 	deepStrictEqual(found, ["scheduled", "rescheduled", "movedOnline"]);
 });
+
+test("runningEntries orders by the last day and then by the ID", () => {
+	ok("runningEntries" in domain);
+	const events = [
+		event("a", lasting(span(20_810, 20_830))),
+		event("d", lasting(span(20_811, 20_829))),
+		event("e", lasting(span(20_812, 20_829))),
+		event("c", lasting(span(20_813, 20_829))),
+		event("b", lasting(span(20_814, 20_828))),
+	];
+	const entries = domain.runningEntries(events, between(20_820, 20_821));
+	deepStrictEqual(
+		entries.map((each) => each.event),
+		[4, 3, 1, 2, 0].map((place) => events[place]),
+	);
+});

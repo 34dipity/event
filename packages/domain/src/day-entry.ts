@@ -1,7 +1,7 @@
 import type { DayNumber } from "./calendar.ts";
 import { MINUTES_IN_A_DAY, type MinuteOfDay } from "./minute-of-day.ts";
 import type { OpenDay } from "./open-day.ts";
-import type { Scheduled } from "./scheduled.ts";
+import { inIdOrder, type Scheduled } from "./scheduled.ts";
 import type { Spanned } from "./spanned.ts";
 import type { Status } from "./status.ts";
 import { openingDay, takesPlace } from "./taking-place.ts";
@@ -40,10 +40,6 @@ function placeInDay(rank: StartRank): number {
 		return 3 * MINUTES_IN_A_DAY;
 	}
 	return rank === "unstated" ? 2 * MINUTES_IN_A_DAY : rank;
-}
-
-function inIdOrder(left: Scheduled, right: Scheduled): number {
-	return left.id < right.id ? -1 : 1;
 }
 
 export function inDayOrder(
