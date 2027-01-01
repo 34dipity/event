@@ -183,8 +183,31 @@ function span(first: number, last: number, closed: number[] = []): domain.Span {
 	};
 }
 
-function hours(on: number, start: number, end: number): domain.DayHours {
-	return { day: day(on), start: at(start), end: at(end), lastEntry: undefined };
+test("dayHours keeps a day with its own times", () => {
+	ok("dayHours" in domain);
+	const times = { start: at(9), end: at(17), lastEntry: at(16, 30) };
+	const fields: domain.DayHoursFields = { day: day(20_801), ...times };
+	const noted = { ...fields, note: "left out" };
+	deepStrictEqual(domain.dayHours(noted), { ok: true, value: fields });
+	const untimed = { ...fields, start: undefined, end: undefined };
+	const unstated = { ...untimed, lastEntry: undefined };
+	deepStrictEqual(domain.dayHours(unstated), { ok: true, value: unstated });
+	const late = domain.dayHours({ ...fields, lastEntry: at(17, 1) });
+	deepStrictEqual(late, { ok: false, reason: "last-entry-after-end" });
+});
+
+function hours(
+	on: number,
+	start?: number,
+	end?: number,
+	lastEntry?: domain.MinuteOfDay,
+): domain.DayHours {
+	const from = start === undefined ? undefined : at(start);
+	const until = end === undefined ? undefined : at(end);
+	const fields = { day: day(on), start: from, end: until, lastEntry };
+	const made = domain.dayHours(fields);
+	ok(made.ok);
+	return made.value;
 }
 
 test("spanning keeps a span of eight days or more as one run", () => {
@@ -240,8 +263,8 @@ test("spanning keeps the last entry time of a span", () => {
 test("spanning keeps the days with their own hours in a run", () => {
 	ok("spanning" in domain);
 	const late = hours(20_805, 10, 20);
-	const early = { ...hours(20_801, 9, 17), lastEntry: at(16, 30) };
-	const specialHours = Object.freeze([{ ...late, note: "left out" }, early]);
+	const early = hours(20_801, 9, 17, at(16, 30));
+	const specialHours = Object.freeze([late, early]);
 	const made = domain.spanning({ ...span(20_800, 20_807), specialHours });
 	ok(made.ok && made.value.kind === "run");
 	deepStrictEqual(made.value.specialHours, [early, late]);
@@ -285,17 +308,16 @@ test("spanning refuses a span that no schedule can hold", () => {
 
 test("spanning gives each day of a shorter span the hours of that day", () => {
 	ok("spanning" in domain);
-	const eve = { ...hours(20_802, 10, 15), lastEntry: at(14, 30) };
-	const untimed = { ...hours(20_801, 9, 12), start: undefined, end: undefined };
-	const specialHours = [eve, untimed];
+	const eve = { start: at(10), end: at(15), lastEntry: at(14, 30) };
+	const specialHours = [hours(20_802, 10, 15, eve.lastEntry), hours(20_801)];
 	const short = { ...span(20_800, 20_803), lastEntry: at(17), specialHours };
 	const made = domain.spanning(short);
 	ok(made.ok && made.value.kind === "dated");
 	const usual = { ...basic, start: at(10), end: at(18), lastEntry: at(17) };
 	deepStrictEqual(made.value.occurrences, [
 		{ day: day(20_800), ...usual },
-		{ ...untimed, status: scheduled },
-		{ ...eve, status: scheduled },
+		{ day: day(20_801), ...basic, start: undefined },
+		{ day: day(20_802), ...eve, status: scheduled },
 		{ day: day(20_803), ...usual },
 	]);
 });
@@ -303,17 +325,13 @@ test("spanning gives each day of a shorter span the hours of that day", () => {
 test("spanning refuses a day with its own hours that the span cannot hold", () => {
 	ok("spanning" in domain);
 	const wide = span(20_800, 20_807, [20_803]);
-	const late = { ...hours(20_802, 10, 20), lastEntry: at(21) };
-	const open = { start: undefined, end: undefined };
 	const reasons = [
 		[hours(20_808, 10, 20)],
 		[hours(20_801, 10, 20), hours(20_799, 10, 20)],
 		[hours(20_801, 10, 20), hours(20_803, 10, 20)],
 		[hours(20_801, 10, 20), hours(20_802, 9, 17), hours(20_801, 11, 19)],
-		[hours(20_801, 20, 10)],
-		[hours(20_801, 10, 20), late],
 		[hours(20_800, 10, 20), hours(20_807, 10, 20)],
-		[{ ...hours(20_801, 10, 20), ...open }],
+		[hours(20_801)],
 	].map((specialHours) => {
 		const made = domain.spanning({ ...wide, specialHours });
 		return made.ok ? "accepted" : made.reason;
@@ -323,8 +341,6 @@ test("spanning refuses a day with its own hours that the span cannot hold", () =
 		"special-day-outside-span",
 		"special-day-closed",
 		"special-day-repeated",
-		"end-not-after-start",
-		"last-entry-after-end",
 		"accepted",
 		"accepted",
 	]);

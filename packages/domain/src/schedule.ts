@@ -44,11 +44,13 @@ export interface Hours {
 	readonly lastEntry: MinuteOfDay | undefined;
 }
 
-export interface DayHours extends Hours {
+export interface DayHoursFields extends Hours {
 	readonly day: DayNumber;
 }
 
-export interface OccurrenceFields extends DayHours {
+export type DayHours = Brand<DayHoursFields, "DayHours">;
+
+export interface OccurrenceFields extends DayHoursFields {
 	readonly status: Status;
 }
 
@@ -88,6 +90,18 @@ function entryRefusal(hours: Hours): TimeRefusal | undefined {
 
 function timeRefusal(hours: Hours): TimeRefusal | undefined {
 	return endRefusal(hours) ?? entryRefusal(hours);
+}
+
+export function dayHours(
+	fields: DayHoursFields,
+): Result<DayHours, TimeRefusal> {
+	const refusal = timeRefusal(fields);
+	if (refusal !== undefined) {
+		return refuse(refusal);
+	}
+	const { day, start, end, lastEntry } = fields;
+	const made: DayHours = assume({ day, start, end, lastEntry });
+	return accept(made);
 }
 
 export function occurrence(
@@ -197,12 +211,8 @@ function specialRefusal(span: Span): SpanRefusal | undefined {
 	if (days.some((day) => span.closedDays.includes(day))) {
 		return "special-day-closed";
 	}
-	if (new Set(days).size < days.length) {
-		return "special-day-repeated";
-	}
-	return span.specialHours
-		.map(timeRefusal)
-		.find((reason) => reason !== undefined);
+	const repeated = new Set(days).size < days.length;
+	return repeated ? "special-day-repeated" : undefined;
 }
 
 function spanRefusal(span: Span, days: number): SpanRefusal | undefined {
@@ -229,17 +239,12 @@ function eachOpenDay(span: Span): Result<Schedule, SpanRefusal> {
 	return shared ? refuse("replaced-moment-shared") : accept(gather(made));
 }
 
-function ownHours(from: DayHours): DayHours {
-	const { day, start, end, lastEntry } = from;
-	return { day, start, end, lastEntry };
-}
-
 function runOf(span: Span): Run {
 	const { firstDay, lastDay, start, end, lastEntry } = span;
 	const closedDays = [...span.closedDays].sort((left, right) => left - right);
-	const specialHours = span.specialHours
-		.map(ownHours)
-		.sort((left, right) => left.day - right.day);
+	const specialHours = [...span.specialHours].sort(
+		(left, right) => left.day - right.day,
+	);
 	const period = { firstDay, lastDay, closedDays };
 	const hours = { start, end, lastEntry, specialHours };
 	const status = copied(span.status);
