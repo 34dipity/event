@@ -1,4 +1,4 @@
-import { match, ok, strictEqual } from "node:assert/strict";
+import { doesNotMatch, match, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import { serveSource } from "./development-site.ts";
 
@@ -23,6 +23,13 @@ test("every page stands below the name of the site, which leads to the first pag
 		/<header[^>]*><a [^>]*href="\/"[^>]*>event<\/a>.*<\/header><main[^>]*>.*<h1/,
 	);
 	strictEqual(document.match(/<main[ >]/g)?.length, 1);
+});
+
+test("the name of the site never counts as the link of the open page", async () => {
+	const document = await (await fetch(origin)).text();
+	const attributes = /<a ([^>]*)>event<\/a>/.exec(document)?.[1] ?? "";
+	match(attributes, /href="\/"/);
+	doesNotMatch(attributes, /aria-current/);
 });
 
 test("the server answers only GET and HEAD requests", async () => {
