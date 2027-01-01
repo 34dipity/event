@@ -107,6 +107,8 @@ test("occurrence keeps a last entry time between its start and its end", () => {
 		domain.occurrence({ ...fields, start: undefined }),
 		domain.occurrence({ ...base, start: at(0), lastEntry: at(0) }),
 		domain.occurrence({ ...untimed, lastEntry: at(0) }),
+		domain.occurrence({ ...base, end: at(9), lastEntry: at(8) }),
+		domain.occurrence({ ...base, end: at(9), lastEntry: at(17) }),
 	].map((result) => (result.ok ? "accepted" : result.reason));
 	deepStrictEqual(reasons, [
 		"last-entry-without-start",
@@ -116,6 +118,8 @@ test("occurrence keeps a last entry time between its start and its end", () => {
 		"end-without-start",
 		"last-entry-not-after-start",
 		"last-entry-without-start",
+		"end-not-after-start",
+		"end-not-after-start",
 	]);
 });
 
@@ -192,11 +196,13 @@ test("dayHours keeps a day with its own times", () => {
 	const untimed = { ...fields, start: undefined, end: undefined };
 	const unstated = { ...untimed, lastEntry: undefined };
 	deepStrictEqual(domain.dayHours(unstated), { ok: true, value: unstated });
+	const open = { ...fields, lastEntry: undefined };
+	deepStrictEqual(domain.dayHours(open), { ok: true, value: open });
 	const late = domain.dayHours({ ...fields, lastEntry: at(17, 1) });
 	deepStrictEqual(late, { ok: false, reason: "last-entry-after-end" });
 });
 
-test("dayHours refuses the times that an occurrence refuses", () => {
+test("dayHours and occurrence agree on every combination of times", () => {
 	ok("dayHours" in domain);
 	const times = [undefined, at(0), at(10), at(17), at(18)];
 	const all = times.flatMap((start) =>
@@ -309,6 +315,7 @@ test("spanning refuses a span that no schedule can hold", () => {
 		span(20_807, 20_800, [20_803]),
 		span(20_800, 20_807, [20_808, 20_808]),
 		span(20_800, 20_801, [20_800, 20_800]),
+		span(20_800, 20_807, [20_803, 20_804, 20_803]),
 	].map((each) => {
 		const made = domain.spanning(each);
 		return made.ok ? "accepted" : made.reason;
@@ -323,6 +330,7 @@ test("spanning refuses a span that no schedule can hold", () => {
 		"end-without-start",
 		"last-before-first",
 		"closed-day-outside-span",
+		"closed-day-repeated",
 		"closed-day-repeated",
 	]);
 });
@@ -341,6 +349,8 @@ test("spanning gives each day of a shorter span the hours of that day", () => {
 		{ day: day(20_802), ...eve, status: scheduled },
 		{ day: day(20_803), ...usual },
 	]);
+	const every = [hours(20_800, 10, 20), hours(20_801, 9, 17)];
+	ok(domain.spanning({ ...span(20_800, 20_801), specialHours: every }).ok);
 });
 
 test("spanning refuses a day with its own hours that the span cannot hold", () => {
@@ -392,6 +402,13 @@ test("spanning refuses days that would share one replaced moment", () => {
 	const listed = { ...span(20_800, 20_802), specialHours, status };
 	const outside = { ok: false, reason: "special-day-outside-span" };
 	deepStrictEqual(domain.spanning(listed), outside);
+	const same = [hours(20_801, 10, 20), hours(20_801, 9, 17)];
+	const twice = { ...span(20_800, 20_802), specialHours: same, status };
+	const repeated = { ok: false, reason: "special-day-repeated" };
+	deepStrictEqual(domain.spanning(twice), repeated);
+	const late = { ...span(20_800, 20_802), start: undefined, status };
+	const untimed = { ok: false, reason: "end-without-start" };
+	deepStrictEqual(domain.spanning(late), untimed);
 	const single = domain.spanning({ ...span(20_800, 20_801, [20_801]), status });
 	ok(single.ok && single.value.kind === "dated");
 	deepStrictEqual(single.value.occurrences[0]?.status, status);
@@ -443,6 +460,17 @@ test("meets skips the closed days of a run and an empty range", () => {
 	ok(night.ok);
 	strictEqual(domain.meets(night.value, between(20_827, 20_827)), true);
 	strictEqual(domain.meets(night.value, between(20_828, 20_828)), false);
+});
+
+test("meets counts a day whose times are not stated", () => {
+	ok("meets" in domain);
+	const times = { start: undefined, end: undefined };
+	const run = domain.spanning({ ...span(20_800, 20_807), ...times });
+	ok(run.ok && run.value.kind === "run");
+	strictEqual(domain.meets(run.value, between(20_801, 20_801)), true);
+	const plain = domain.dated([held(20_827)]);
+	ok(plain.ok);
+	strictEqual(domain.meets(plain.value, between(20_827, 20_827)), true);
 });
 
 test("meets agrees with a day-by-day enumeration of the range", async () => {
