@@ -1,7 +1,7 @@
-import { deepStrictEqual, ok } from "node:assert/strict";
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../src/index.ts";
-import { day, span } from "./schedule-values.ts";
+import { at, day, hours, period, reasonOf, span } from "./schedule-values.ts";
 
 test("spanning keeps the cancelled days of a span in their order", () => {
 	ok("spanning" in domain);
@@ -14,4 +14,25 @@ test("spanning keeps the cancelled days of a span in their order", () => {
 	const again = domain.spanning({ ...span(0, 10), cancelledDays: frozen });
 	ok(again.ok);
 	deepStrictEqual(again.value.cancelledDays, [2, 3]);
+});
+
+test("spanning refuses a cancelled day outside the span", () => {
+	ok("spanning" in domain);
+	const wide = span(20_800, 20_807, [20_803]);
+	const cases: [string, number[]][] = [
+		["accepted", []],
+		["accepted", [20_800, 20_807]],
+		["cancelled-day-outside-span", [20_799]],
+		["cancelled-day-outside-span", [20_801, 20_808]],
+	];
+	for (const [expected, days] of cases) {
+		const made = domain.spanning({ ...wide, cancelledDays: days.map(day) });
+		strictEqual(reasonOf(made), expected);
+	}
+	const outer = { ...wide, cancelledDays: [day(20_808)] };
+	const midnight = { start: at(0), end: undefined };
+	const shared = { ...outer, ...midnight, specialHours: [hours(20_800, 24)] };
+	strictEqual(reasonOf(domain.spanning(shared)), "start-repeated");
+	const unstated = domain.spanning({ ...outer, previous: [period()] });
+	strictEqual(reasonOf(unstated), "cancelled-day-outside-span");
 });
