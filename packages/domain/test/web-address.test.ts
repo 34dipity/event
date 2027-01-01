@@ -172,3 +172,25 @@ test("webAddress refuses the fragment characters that a serializer escapes", () 
 		refuses(text, "forbidden-fragment-character");
 	}
 });
+
+test("webAddress names the first reason in its stated order", () => {
+	ok("webAddress" in domain);
+	const refused: [string, domain.WebAddressRefusal][] = [
+		[`${"a".repeat(2000)}é`, "too-long"],
+		["https://market.example/é%", "forbidden-character"],
+		["http://market.example/%", "malformed-escape"],
+		["http://user@market.example/", "not-https"],
+		["https://user@localhost/", "credentials"],
+		["https://localhost:0/", "malformed-host"],
+		["https://market.example:0", "malformed-port"],
+		["https://market.example:0/^", "malformed-port"],
+		["https://market.example?'", "missing-path"],
+		["https://market.example#`", "missing-path"],
+		["https://market.example/../^", "forbidden-path-character"],
+		["https://market.example/..?'", "dot-segment"],
+		["https://market.example/?'#`", "forbidden-query-character"],
+	];
+	for (const [text, reason] of refused) {
+		refuses(text, reason);
+	}
+});
