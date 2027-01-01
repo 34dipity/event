@@ -1,4 +1,5 @@
 import { type DisposableTempDir, mkdtempDisposable } from "node:fs/promises";
+import type { Server } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Miniflare } from "miniflare";
@@ -15,6 +16,15 @@ function simulator(state: string): Miniflare {
 		resourcePersistencePath: join(state, "v3"),
 		workers: [{ config: { name, compatibilityDate, env, manifest } }],
 	});
+}
+
+/** The origin at which a test reaches a listening server. */
+export function originOf(server: Pick<Server, "address"> | null): string {
+	const address = server?.address();
+	if (typeof address !== "object" || address === null) {
+		throw new Error("The server has no TCP address.");
+	}
+	return `http://127.0.0.1:${address.port}`;
 }
 
 /** Creates the state of one local server, whose bucket holds the files under their keys. */
