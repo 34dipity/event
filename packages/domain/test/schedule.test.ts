@@ -4,6 +4,7 @@ import {
 	assert,
 	integer,
 	oneof,
+	option,
 	pre,
 	property,
 	subarray,
@@ -187,6 +188,10 @@ function span(first: number, last: number, closed: number[] = []): domain.Span {
 	};
 }
 
+function unstatedSpan(first: number, last: number): domain.Span {
+	return { ...span(first, last), closedDays: undefined };
+}
+
 test("dayHours keeps a day with its own times", () => {
 	ok("dayHours" in domain);
 	const times = { start: at(9), end: at(17), lastEntry: at(16, 30) };
@@ -302,6 +307,20 @@ test("spanning keeps the days with their own hours in a run", () => {
 	strictEqual(domain.meets(own.value, between(20_801, 20_801)), true);
 });
 
+test("spanning keeps closures that a page does not state as not stated", () => {
+	ok("spanning" in domain);
+	const long = unstatedSpan(20_800, 20_807);
+	const run = { ok: true, value: { kind: "run", ...long } };
+	deepStrictEqual(domain.spanning(long), run);
+	const own = { ...long, specialHours: [hours(20_803, 9, 17)] };
+	const kept = { ok: true, value: { kind: "run", ...own } };
+	deepStrictEqual(domain.spanning(own), kept);
+	const short = domain.spanning(unstatedSpan(20_800, 20_802));
+	ok(short.ok && short.value.kind === "dated");
+	const days = short.value.occurrences.map((each) => each.day);
+	deepStrictEqual(days, [20_800, 20_801, 20_802]);
+});
+
 test("spanning refuses a span that no schedule can hold", () => {
 	ok("spanning" in domain);
 	const reasons = [
@@ -316,6 +335,8 @@ test("spanning refuses a span that no schedule can hold", () => {
 		span(20_800, 20_807, [20_808, 20_808]),
 		span(20_800, 20_801, [20_800, 20_800]),
 		span(20_800, 20_807, [20_803, 20_804, 20_803]),
+		unstatedSpan(20_807, 20_800),
+		{ ...unstatedSpan(20_800, 20_807), start: undefined },
 	].map((each) => {
 		const made = domain.spanning(each);
 		return made.ok ? "accepted" : made.reason;
@@ -332,6 +353,8 @@ test("spanning refuses a span that no schedule can hold", () => {
 		"closed-day-outside-span",
 		"closed-day-repeated",
 		"closed-day-repeated",
+		"last-before-first",
+		"end-without-start",
 	]);
 });
 
@@ -389,6 +412,11 @@ test("spanning refuses a day with its own hours that the span cannot hold", () =
 	const untimed = { ...wide, start: undefined, specialHours: beyond };
 	const first = { ok: false, reason: "end-without-start" };
 	deepStrictEqual(domain.spanning(untimed), first);
+	const open = unstatedSpan(20_800, 20_807);
+	deepStrictEqual(domain.spanning({ ...open, specialHours: beyond }), refused);
+	const same = [hours(20_801, 10, 20), hours(20_801, 9, 17)];
+	const twice = { ok: false, reason: "special-day-repeated" };
+	deepStrictEqual(domain.spanning({ ...open, specialHours: same }), twice);
 });
 
 test("spanning refuses days that would share one replaced moment", () => {
@@ -444,7 +472,8 @@ function opens(schedule: domain.Schedule, on: number): boolean {
 		return schedule.occurrences.some((each) => each.day === on);
 	}
 	const inside = on >= schedule.firstDay && on <= schedule.lastDay;
-	return inside && !schedule.closedDays.some((closed) => closed === on);
+	const shut = schedule.closedDays ?? [];
+	return inside && !shut.some((closed) => closed === on);
 }
 
 test("meets skips the closed days of a run and an empty range", () => {
@@ -473,6 +502,14 @@ test("meets counts a day whose times are not stated", () => {
 	strictEqual(domain.meets(plain.value, between(20_827, 20_827)), true);
 });
 
+test("meets counts every day of a run whose closures are not stated", () => {
+	ok("meets" in domain);
+	const run = domain.spanning(unstatedSpan(20_800, 20_810));
+	ok(run.ok && run.value.kind === "run");
+	strictEqual(domain.meets(run.value, between(20_803, 20_804)), true);
+	strictEqual(domain.meets(run.value, between(20_811, 20_900)), false);
+});
+
 test("meets agrees with a day-by-day enumeration of the range", async () => {
 	ok("meets" in domain);
 	const spans = tuple(
@@ -485,15 +522,17 @@ test("meets agrees with a day-by-day enumeration of the range", async () => {
 		integer({ min: -2, max: 30 }),
 	);
 	const ranges = tuple(integer({ min: 0, max: 24 }), widths);
+	const closures = option(offsets, { nil: undefined });
 	const check = (
 		[first, days]: [number, number],
-		shut: number[],
+		shut: number[] | undefined,
 		[shift, width]: [number, number],
 	): void => {
-		const closed = shut
-			.filter((each) => each <= days)
-			.map((each) => first + each);
-		const made = domain.spanning(span(first, first + days, closed));
+		const closedDays = shut
+			?.filter((each) => each <= days)
+			.map((each) => day(first + each));
+		const fields = { ...span(first, first + days), closedDays };
+		const made = domain.spanning(fields);
 		pre(made.ok);
 		const from = first - 2 + (shift % (days + 5));
 		let expected = false;
@@ -503,5 +542,5 @@ test("meets agrees with a day-by-day enumeration of the range", async () => {
 		const range = between(from, from + width);
 		strictEqual(domain.meets(made.value, range), expected);
 	};
-	await assert(property(spans, offsets, ranges, check), { numRuns: 4000 });
+	await assert(property(spans, closures, ranges, check), { numRuns: 4000 });
 });
