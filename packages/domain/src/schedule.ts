@@ -31,6 +31,7 @@ export type DayHours = Brand<DayHoursFields, "DayHours">;
 export interface OccurrenceFields extends DayHoursFields {
 	readonly key: OccurrenceKey;
 	readonly status: Status;
+	readonly previous: readonly Moment[];
 }
 
 export type Occurrence = Brand<OccurrenceFields, "Occurrence">;
@@ -56,8 +57,11 @@ export function occurrence(
 	}
 	const { key, day, start, end, lastEntry } = fields;
 	const status = copied(fields.status);
+	const previous = fields.previous.map((each) => {
+		return { day: each.day, start: each.start };
+	});
 	const times = { day, start, end, lastEntry };
-	const made: Occurrence = assume({ key, ...times, status });
+	const made: Occurrence = assume({ key, ...times, status, previous });
 	return accept(made);
 }
 

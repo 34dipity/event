@@ -27,12 +27,17 @@ export function key(text: string): domain.OccurrenceKey {
 	return known(domain.occurrenceKey(text));
 }
 
+export function moment(on: number, hour?: number): domain.Moment {
+	return { day: day(on), start: hour === undefined ? undefined : at(hour) };
+}
+
 const scheduled: domain.Status = { kind: "scheduled" };
 
 export const basic = {
 	end: undefined,
 	lastEntry: undefined,
 	status: scheduled,
+	previous: [],
 };
 
 export function held(
@@ -50,9 +55,8 @@ export function hours(
 	end?: number,
 	lastEntry?: domain.MinuteOfDay,
 ): domain.DayHours {
-	const from = start === undefined ? undefined : at(start);
 	const until = end === undefined ? undefined : at(end);
-	const fields = { day: day(on), start: from, end: until, lastEntry };
+	const fields = { ...moment(on, start), end: until, lastEntry };
 	return accepted(domain.dayHours(fields));
 }
 
