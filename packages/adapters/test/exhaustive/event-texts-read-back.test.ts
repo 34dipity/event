@@ -90,6 +90,33 @@ test("daysText reads back as every set of two weekdays in five weeks", () => {
 	strictEqual(judged, 21 * 1024);
 });
 
+function nearlyAllOf<Value>(values: readonly Value[]): Value[][] {
+	return subsetsOf(values).filter((each) => each.length >= values.length - 2);
+}
+
+test("daysText reads back with two exceptions for each of two weekdays", () => {
+	ok("daysText" in adapters);
+	const period = between("2026-12-07", "2027-01-24");
+	const all = datesFrom("2026-12-07", 49).map(on);
+	const mondays = all.filter((_, place) => place % 7 === 0);
+	const tuesdays = all.filter((_, place) => place % 7 === 1);
+	const read = readerOf(period);
+	const texts = new Set<string>();
+	for (const some of nearlyAllOf(mondays)) {
+		for (const others of nearlyAllOf(tuesdays)) {
+			const chosen = new Set([...some, ...others]);
+			const days = all.filter((day) => chosen.has(day));
+			const text = adapters.daysText(days, period);
+			deepStrictEqual(read(text), days);
+			texts.add(text);
+		}
+	}
+	strictEqual(texts.size, 29 * 29);
+	const longest =
+		"月曜日（12月7日、1月18日を除く）、火曜日（12月15日、1月12日を除く）";
+	ok(texts.has(longest));
+});
+
 test("daysText reads back in a period of one year and in longer ones", () => {
 	ok("daysText" in adapters);
 	for (const length of [365, 366, 367, 800]) {
@@ -102,6 +129,11 @@ test("daysText reads back in a period of one year and in longer ones", () => {
 				const days = all.slice(place, place + size);
 				deepStrictEqual(read(adapters.daysText(days, period)), days);
 			}
+		}
+		const saturdays = all.filter((_, place) => place % 7 === 0);
+		for (const place of saturdays.keys()) {
+			const days = saturdays.toSpliced(place, 2);
+			deepStrictEqual(read(adapters.daysText(days, period)), days);
 		}
 	}
 });
