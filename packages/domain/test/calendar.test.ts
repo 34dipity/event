@@ -25,6 +25,16 @@ test("instant accepts the time values that ECMAScript represents", () => {
 	strictEqual(domain.instant(Number.NaN), undefined);
 });
 
+test("dayNumber and instant return a zero without a sign", () => {
+	ok("dayNumber" in domain);
+	strictEqual(domain.dayNumber(-0), 0);
+	strictEqual(domain.instant(-0), 0);
+	strictEqual(domain.dayOf({ year: 1970, month: 1, day: 1 }), 0);
+	const start = domain.instant(-32_400_000);
+	ok(start !== undefined);
+	strictEqual(domain.dayInJapan(start), 0);
+});
+
 test("dayInJapan agrees with the Asia/Tokyo calendar from 1970 to 2100", async () => {
 	ok("dayInJapan" in domain);
 	const midnightInJapan = 54_000_000;
