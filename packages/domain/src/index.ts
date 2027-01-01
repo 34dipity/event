@@ -33,3 +33,4 @@ export {
 	spanning,
 	type TimeRefusal,
 } from "./schedule.ts";
+export { type Line, type LineRefusal, line } from "./text.ts";
