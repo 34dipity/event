@@ -55,6 +55,26 @@ const RING = "ink outline of 3px at 3px; shadow of paper 0px 0px 0px 3px";
 const INVERTED =
 	"ink surface; shadow of ink -8px 0px 0px 0px, ink 8px 0px 0px 0px";
 
+function looksOn(path: string, control: string): Promise<unknown> {
+	const address = new URL(path, origin).href;
+	return inEveryEngine((browser) =>
+		looks(browser, control, (page) => page.goto(address)),
+	);
+}
+
+test("the name of the site shows each state of the design", async () => {
+	const states = {
+		rest: "ink text",
+		focus: `ink text; ${RING}`,
+		hover: "ink text; ink rule of 3px",
+		pressed: `paper text; ${INVERTED}`,
+	};
+	deepStrictEqual(
+		await looksOn("/", "header > a"),
+		alike({ light: states, dark: states }),
+	);
+});
+
 test("a standalone link shows each state of the design", async () => {
 	const states = {
 		rest: "ink text; underline",
@@ -63,9 +83,7 @@ test("a standalone link shows each state of the design", async () => {
 		pressed: `paper text; underline; ${INVERTED}`,
 	};
 	deepStrictEqual(
-		await inEveryEngine((browser) =>
-			looks(browser, "footer a", (page) => page.goto(origin)),
-		),
+		await looksOn("/", "footer a"),
 		alike({ light: states, dark: states }),
 	);
 });
