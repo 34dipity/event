@@ -1,8 +1,8 @@
 import { deepStrictEqual, ok } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../src/index.ts";
-import { at, between } from "./schedule-values.ts";
-import { event, listed, once, shown } from "./view-values.ts";
+import { at, between, day, hours, span } from "./schedule-values.ts";
+import { event, lasting, listed, once, shown } from "./view-values.ts";
 
 test("dailyEntries lists each occurrence whose day lies in the range", () => {
 	ok("dailyEntries" in domain);
@@ -52,4 +52,23 @@ test("dailyEntries keeps the order of two events that share one ID", () => {
 		entries.map((each) => each.end),
 		[at(11), at(12)],
 	);
+});
+
+test("dailyEntries lists each open day of a shorter span in the range", () => {
+	ok("dailyEntries" in domain);
+	const week = lasting(span(20_820, 20_826, [20_822]), {
+		cancelledDays: [day(20_823)],
+		specialHours: [hours(20_824, 9)],
+		status: "movedOnline",
+	});
+	const fair = event("a", week);
+	const shared = { lastDay: undefined, event: fair };
+	const usual = { rank: at(10), end: at(18), status: "movedOnline" };
+	const own = { rank: at(9), end: undefined, status: "movedOnline" };
+	deepStrictEqual(domain.dailyEntries([fair], between(20_821, 20_825)), [
+		{ day: 20_821, ...usual, ...shared },
+		{ day: 20_823, ...usual, ...shared, status: "cancelled" },
+		{ day: 20_824, ...own, ...shared },
+		{ day: 20_825, ...usual, ...shared },
+	]);
 });
