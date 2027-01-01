@@ -1,10 +1,15 @@
-import { ok, strictEqual } from "node:assert/strict";
+import { deepStrictEqual, ok } from "node:assert/strict";
 import { test } from "node:test";
 import * as application from "../../src/index.ts";
 import { eventOf } from "../editions.ts";
 import { listed, once } from "../schedules.ts";
 import { agreeInEachRange } from "../view-agreement.ts";
-import { everyList } from "./month-scope.ts";
+import {
+	everyList,
+	everyRun,
+	everySchedule,
+	everyShorterSpan,
+} from "./month-scope.ts";
 
 const DATES = [
 	"2026-12-31",
@@ -17,21 +22,25 @@ const DATES = [
 	"2027-05-02",
 ];
 
-test("the scope of the month rule holds each list of one or two days", () => {
+test("the scope of the month rule holds lists, shorter spans, and runs", () => {
 	ok("rowsWithin" in application);
-	strictEqual(everyList().length, 740);
+	const scopes = [everyList(), everyShorterSpan(), everyRun()];
+	deepStrictEqual(
+		scopes.map(({ length }) => length),
+		[740, 420, 1_000],
+	);
 });
 
 test("each view of an edition needs the months of its range alone", async () => {
 	ok("rowsWithin" in application);
-	const events = everyList().map((each, at) => eventOf(String(at), each));
+	const events = everySchedule().map((each, at) => eventOf(String(at), each));
 	const later = eventOf("z", listed(once("2027-06-05")));
 	await agreeInEachRange([...events, later], DATES);
 });
 
 test("each view of one event needs the months of its range alone", async () => {
 	ok("rowsWithin" in application);
-	for (const schedule of everyList()) {
+	for (const schedule of everySchedule()) {
 		await agreeInEachRange([eventOf("a", schedule)], DATES);
 	}
 });

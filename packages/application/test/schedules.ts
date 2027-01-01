@@ -48,12 +48,13 @@ export function listed(
 	return accepted(domain.dated(occurrences));
 }
 
-export function lasting(
+export function spanOf(
 	first: string,
 	last: string,
 	stated: Partial<domain.Span> = {},
-): domain.Spanned {
-	const fields: domain.Span = {
+): domain.Span {
+	const moved = { firstDay: on("2026-11-01"), lastDay: undefined };
+	return {
 		firstDay: on(first),
 		lastDay: on(last),
 		closedDays: undefined,
@@ -63,10 +64,17 @@ export function lasting(
 		specialHours: [],
 		cancelledDays: [],
 		status: "scheduled",
-		previous: [],
+		previous: stated.status === "rescheduled" ? [moved] : [],
 		...stated,
 	};
-	return accepted(domain.spanning(fields));
+}
+
+export function lasting(
+	first: string,
+	last: string,
+	stated: Partial<domain.Span> = {},
+): domain.Spanned {
+	return accepted(domain.spanning(spanOf(first, last, stated)));
 }
 
 export function everyDay(first: string, last: string): domain.DayNumber[] {
