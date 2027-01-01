@@ -1,3 +1,5 @@
 node_modules/
 .cloudflare/
+.stryker-tmp/
+reports/
 apps/web/src/routeTree.gen.ts
