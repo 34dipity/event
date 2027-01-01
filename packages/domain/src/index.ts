@@ -44,6 +44,7 @@ export {
 } from "./identifier.ts";
 export {
 	type ImageBasis,
+	type ImageReference,
 	type ImageUse,
 	type Permission,
 	type PermissionRefusal,

@@ -1,6 +1,8 @@
 import { assume, type Brand } from "./brand.ts";
 import type { Licence } from "./licence.ts";
 import { accept, type Result, refuse } from "./result.ts";
+import type { Line } from "./text.ts";
+import type { WebAddress } from "./web-address.ts";
 
 const USES = [
 	"list",
@@ -44,4 +46,10 @@ export function permittedUses(basis: ImageBasis): readonly ImageUse[] {
 		return basis.uses;
 	}
 	return basis.kind === "licence" ? USES : ["list", "eventPage"];
+}
+
+export interface ImageReference {
+	readonly address: WebAddress;
+	readonly credit: Line;
+	readonly basis: ImageBasis;
 }

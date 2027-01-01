@@ -137,3 +137,32 @@ test("the type check refuses a description of plain text or without its origin",
 	]);
 	match(result, /^2 .*\(2,56\): error.*\(4,2\): error/s);
 });
+
+test("the type check accepts an image reference under each basis", () => {
+	const result = check([
+		`import type { ImageReference, Licence, Line, Permission, WebAddress } from ${JSON.stringify(domain)};`,
+		"export function each(address: WebAddress, credit: Line, held: Permission): ImageReference[] {",
+		'\tconst licence: Licence = { kind: "licence", name: credit, terms: address };',
+		'\tconst bases = [licence, held, { kind: "searchPreview" }] as const;',
+		"\treturn bases.map((basis) => ({ address, credit, basis }));",
+		"}",
+	]);
+	strictEqual(result, "0 ");
+});
+
+test("the type check refuses an image reference or a licence with a missing part", () => {
+	const result = check([
+		`import type { ImageReference, Licence, Line, WebAddress } from ${JSON.stringify(domain)};`,
+		"export function each(address: WebAddress, credit: Line): unknown[] {",
+		'\tconst basis = { kind: "searchPreview" } as const;',
+		"\tconst noAddress: ImageReference = { credit, basis };",
+		"\tconst noCredit: ImageReference = { address, basis };",
+		"\tconst noBasis: ImageReference = { address, credit };",
+		'\tconst noName: Licence = { kind: "licence", terms: address };',
+		'\tconst noTerms: Licence = { kind: "licence", name: credit };',
+		"\treturn [noAddress, noCredit, noBasis, noName, noTerms];",
+		"}",
+	]);
+	const lines = [...result.matchAll(/\((\d+),\d+\): error/g)];
+	strictEqual(lines.map((found) => found[1]).join(" "), "4 5 6 7 8");
+});
