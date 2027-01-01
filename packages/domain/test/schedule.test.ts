@@ -51,6 +51,7 @@ function at(hour: number, minute = 0): domain.MinuteOfDay {
 }
 
 const scheduled: domain.Status = { kind: "scheduled" };
+const basic = { end: undefined, lastEntry: undefined, status: scheduled };
 
 test("occurrence keeps its day, its times, and its status", () => {
 	ok("occurrence" in domain);
@@ -59,6 +60,7 @@ test("occurrence keeps its day, its times, and its status", () => {
 		day: day(20_834),
 		start: at(19),
 		end: at(19, 30),
+		lastEntry: undefined,
 		status: { kind: "rescheduled", replaced },
 	};
 	const noted = { ...fields, note: "left out" };
@@ -71,7 +73,7 @@ test("occurrence keeps its day, its times, and its status", () => {
 
 test("occurrence refuses an end that is not after its start", () => {
 	ok("occurrence" in domain);
-	const base = { day: day(20_827), status: scheduled };
+	const base = { ...basic, day: day(20_827) };
 	const reasons = [
 		domain.occurrence({ ...base, start: at(17), end: at(17) }),
 		domain.occurrence({ ...base, start: at(17), end: at(10) }),
@@ -88,9 +90,31 @@ test("occurrence refuses an end that is not after its start", () => {
 	]);
 });
 
+test("occurrence keeps a last entry time between its start and its end", () => {
+	ok("occurrence" in domain);
+	const base = { ...basic, day: day(20_827), start: at(10), end: at(18) };
+	const fields = { ...base, lastEntry: at(17, 30) };
+	deepStrictEqual(domain.occurrence(fields), { ok: true, value: fields });
+	ok(domain.occurrence({ ...base, lastEntry: at(18) }).ok);
+	ok(domain.occurrence({ ...base, end: undefined, lastEntry: at(17) }).ok);
+	const reasons = [
+		domain.occurrence({ ...fields, start: undefined, end: undefined }),
+		domain.occurrence({ ...base, lastEntry: at(10) }),
+		domain.occurrence({ ...base, lastEntry: at(9) }),
+		domain.occurrence({ ...base, lastEntry: at(18, 1) }),
+		domain.occurrence({ ...fields, start: undefined }),
+	].map((result) => (result.ok ? "accepted" : result.reason));
+	deepStrictEqual(reasons, [
+		"last-entry-without-start",
+		"last-entry-not-after-start",
+		"last-entry-not-after-start",
+		"last-entry-after-end",
+		"end-without-start",
+	]);
+});
+
 function held(on: number, start?: domain.MinuteOfDay): domain.Occurrence {
-	const fields = { day: day(on), start, end: undefined, status: scheduled };
-	const made = domain.occurrence(fields);
+	const made = domain.occurrence({ ...basic, day: day(on), start });
 	ok(made.ok);
 	return made.value;
 }
@@ -178,7 +202,7 @@ test("spanning turns a shorter span into an occurrence for each open day", () =>
 	ok(made.ok && made.value.kind === "dated");
 	const days = made.value.occurrences.map((each) => each.day);
 	deepStrictEqual(days, [20_800, 20_801, 20_802, 20_804, 20_805, 20_806]);
-	const open = { start: at(10), end: at(18), status: scheduled };
+	const open = { ...basic, start: at(10), end: at(18) };
 	deepStrictEqual(made.value.occurrences[0], { day: day(20_800), ...open });
 	const single = domain.spanning(span(20_800, 20_800));
 	ok(single.ok && single.value.kind === "dated");
@@ -230,7 +254,7 @@ test("a schedule keeps its status when its input changes later", () => {
 	const replaced = { day: day(20_790), start: at(10) };
 	const status: domain.Status = { kind: "rescheduled", replaced };
 	const kept = structuredClone(status);
-	const fields = { day: day(20_834), start: at(19), end: undefined, status };
+	const fields = { ...basic, day: day(20_834), start: at(19), status };
 	const one = domain.occurrence(fields);
 	const short = domain.spanning({ ...span(20_800, 20_800), status });
 	const run = domain.spanning({ ...span(20_800, 20_807), status });

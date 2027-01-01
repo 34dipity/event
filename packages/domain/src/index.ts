@@ -14,6 +14,7 @@ export {
 	type DatedRefusal,
 	type DayRange,
 	dated,
+	type Hours,
 	type MinuteOfDay,
 	type Moment,
 	meets,
