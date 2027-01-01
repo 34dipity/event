@@ -164,7 +164,7 @@ export function dated(
 export interface Span extends Hours {
 	readonly firstDay: DayNumber;
 	readonly lastDay: DayNumber;
-	readonly closedDays: readonly DayNumber[];
+	readonly closedDays: readonly DayNumber[] | undefined;
 	readonly specialHours: readonly DayHours[];
 	readonly status: Status;
 }
@@ -190,17 +190,22 @@ function outside(span: Span, day: DayNumber): boolean {
 	return day < span.firstDay || day > span.lastDay;
 }
 
+function statedClosures(span: Span): readonly DayNumber[] {
+	return span.closedDays ?? [];
+}
+
 function periodRefusal(span: Span, days: number): SpanRefusal | undefined {
+	const closed = statedClosures(span);
 	if (days < 1) {
 		return "last-before-first";
 	}
-	if (span.closedDays.some((day) => outside(span, day))) {
+	if (closed.some((day) => outside(span, day))) {
 		return "closed-day-outside-span";
 	}
-	if (new Set(span.closedDays).size < span.closedDays.length) {
+	if (new Set(closed).size < closed.length) {
 		return "closed-day-repeated";
 	}
-	return span.closedDays.length === days ? "no-open-day" : undefined;
+	return closed.length === days ? "no-open-day" : undefined;
 }
 
 function specialRefusal(span: Span): SpanRefusal | undefined {
@@ -208,7 +213,7 @@ function specialRefusal(span: Span): SpanRefusal | undefined {
 	if (days.some((day) => outside(span, day))) {
 		return "special-day-outside-span";
 	}
-	if (days.some((day) => span.closedDays.includes(day))) {
+	if (days.some((day) => statedClosures(span).includes(day))) {
 		return "special-day-closed";
 	}
 	const repeated = new Set(days).size < days.length;
@@ -221,10 +226,11 @@ function spanRefusal(span: Span, days: number): SpanRefusal | undefined {
 
 function sessions(span: Span): Occurrence[] {
 	const status = copied(span.status);
+	const closed = statedClosures(span);
 	const made: Occurrence[] = [];
 	for (let value: number = span.firstDay; value <= span.lastDay; value += 1) {
 		const day = dayNumber(value);
-		if (day !== undefined && !span.closedDays.includes(day)) {
+		if (day !== undefined && !closed.includes(day)) {
 			const own = span.specialHours.find((each) => each.day === day) ?? span;
 			const { start, end, lastEntry } = own;
 			made.push(assume({ day, start, end, lastEntry, status }));
@@ -241,7 +247,8 @@ function eachOpenDay(span: Span): Result<Schedule, SpanRefusal> {
 
 function runOf(span: Span): Run {
 	const { firstDay, lastDay, start, end, lastEntry } = span;
-	const closedDays = [...span.closedDays].sort((left, right) => left - right);
+	const ascending = (left: number, right: number): number => left - right;
+	const closedDays = span.closedDays?.slice().sort(ascending);
 	const specialHours = [...span.specialHours].sort(
 		(left, right) => left.day - right.day,
 	);
@@ -276,6 +283,7 @@ export function meets(schedule: Schedule, range: DayRange): boolean {
 	}
 	const first = Math.max(schedule.firstDay, range.first);
 	const last = Math.min(schedule.lastDay, range.last);
-	const shut = schedule.closedDays.filter((day) => within(day, first, last));
+	const closed = statedClosures(schedule);
+	const shut = closed.filter((day) => within(day, first, last));
 	return last - first + 1 > shut.length;
 }

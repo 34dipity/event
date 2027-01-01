@@ -54,6 +54,16 @@ test("the type check accepts a changed copy that goes through the constructor", 
 	strictEqual(result, "0 ");
 });
 
+test("the type check accepts a span whose closures are not stated", () => {
+	const result = check([
+		`import type { Span } from ${JSON.stringify(domain)};`,
+		"export function unstated(span: Span): Span {",
+		"\treturn { ...span, closedDays: undefined };",
+		"}",
+	]);
+	strictEqual(result, "0 ");
+});
+
 test("the type check refuses plain fields as a day with its own hours", () => {
 	const result = check([
 		`import type { DayHoursFields, Span } from ${JSON.stringify(domain)};`,
