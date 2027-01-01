@@ -1,6 +1,7 @@
 import { deepStrictEqual, ok } from "node:assert/strict";
 import { test } from "node:test";
 import * as adapters from "../../src/index.ts";
+import { everyList, refused } from "./official-lists.ts";
 
 type Place = readonly [row: string, prefecture?: string, city?: string];
 
@@ -16,22 +17,8 @@ const COUNTRY: readonly Place[] = [
 	["46101,星見市南区", "46", "46100,星見市"],
 ];
 
-function everyList(): (readonly Place[])[] {
-	const lists: (readonly Place[])[] = [[]];
-	for (const list of lists) {
-		if (list.length < 4) {
-			lists.push(...COUNTRY.map((place) => [...list, place]));
-		}
-	}
-	return lists.slice(1);
-}
-
 function textOf(rows: readonly string[]): string {
 	return ["code,name", ...rows, ""].join("\n");
-}
-
-function refused(index: number, reason: string): object {
-	return { ok: false, reason: { line: index + 2, reason } };
 }
 
 function judged(list: readonly Place[]): object {
@@ -58,7 +45,7 @@ function judged(list: readonly Place[]): object {
 test("readAreaTable agrees with a model on every short list", () => {
 	ok("readAreaTable" in adapters);
 	const verdicts = new Set<string>();
-	for (const list of everyList()) {
+	for (const list of everyList(COUNTRY, 4)) {
 		const read = adapters.readAreaTable(textOf(list.map(([row]) => row)));
 		deepStrictEqual(read, judged(list));
 		verdicts.add(read.ok ? "accepted" : read.reason.reason);
