@@ -43,6 +43,45 @@ It also stays between two digits, so `12` doesn't find the block number `1-2`.
 Everywhere else a dash is decoration, so `popup` finds `POP-UP`.
 The wave dashes, the tilde, and the double hyphen `゠` always disappear, because titles use them as frames and separators.
 
+## Kanji forms
+
+A kanji can have more than one form, and each form has its own code, such as `髙` and `高`.
+The file `kanji-forms.ts` maps each variant to one representative, and no representative is a variant itself.
+The representative serves the comparison alone, so the choice says nothing about the right form of a name.
+The decomposition already joins the compatibility characters, such as U+FA19 with `神`, so the table leaves them out.
+The pairs are facts from official documents, and [Article 13 of the Copyright Act](https://laws.e-gov.go.jp/law/345AC0000000048) leaves the notices of public bodies free of copyright.
+
+The pairs of `COMMON_USE` come from the [table of kanji for common use](https://www.bunka.go.jp/kokugo_nihongo/sisaku/joho/joho/kijun/naikaku/pdf/joyokanjihyo_20101130.pdf), a notice of the Cabinet of November 30, 2010.
+It prints a traditional form behind the standard form, such as `國` behind `国`.
+
+The pairs of `GIVEN_NAMES` come from the [enforcement rules of the Family Register Act](https://laws.e-gov.go.jp/law/322M40000010094), which list the kanji for given names in their third appendix.
+An amendment in force since December 25, 2026 moved that list out of the second appendix.
+It prints two forms of one kanji together, such as `凜` and `凛`, `嶋` and `島`, or `冨` and `富`.
+
+The pairs of `PRINT_FORMS` come from the [table of print forms outside common use](https://www.bunka.go.jp/kokugo_nihongo/sisaku/joho/joho/kakuki/22/pdf/jitaihyo.pdf), a report of the Japanese Language Council of December 8, 2000.
+It prints a simplified form beside a print form, such as `鴎` beside `鷗`, and a second form among its remarks.
+
+The pairs of `FAMILY_NAMES` come from a notice of the Ministry of Justice of October 20, 1990, which lists the forms of names in family registers.
+The [criteria for joining characters](https://www.soumu.go.jp/main_content/000164373.pdf) of the Ministry of Internal Affairs of March 2012 reproduce it on the pages 63 to 66 of the file.
+It joins `髙`, `﨑`, `濵`, `邉`, and `舘` with their common forms.
+The pair of `𠮷` and `吉` comes from a notice of November 16, 1994, which the same file reproduces from page 78 on.
+
+## Judged pairs
+
+No official page joins the pairs of `JUDGED`, so each pair has its own reason.
+
+`嶌` is a third form of `島` beside `嶋`, and all three write the same surname.
+`斎` and `斉` are two kanji, but one surname mixes them and their old forms `齋` and `齊`.
+A visitor can't know which of the four forms a person uses, so each of them becomes `斉`.
+`穐` is an old form of `秋`, and theaters print `千穐楽` for `千秋楽`.
+The notice of 1990 joins `龝` with `穐`, so `龝` becomes `秋` too.
+`楳` is an old form of `梅`, and it stands in the name of an artist with an [exhibition in Osaka in 2022](https://www.museum.or.jp/event/107785).
+
+The revision of the Japanese character set in 1983 [exchanged the codes of 22 pairs](https://www.asahi-net.or.jp/~ax2s-kmtn/ref/jis78-83.html).
+An older text then shows the other form of each pair, so a name can hold either form.
+The official tables join most of these pairs, and `JUDGED` adds `壷` with `壺`, `蕊` with `蘂`, and `砿` with `礦`.
+The last two become `鉱`, because the [archive of the University of Tokyo](https://da.dl.itc.u-tokyo.ac.jp/portal/en/assets/f44e17aa-2f29-4019-ad06-78bf67645587) files one company under `常磐炭礦` and `常磐炭鉱`.
+
 ## Words and the match
 
 The function `keywords` splits a query at white space, folds each word, and drops an empty word and a repeated one.
@@ -79,3 +118,8 @@ A number sign behind a Latin letter stays, so `STAR1` doesn't find `STAR#1`.
 A dropped sign joins its neighbors, so `5〜7` and `57` give one text.
 `京都` doesn't find `関東・京都` either, because the dropped sign leaves it directly behind `東`.
 The rule about `京都` reads kanji alone, so `きょうと` finds `とうきょうと`, and `kyoto` finds `Tokyo Tower`.
+
+The notice of 1994 joins many more rare forms, such as `夛` with `多`.
+The table leaves them out, because the names of the 106 researched events need none of them.
+The notice of 1990 joins `濤` with U+6D9B, and the language check of the commits refuses U+6D9B as simplified Chinese.
+The table leaves that pair out for this reason.
