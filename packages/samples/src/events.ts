@@ -6,6 +6,7 @@ import {
 	craftTradeFair,
 	darumaMarket,
 	harborFireworks,
+	starPhotographyCourse,
 	webStandardsConference,
 	winterBookFair,
 } from "./single-days.ts";
@@ -21,5 +22,6 @@ export function sampleEvents(): readonly EventRecord[] {
 		childrensFair(),
 		webStandardsConference(),
 		craftTradeFair(),
+		starPhotographyCourse(),
 	];
 }

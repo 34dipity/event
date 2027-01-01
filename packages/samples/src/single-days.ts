@@ -102,3 +102,18 @@ export function craftTradeFair(): EventRecord {
 		organizers: [text("ものづくり見本市事務局")],
 	});
 }
+
+export function starPhotographyCourse(): EventRecord {
+	const moved = session(on(1, 20), {
+		start: at(20),
+		end: at(21, 30),
+		status: "movedOnline",
+	});
+	return record("g2p7d9z4m1sv", {
+		name: text("はじめての星空写真講座"),
+		categories: kinds("local"),
+		schedule: sessions(moved),
+		attendance: { mode: "online" },
+		organizers: [text("星空写真の会")],
+	});
+}

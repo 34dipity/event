@@ -55,3 +55,37 @@ test("the samples hold the long runs of the designed days", () => {
 		],
 	);
 });
+
+function kindsOf(
+	of: (event: domain.EventRecord) => readonly string[],
+): string[] {
+	return [...new Set(samples.sampleEvents().flatMap(of))].sort();
+}
+
+test("the samples cover every status and every form of attendance", () => {
+	ok("sampleEvents" in samples);
+	const statuses: Readonly<Record<domain.Status, true>> = {
+		scheduled: true,
+		cancelled: true,
+		postponed: true,
+		rescheduled: true,
+		movedOnline: true,
+	};
+	deepStrictEqual(
+		kindsOf(({ schedule }) =>
+			schedule.kind === "dated"
+				? schedule.occurrences.map(({ status }) => status)
+				: [schedule.status],
+		),
+		Object.keys(statuses).sort(),
+	);
+	const modes: Readonly<Record<domain.Attendance["mode"], true>> = {
+		onsite: true,
+		online: true,
+		mixed: true,
+	};
+	deepStrictEqual(
+		kindsOf(({ attendance }) => [attendance.mode]),
+		Object.keys(modes).sort(),
+	);
+});
