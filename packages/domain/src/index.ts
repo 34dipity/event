@@ -106,6 +106,7 @@ export {
 	type Schedule,
 } from "./schedule.ts";
 export { findsEvery, type SearchText, searchText } from "./search-text.ts";
+export { type SearchableRow, searchable } from "./searchable-row.ts";
 export {
 	type DisplayBasis,
 	type Source,
