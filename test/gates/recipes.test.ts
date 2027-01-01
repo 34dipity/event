@@ -58,9 +58,25 @@ test("mutation judges the report of the campaign that it ran", () => {
 	]);
 });
 
+test("check-browsers ends the run in every engine at a deadline", () => {
+	match(
+		shown("check-browsers"),
+		/^check-browsers \+\$BROWSERS="chromium firefox webkit":$/m,
+	);
+	match(
+		planned("check-browsers").join("\n"),
+		/^node test\/gates\/deadline\.ts \d+ node --test --test-timeout=\d+ "apps\/\*\/test\/browser\/\*\.test\.ts"$/,
+	);
+});
+
 test("check-release adds every heavy check to the fast gates", () => {
-	const gates = ["check", "check-build", "check-sweeps", "mutation"];
-	deepStrictEqual(prerequisites("check-release"), gates);
+	deepStrictEqual(prerequisites("check-release"), [
+		"check",
+		"check-build",
+		"check-browsers",
+		"check-sweeps",
+		"mutation",
+	]);
 });
 
 test("check-build tests the built Worker within a time limit", () => {
