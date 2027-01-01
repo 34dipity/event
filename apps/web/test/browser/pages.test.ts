@@ -140,6 +140,43 @@ test("the title of each page begins at the margin of the design", async () => {
 	);
 });
 
+test("the header puts the navigation below the name of the site or beside it", async () => {
+	const widths = [390, 700, 960, 1440];
+	const read = async (browser: Browser): Promise<unknown> => {
+		const names = await places(browser, origin, "header > a", widths);
+		const last = "header li:last-child a";
+		const links = await places(browser, origin, last, widths);
+		return {
+			header: await places(browser, origin, "header", widths),
+			name: names.map(([left, top]) => [left, top]),
+			lastLink: links.map(([, ...edges]) => edges),
+		};
+	};
+	deepStrictEqual(
+		await inEveryEngine(read),
+		alike({
+			header: [
+				[0, 0, 390, 98],
+				[0, 0, 700, 98],
+				[0, 0, 960, 80],
+				[0, 0, 1440, 80],
+			],
+			name: [
+				[16, 0],
+				[16, 0],
+				[32, 16],
+				[96, 16],
+			],
+			lastLink: [
+				[48, 374, 96],
+				[48, 374, 96],
+				[16, 928, 64],
+				[16, 1344, 64],
+			],
+		}),
+	);
+});
+
 async function layout(browser: Browser, width: number): Promise<unknown> {
 	await using page = await browser.newPage({
 		viewport: { width, height: 640 },

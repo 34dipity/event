@@ -1,7 +1,7 @@
 import type { ReactElement } from "react";
 import { label } from "./control.css.ts";
 import { NavigationLink } from "./navigation-link.tsx";
-import { wordmark } from "./site-header.css.ts";
+import { header, navigation, wordmark } from "./site-header.css.ts";
 import { SiteLink } from "./site-link.tsx";
 import { SITE_NAME } from "./site-name.ts";
 import { SITE_PARTS, type SitePart } from "./site-parts.ts";
@@ -13,12 +13,12 @@ export function SiteHeader({
 	readonly openPart: SitePart | undefined;
 }): ReactElement {
 	return (
-		<header>
+		<header className={header}>
 			<SiteLink className={wordmark} current={false} to="/">
 				<span className={label}>{SITE_NAME}</span>
 			</SiteLink>
 			<nav aria-label="メイン">
-				<ul>
+				<ul className={navigation}>
 					{SITE_PARTS.map(({ part, address, icon, label: text }) => (
 						<li key={part}>
 							<NavigationLink

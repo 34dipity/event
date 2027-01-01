@@ -9,7 +9,9 @@ globalStyle(":root", {
 	"@media": { "(prefers-color-scheme: dark)": { vars: dark } },
 });
 
-globalStyle("h1, h2, h3, p", { margin: 0 });
+globalStyle("h1, h2, h3, p, ul", { margin: 0 });
+
+globalStyle("ul", { padding: 0, listStyleType: '""' });
 
 globalStyle("a", { color: "inherit" });
 
