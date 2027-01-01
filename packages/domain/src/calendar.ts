@@ -12,6 +12,21 @@ export function dayNumber(value: number): DayNumber | undefined {
 	return isDayNumber(value) ? value : undefined;
 }
 
+export type Instant = Brand<number, "Instant">;
+
+const FURTHEST_MILLISECOND = 8_640_000_000_000_000;
+
+function isInstant(epochMilliseconds: number): epochMilliseconds is Instant {
+	return (
+		Number.isInteger(epochMilliseconds) &&
+		Math.abs(epochMilliseconds) <= FURTHEST_MILLISECOND
+	);
+}
+
+export function instant(epochMilliseconds: number): Instant | undefined {
+	return isInstant(epochMilliseconds) ? epochMilliseconds : undefined;
+}
+
 export interface CivilDate {
 	readonly year: number;
 	readonly month: number;

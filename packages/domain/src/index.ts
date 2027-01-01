@@ -3,4 +3,6 @@ export {
 	civilDate,
 	type DayNumber,
 	dayNumber,
+	type Instant,
+	instant,
 } from "./calendar.ts";
