@@ -1,8 +1,10 @@
 import {
 	calendarEntries,
+	changedEntries,
 	civilDate,
 	type DayNumber,
 	type DayRange,
+	dailyEntries,
 	dayOf,
 	type Row,
 } from "@event/domain";
@@ -39,5 +41,10 @@ export function listedMonths(
 		first,
 		entries.map(({ lastDay }) => lastDay),
 	);
-	return firstDaysOfMonths(whole);
+	const changes = changedEntries(rows, whole);
+	const listed = rangeTo(first, [
+		...dailyEntries(rows, whole).map(({ day }) => day),
+		...changes.map(({ day, lastDay }) => lastDay ?? day),
+	]);
+	return firstDaysOfMonths(listed);
 }

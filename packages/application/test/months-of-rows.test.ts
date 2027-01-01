@@ -4,7 +4,7 @@ import type { EventRecord, Schedule } from "@event/domain";
 import { sampleEvents } from "@event/samples";
 import * as application from "../src/index.ts";
 import { contentOf, eventOf, nameOf } from "./editions.ts";
-import { at, dateOf, listed, once } from "./schedules.ts";
+import { at, dateOf, everyDay, lasting, listed, once } from "./schedules.ts";
 
 function monthsOf(records: readonly EventRecord[]): string[] {
 	return contentOf(records).months.map(({ first, rows }) =>
@@ -41,6 +41,29 @@ test("an event stands in each month from its first day until it has ended", () =
 		const months = monthsOf([eventOf("a", schedule), later]);
 		const held = months.filter((month) => month.includes(" a"));
 		strictEqual(held.map((month) => month.slice(5, 7)).join(" "), expected);
+	}
+});
+
+test("the months end with the last day that a view of entries names", () => {
+	ok("editionContent" in application);
+	const march = everyDay("2027-03-01", "2027-03-31");
+	const schedules: readonly (readonly [Schedule, string])[] = [
+		[lasting("2027-01-05", "2037-01-05"), "2027-01-01 a"],
+		[
+			lasting("2027-01-05", "2027-06-20", { cancelledDays: march }),
+			"2027-01-01 a, 2027-02-01 a, 2027-03-01 a",
+		],
+		[
+			lasting("2027-01-05", "2027-04-20", {
+				closedDays: march,
+				status: "cancelled",
+			}),
+			"2027-01-01 a, 2027-02-01 a, 2027-03-01 a, 2027-04-01 a",
+		],
+		[listed(once("2027-01-31", { status: "postponed" })), "2027-01-01 a"],
+	];
+	for (const [schedule, expected] of schedules) {
+		strictEqual(monthsOf([eventOf("a", schedule)]).join(", "), expected);
 	}
 });
 

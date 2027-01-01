@@ -37,3 +37,31 @@ export function listed(
 ): domain.Dated {
 	return accepted(domain.dated(occurrences));
 }
+
+export function lasting(
+	first: string,
+	last: string,
+	stated: Partial<domain.Span> = {},
+): domain.Spanned {
+	const fields: domain.Span = {
+		firstDay: on(first),
+		lastDay: on(last),
+		closedDays: undefined,
+		start: undefined,
+		end: undefined,
+		lastEntry: undefined,
+		specialHours: [],
+		cancelledDays: [],
+		status: "scheduled",
+		previous: [],
+		...stated,
+	};
+	return accepted(domain.spanning(fields));
+}
+
+export function everyDay(first: string, last: string): domain.DayNumber[] {
+	const start = on(first);
+	return Array.from({ length: on(last) - start + 1 }, (_, index) =>
+		known(domain.dayNumber(start + index)),
+	);
+}
