@@ -175,10 +175,10 @@ test("dated refuses an empty list and a repeated occurrence", () => {
 function span(first: number, last: number, closed: number[] = []): domain.Span {
 	const times = { ...basic, start: at(10), end: at(18) };
 	return {
-		first: day(first),
-		last: day(last),
-		closed: closed.map(day),
-		special: [],
+		firstDay: day(first),
+		lastDay: day(last),
+		closedDays: closed.map(day),
+		specialHours: [],
 		...times,
 	};
 }
@@ -193,7 +193,7 @@ test("spanning keeps a span of eight days or more as one run", () => {
 	const ordered = span(20_800, 20_807, [20_803, 20_805]);
 	deepStrictEqual(made, { ok: true, value: { kind: "run", ...ordered } });
 	const frozen = Object.freeze([day(20_805), day(20_803)]);
-	ok(domain.spanning({ ...span(20_800, 20_807), closed: frozen }).ok);
+	ok(domain.spanning({ ...span(20_800, 20_807), closedDays: frozen }).ok);
 	const early = domain.spanning(span(0, 10, [10, 9]));
 	const sorted = span(0, 10, [9, 10]);
 	deepStrictEqual(early, { ok: true, value: { kind: "run", ...sorted } });
@@ -241,14 +241,14 @@ test("spanning keeps the days with their own hours in a run", () => {
 	ok("spanning" in domain);
 	const late = hours(20_805, 10, 20);
 	const early = { ...hours(20_801, 9, 17), lastEntry: at(16, 30) };
-	const special = Object.freeze([{ ...late, note: "left out" }, early]);
-	const made = domain.spanning({ ...span(20_800, 20_807), special });
+	const specialHours = Object.freeze([{ ...late, note: "left out" }, early]);
+	const made = domain.spanning({ ...span(20_800, 20_807), specialHours });
 	ok(made.ok && made.value.kind === "run");
-	deepStrictEqual(made.value.special, [early, late]);
+	deepStrictEqual(made.value.specialHours, [early, late]);
 	const edges = [hours(10, 10, 20), hours(0, 10, 20), hours(9, 10, 20)];
-	const wide = domain.spanning({ ...span(0, 10), special: edges });
+	const wide = domain.spanning({ ...span(0, 10), specialHours: edges });
 	ok(wide.ok && wide.value.kind === "run");
-	const days = wide.value.special.map((each) => each.day);
+	const days = wide.value.specialHours.map((each) => each.day);
 	deepStrictEqual(days, [0, 9, 10]);
 });
 
@@ -287,8 +287,8 @@ test("spanning gives each day of a shorter span the hours of that day", () => {
 	ok("spanning" in domain);
 	const eve = { ...hours(20_802, 10, 15), lastEntry: at(14, 30) };
 	const untimed = { ...hours(20_801, 9, 12), start: undefined, end: undefined };
-	const special = [eve, untimed];
-	const short = { ...span(20_800, 20_803), lastEntry: at(17), special };
+	const specialHours = [eve, untimed];
+	const short = { ...span(20_800, 20_803), lastEntry: at(17), specialHours };
 	const made = domain.spanning(short);
 	ok(made.ok && made.value.kind === "dated");
 	const usual = { ...basic, start: at(10), end: at(18), lastEntry: at(17) };
@@ -314,8 +314,8 @@ test("spanning refuses a day with its own hours that the span cannot hold", () =
 		[hours(20_801, 10, 20), late],
 		[hours(20_800, 10, 20), hours(20_807, 10, 20)],
 		[{ ...hours(20_801, 10, 20), ...open }],
-	].map((special) => {
-		const made = domain.spanning({ ...wide, special });
+	].map((specialHours) => {
+		const made = domain.spanning({ ...wide, specialHours });
 		return made.ok ? "accepted" : made.reason;
 	});
 	deepStrictEqual(reasons, [
@@ -328,11 +328,12 @@ test("spanning refuses a day with its own hours that the span cannot hold", () =
 		"accepted",
 		"accepted",
 	]);
-	const short = { ...span(20_800, 20_802), special: [hours(20_803, 10, 20)] };
+	const past = [hours(20_803, 10, 20)];
+	const short = { ...span(20_800, 20_802), specialHours: past };
 	const refused = { ok: false, reason: "special-day-outside-span" };
 	deepStrictEqual(domain.spanning(short), refused);
 	const beyond = [hours(20_808, 9, 17)];
-	const untimed = { ...wide, start: undefined, special: beyond };
+	const untimed = { ...wide, start: undefined, specialHours: beyond };
 	const first = { ok: false, reason: "end-without-start" };
 	deepStrictEqual(domain.spanning(untimed), first);
 });
@@ -378,8 +379,8 @@ function opens(schedule: domain.Schedule, on: number): boolean {
 	if (schedule.kind === "dated") {
 		return schedule.occurrences.some((each) => each.day === on);
 	}
-	const inside = on >= schedule.first && on <= schedule.last;
-	return inside && !schedule.closed.some((closed) => closed === on);
+	const inside = on >= schedule.firstDay && on <= schedule.lastDay;
+	return inside && !schedule.closedDays.some((closed) => closed === on);
 }
 
 test("meets skips the closed days of a run and an empty range", () => {
