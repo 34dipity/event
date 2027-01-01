@@ -11,6 +11,7 @@ import {
 	tuple,
 } from "fast-check";
 import * as domain from "../src/index.ts";
+import { at, basic, day, held, reasonOf } from "./schedule-values.ts";
 
 test("minuteOfDay counts minutes from midnight into the next morning", () => {
 	ok("minuteOfDay" in domain);
@@ -46,29 +47,14 @@ test("minuteOfDay returns a zero without a sign", () => {
 	strictEqual(domain.minuteOfDay(0, -0), 0);
 });
 
-function day(value: number): domain.DayNumber {
-	const made = domain.dayNumber(value);
-	ok(made !== undefined);
-	return made;
-}
-
-function at(hour: number, minute = 0): domain.MinuteOfDay {
-	const made = domain.minuteOfDay(hour, minute);
-	ok(made !== undefined);
-	return made;
-}
-
-const scheduled: domain.Status = { kind: "scheduled" };
-const basic = { end: undefined, lastEntry: undefined, status: scheduled };
-
 test("occurrence keeps its day, its times, and its status", () => {
 	ok("occurrence" in domain);
 	const replaced = { day: day(20_827), start: at(19) };
 	const fields: domain.OccurrenceFields = {
+		...basic,
 		day: day(20_834),
 		start: at(19),
 		end: at(19, 30),
-		lastEntry: undefined,
 		status: { kind: "rescheduled", replaced },
 	};
 	const noted = { ...fields, note: "left out" };
@@ -88,7 +74,7 @@ test("occurrence refuses an end that is not after its start", () => {
 		domain.occurrence({ ...base, start: undefined, end: at(17) }),
 		domain.occurrence({ ...base, start: at(0), end: at(0) }),
 		domain.occurrence({ ...base, start: undefined, end: at(0) }),
-	].map((result) => (result.ok ? "accepted" : result.reason));
+	].map(reasonOf);
 	deepStrictEqual(reasons, [
 		"end-not-after-start",
 		"end-not-after-start",
@@ -117,7 +103,7 @@ test("occurrence keeps a last entry time between its start and its end", () => {
 		domain.occurrence({ ...untimed, lastEntry: at(0) }),
 		domain.occurrence({ ...base, end: at(9), lastEntry: at(8) }),
 		domain.occurrence({ ...base, end: at(9), lastEntry: at(17) }),
-	].map((result) => (result.ok ? "accepted" : result.reason));
+	].map(reasonOf);
 	deepStrictEqual(reasons, [
 		"last-entry-without-start",
 		"last-entry-not-after-start",
@@ -130,12 +116,6 @@ test("occurrence keeps a last entry time between its start and its end", () => {
 		"end-not-after-start",
 	]);
 });
-
-function held(on: number, start?: domain.MinuteOfDay): domain.Occurrence {
-	const made = domain.occurrence({ ...basic, day: day(on), start });
-	ok(made.ok);
-	return made.value;
-}
 
 test("dated orders its occurrences by day and start", () => {
 	ok("dated" in domain);
@@ -166,10 +146,7 @@ test("dated refuses an empty list and a repeated occurrence", () => {
 		[held(20_827)],
 		[held(20_827, at(11)), held(20_828, at(11))],
 		[held(20_827, at(23, 59)), held(20_828)],
-	].map((list) => {
-		const made = domain.dated(list);
-		return made.ok ? "accepted" : made.reason;
-	});
+	].map((list) => reasonOf(domain.dated(list)));
 	deepStrictEqual(reasons, [
 		"no-occurrence",
 		"repeated-occurrence",
@@ -224,9 +201,8 @@ test("dayHours and occurrence agree on every combination of times", () => {
 	);
 	for (const fields of all) {
 		const listed = domain.dayHours(fields);
-		const one = domain.occurrence({ ...fields, status: scheduled });
-		const reason = one.ok ? "accepted" : one.reason;
-		strictEqual(listed.ok ? "accepted" : listed.reason, reason);
+		const one = domain.occurrence({ ...basic, ...fields });
+		strictEqual(reasonOf(listed), reasonOf(one));
 	}
 });
 
@@ -331,10 +307,7 @@ test("spanning refuses a span that no schedule can hold", () => {
 		span(20_800, 20_807, [20_803, 20_804, 20_803]),
 		unstatedSpan(20_807, 20_800),
 		{ ...unstatedSpan(20_800, 20_807), start: undefined },
-	].map((each) => {
-		const made = domain.spanning(each);
-		return made.ok ? "accepted" : made.reason;
-	});
+	].map((each) => reasonOf(domain.spanning(each)));
 	deepStrictEqual(reasons, [
 		"last-before-first",
 		"last-before-first",
@@ -350,10 +323,6 @@ test("spanning refuses a span that no schedule can hold", () => {
 		"end-without-start",
 	]);
 });
-
-function reasonOf(made: domain.Result<unknown, string>): string {
-	return made.ok ? "accepted" : made.reason;
-}
 
 test("spanning refuses a span of one day", () => {
 	ok("spanning" in domain);
@@ -461,10 +430,7 @@ test("spanning refuses a day with its own hours that the span cannot hold", () =
 		[hours(20_803, 10, 20), hours(20_808, 10, 20)],
 		[hours(20_808, 10, 20), hours(20_808, 10, 20)],
 		[hours(20_803, 10, 20), hours(20_803, 10, 20)],
-	].map((specialHours) => {
-		const made = domain.spanning({ ...wide, specialHours });
-		return made.ok ? "accepted" : made.reason;
-	});
+	].map((specialHours) => reasonOf(domain.spanning({ ...wide, specialHours })));
 	deepStrictEqual(reasons, [
 		"special-day-outside-span",
 		"special-day-outside-span",
@@ -517,10 +483,7 @@ test("spanning refuses two open days that start at one instant", () => {
 		{ ...wide, specialHours: [...midnight, hours(20_802, 0)] },
 		{ ...short, status: moved },
 		{ ...wide, ...early, specialHours: [...midnight, ...midnight] },
-	].map((each) => {
-		const made = domain.spanning(each);
-		return made.ok ? "accepted" : made.reason;
-	});
+	].map((each) => reasonOf(domain.spanning(each)));
 	deepStrictEqual(reasons, [
 		"start-repeated",
 		"start-repeated",
