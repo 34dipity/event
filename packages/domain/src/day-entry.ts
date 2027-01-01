@@ -4,7 +4,7 @@ import type { OpenDay } from "./open-day.ts";
 import type { Scheduled } from "./scheduled.ts";
 import type { Spanned } from "./spanned.ts";
 import type { Status } from "./status.ts";
-import { openingDay } from "./taking-place.ts";
+import { openingDay, takesPlace } from "./taking-place.ts";
 
 export type StartRank = MinuteOfDay | "unstated" | "run";
 
@@ -31,7 +31,7 @@ export function runEntry<Event extends Scheduled>(
 	run: Spanned,
 ): DayEntry<Event> {
 	const { lastDay, status } = run;
-	const day = openingDay(run);
+	const day = takesPlace(status) ? openingDay(run) : run.firstDay;
 	return { day, rank: "run", end: undefined, lastDay, status, event };
 }
 

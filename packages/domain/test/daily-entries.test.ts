@@ -126,3 +126,22 @@ test("dailyEntries lists the runs of a day after every other entry", () => {
 		"20821 unstated d",
 	]);
 });
+
+test("dailyEntries keeps a cancelled or postponed run on its announced day", () => {
+	ok("dailyEntries" in domain);
+	const cases: [status: domain.Status, day: number][] = [
+		["scheduled", 20_821],
+		["rescheduled", 20_821],
+		["movedOnline", 20_821],
+		["cancelled", 20_820],
+		["postponed", 20_820],
+	];
+	const range = between(20_820, 20_827);
+	const cancelledDays = [day(20_820)];
+	for (const [status, on] of cases) {
+		const run = lasting(span(20_820, 20_827), { cancelledDays, status });
+		const entries = domain.dailyEntries([event("a", run)], range);
+		deepStrictEqual(shown(entries), [`${on} run a`]);
+		strictEqual(entries[0]?.status, status);
+	}
+});
