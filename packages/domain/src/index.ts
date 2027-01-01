@@ -1,3 +1,4 @@
+export { type AddressKey, addressKey } from "./address-key.ts";
 export {
 	type CivilDate,
 	civilDate,
