@@ -36,3 +36,10 @@ test("the lint rejects randomness in the domain", () => {
 		/uses-randomness\.ts:2:9: .*no-restricted-properties/,
 	);
 });
+
+test("the lint rejects a type assertion in another file of the adapters", () => {
+	match(
+		lintPlantedDefects(),
+		/asserts-a-type\.ts:2:9: .*consistent-type-assertions/,
+	);
+});
