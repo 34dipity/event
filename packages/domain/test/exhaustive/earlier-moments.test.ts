@@ -5,7 +5,6 @@ import { basic, key, moment, reasonOf, STATUSES } from "../schedule-values.ts";
 import { arrangements, countsOf } from "./enumeration.ts";
 
 const HOURS = [undefined, 0, 10];
-const MOMENTS = [10, 11].flatMap((on) => HOURS.map((hour) => moment(on, hour)));
 
 function moved(earlier: domain.Moment, { day, start }: domain.Moment): boolean {
 	const later = earlier.start !== undefined && earlier.start !== start;
@@ -42,8 +41,11 @@ function judged(fields: domain.OccurrenceFields): string {
 
 test("occurrence agrees with the rules for every list of up to three moments", () => {
 	ok("occurrence" in domain);
+	const moments = [10, 11].flatMap((on) =>
+		HOURS.map((hour) => moment(on, hour)),
+	);
 	const all = [0, 1, 2, 3]
-		.flatMap((length) => arrangements(MOMENTS, length))
+		.flatMap((length) => arrangements(moments, length))
 		.flatMap((previous) =>
 			STATUSES.flatMap((status) =>
 				HOURS.map((hour) => {

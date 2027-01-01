@@ -13,8 +13,6 @@ import {
 } from "../schedule-values.ts";
 import { arrangements, countsOf } from "./enumeration.ts";
 
-const event = known(domain.eventId("0123456789ab"));
-
 const NAMED: [string, domain.Status][] = [
 	["a", "scheduled"],
 	["b", "postponed"],
@@ -22,14 +20,16 @@ const NAMED: [string, domain.Status][] = [
 	["day-2", "movedOnline"],
 ];
 
-const EVERY = [10, 11].flatMap((on) =>
-	[undefined, 0, 10, 24, 34].flatMap((hour) =>
-		NAMED.map(([name, status]) => {
-			const now = { ...moment(on, hour), key: key(name) };
-			return accepted(domain.occurrence({ ...basic, ...now, status }));
-		}),
-	),
-);
+function everyOccurrence(): domain.Occurrence[] {
+	return [10, 11].flatMap((on) =>
+		[undefined, 0, 10, 24, 34].flatMap((hour) =>
+			NAMED.map(([name, status]) => {
+				const now = { ...moment(on, hour), key: key(name) };
+				return accepted(domain.occurrence({ ...basic, ...now, status }));
+			}),
+		),
+	);
+}
 
 function clockOf({ day: on, start }: domain.Occurrence): string {
 	if (start === undefined) {
@@ -56,12 +56,16 @@ function ended({ day: on, status }: domain.Occurrence, today: number): boolean {
 	return status === "postponed" ? today > on + 89 : today > on;
 }
 
-function judged(list: readonly domain.Occurrence[]): string {
+function judged(
+	list: readonly domain.Occurrence[],
+	every: readonly domain.Occurrence[],
+): string {
 	const made = domain.dated(list);
 	const reason = reasonOf(made);
 	strictEqual(reason, reasonFor(list));
 	if (made.ok) {
-		const ordered = EVERY.filter((each) => list.includes(each));
+		const event = known(domain.eventId("0123456789ab"));
+		const ordered = every.filter((each) => list.includes(each));
 		deepStrictEqual(made.value.occurrences, ordered);
 		const entries = ordered.map(({ day: on, start, end, status, key: own }) => {
 			const days = { firstDay: on, lastDay: on };
@@ -80,9 +84,11 @@ function judged(list: readonly domain.Occurrence[]): string {
 
 test("dated agrees with the rules for every list of up to three occurrences", () => {
 	ok("calendarEntries" in domain);
-	const lists = [0, 1, 2, 3].flatMap((length) => arrangements(EVERY, length));
+	const every = everyOccurrence();
+	const lists = [0, 1, 2, 3].flatMap((length) => arrangements(every, length));
 	strictEqual(lists.length, 65_641);
-	deepStrictEqual(countsOf(lists, judged), {
+	const counts = countsOf(lists, (list) => judged(list, every));
+	deepStrictEqual(counts, {
 		"no-occurrence": 1,
 		"repeated-occurrence": 24_288,
 		"repeated-key": 25_304,

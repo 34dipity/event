@@ -6,14 +6,14 @@ import { arrangements, countsOf } from "./enumeration.ts";
 import { judged } from "./span-comparison.ts";
 
 const DAYS = [undefined, 9, 10, 12, 13];
-const PERIODS = DAYS.flatMap((first) =>
-	DAYS.map((last) => period(first, last)),
-);
 
 test("a span agrees with the rules for every list of up to three earlier periods", () => {
 	ok("periodChange" in domain);
+	const periods = DAYS.flatMap((first) =>
+		DAYS.map((last) => period(first, last)),
+	);
 	const spans = [0, 1, 2, 3]
-		.flatMap((length) => arrangements(PERIODS, length))
+		.flatMap((length) => arrangements(periods, length))
 		.flatMap((previous) =>
 			STATUSES.map((status) => ({ ...span(10, 12), previous, status })),
 		);

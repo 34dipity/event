@@ -10,8 +10,6 @@ import {
 } from "./span-model.ts";
 import { reasonFor } from "./span-rules.ts";
 
-const event = known(domain.eventId("0123456789ab"));
-
 export function judged(span: domain.Span): string {
 	const made = domain.spanning(span);
 	const reason = reasonOf(made);
@@ -22,6 +20,7 @@ export function judged(span: domain.Span): string {
 		deepStrictEqual(domain.openDays(value), openDaysOf(span));
 		strictEqual(domain.isRun(value), runs(span));
 		strictEqual(domain.periodChange(value), changeOf(span));
+		const event = known(domain.eventId("0123456789ab"));
 		const entries = domain.calendarEntries(event, value);
 		deepStrictEqual(entries, entriesOf(event, span));
 		const identifiers = new Set(entries.map((each) => each.identifier));
