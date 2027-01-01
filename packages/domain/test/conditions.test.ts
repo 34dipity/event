@@ -45,19 +45,17 @@ test("satisfies finds an event that has one of the wanted categories", () => {
 	}
 });
 
-test("satisfies finds an event whose mode is one of the wanted modes", () => {
+test("satisfies finds an event at a venue with a stream by either mode", () => {
 	ok("satisfies" in domain);
 	const table = areaTableOf(["45", "星見県"]);
 	const online = { mode: "online" } as const;
 	const attendances = [visitIn("45"), visitIn("45", {}, "mixed"), online];
-	const lists: [modes: domain.Attendance["mode"][], found: string][] = [
+	const lists: [modes: domain.Conditions["modes"], found: string][] = [
 		[[], "onsite mixed online"],
-		[["onsite"], "onsite"],
-		[["mixed"], "mixed"],
-		[["online"], "online"],
-		[["online", "onsite"], "onsite online"],
-		[["mixed", "online"], "mixed online"],
-		[["onsite", "online", "mixed"], "onsite mixed online"],
+		[["onsite"], "onsite mixed"],
+		[["online"], "mixed online"],
+		[["onsite", "online"], "onsite mixed online"],
+		[["online", "onsite"], "onsite mixed online"],
 	];
 	for (const [modes, found] of lists) {
 		const fitting = attendances.filter((attendance) => {

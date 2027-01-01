@@ -1,6 +1,5 @@
 import type { Area } from "./area.ts";
 import type { NamedArea } from "./area-table.ts";
-import type { Attendance } from "./attendance.ts";
 import type { Category } from "./category.ts";
 import type { FoldedText } from "./folded-text.ts";
 import { findsEvery } from "./search-text.ts";
@@ -11,7 +10,7 @@ export interface Conditions {
 	readonly areas: readonly Area[];
 	readonly admitsPrefectureAlone: boolean;
 	readonly categories: readonly Category[];
-	readonly modes: readonly Attendance["mode"][];
+	readonly modes: readonly ("onsite" | "online")[];
 	readonly isFree: boolean;
 }
 
@@ -38,6 +37,7 @@ export function satisfies(
 	const { row, text } = searched;
 	const { words, areas, categories, modes, isFree } = conditions;
 	const { admitsPrefectureAlone } = conditions;
+	const { mode } = row.attendance;
 	const fits = (wanted: Area): boolean =>
 		liesIn(wanted, row.areas) ||
 		(admitsPrefectureAlone && mayLieIn(wanted, row.areas));
@@ -45,7 +45,7 @@ export function satisfies(
 		findsEvery(text, words) &&
 		holds(areas, fits) &&
 		holds(categories, (wanted) => row.categories.includes(wanted)) &&
-		holds(modes, (wanted) => row.attendance.mode === wanted) &&
+		holds(modes, (wanted) => mode === wanted || mode === "mixed") &&
 		(!isFree || row.price?.kind === "free")
 	);
 }
