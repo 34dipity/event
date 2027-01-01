@@ -7,21 +7,32 @@ import { findings } from "./findings.ts";
 
 const origin = await serveBuiltSite();
 
-test("the first page has no finding in the light and the dark scheme", async () => {
-	const clean = {
-		foreign: [],
-		errors: [],
-		colors: [],
-		violations: [],
-		undecided: [],
-		unseen: [],
+const CLEAN = {
+	foreign: [],
+	errors: [],
+	colors: [],
+	violations: [],
+	undecided: [],
+	unseen: [],
+};
+
+async function visits(browser: Browser, path: string): Promise<unknown> {
+	const address = new URL(path, origin).href;
+	return {
+		light: await findings(browser, address, "light"),
+		dark: await findings(browser, address, "dark"),
 	};
+}
+
+test("each part of the site has no finding in the light and the dark scheme", async () => {
+	const clean = { light: CLEAN, dark: CLEAN };
 	deepStrictEqual(
 		await inEveryEngine(async (browser) => ({
-			light: await findings(browser, origin, "light"),
-			dark: await findings(browser, origin, "dark"),
+			events: await visits(browser, "/"),
+			coverage: await visits(browser, "/coverage"),
+			about: await visits(browser, "/about"),
 		})),
-		alike({ light: clean, dark: clean }),
+		alike({ events: clean, coverage: clean, about: clean }),
 	);
 });
 

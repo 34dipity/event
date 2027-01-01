@@ -11,4 +11,6 @@ globalStyle(":root", {
 
 globalStyle("h1, h2, h3, p", { margin: 0 });
 
+globalStyle("a", { color: "inherit" });
+
 export const body = style({ margin: 0, font: token("text-body") });
