@@ -17,7 +17,7 @@ const COMMON_USE = `
 	歓歡 観觀 気氣 帰歸 亀龜 偽僞 戯戲 犠犧 旧舊 拠據 挙擧 虚虛 峡峽 挟挾 狭狹
 	郷鄕 暁曉 区區 駆驅 勲勳 薫薰 径徑 茎莖 恵惠 掲揭 渓溪 経經 蛍螢 軽輕 継繼
 	鶏鷄 芸藝 撃擊 欠缺 研硏 県縣 倹儉 剣劍 険險 圏圈 検檢 献獻 権權 顕顯 験驗
-	厳嚴 広廣 効效 恒恆 黄黃 鉱鑛 号號 国國 黒黑 砕碎 済濟 斎齋 剤劑 雑雜 参參
+	厳嚴 広廣 効效 恒恆 黄黃 鉱鑛 号號 国國 黒黑 砕碎 済濟 剤劑 雑雜 参參
 	桟棧 蚕蠶 惨慘 賛贊 残殘 糸絲 歯齒 児兒 辞辭 湿濕 実實 写寫 釈釋 寿壽 収收
 	従從 渋澁 獣獸 縦縱 粛肅 処處 緒緖 叙敍 将將 称稱 渉涉 焼燒 証證 奨奬 条條
 	状狀 乗乘 浄淨 剰剩 畳疊 縄繩 壌壤 嬢孃 譲讓 醸釀 触觸 嘱囑 真眞 寝寢 慎愼
@@ -60,7 +60,7 @@ test("foldedText joins the forms in each row of the table of print forms", () =>
 
 const FAMILY_NAMES = `
 	鈎鉤 館舘 橋槗 桑桒 高髙 崎嵜﨑 昇曻 船舩 兎兔 淵渕 柳栁 宝寳 浜濵 辺邉
-	穐龝 鯵鰺 鬱欝 厩廏 焔焰 鴬鶯 蛎蠣 竃竈 潅灌 諌諫 侠俠 躯軀 繋繫 頚頸 讃讚
+	鯵鰺 鬱欝 厩廏 焔焰 鴬鶯 蛎蠣 竃竈 潅灌 諌諫 侠俠 躯軀 繋繫 頚頸 讃讚
 	蝉蟬 賎賤 騨驒 箪簞 掴摑 填塡 顛顚 砺礪 梼檮 迩邇 嚢囊 蝿蠅 剥剝 溌潑 醗醱
 	頬頰 侭儘 薮藪 莱萊 篭籠 吉𠮷
 `;
@@ -68,6 +68,13 @@ const FAMILY_NAMES = `
 test("foldedText joins the forms of names that family registers keep", () => {
 	ok("foldedText" in domain);
 	joinsEachGroup(FAMILY_NAMES);
+});
+
+const JUDGED = "島嶋嶌 斉齊斎齋 秋穐龝 梅楳 壺壷 蘂蕊 鉱鑛砿礦";
+
+test("foldedText joins each group of forms that no official table joins", () => {
+	ok("foldedText" in domain);
+	joinsEachGroup(JUDGED);
 });
 
 test("foldedText keeps a kanji that no table joins with another one", () => {
