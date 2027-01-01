@@ -28,21 +28,16 @@ export function meets(schedule: Schedule, range: DayRange): boolean {
 
 const DAYS_THAT_A_POSTPONED_ENTRY_STAYS = 90;
 
-function isOver(
-	first: DayNumber,
-	last: DayNumber,
-	status: Status,
-	today: DayNumber,
-): boolean {
+function isOver(lastDay: DayNumber, status: Status, today: DayNumber): boolean {
 	return status === "postponed"
-		? today - first >= DAYS_THAT_A_POSTPONED_ENTRY_STAYS
-		: last < today;
+		? today - lastDay >= DAYS_THAT_A_POSTPONED_ENTRY_STAYS
+		: lastDay < today;
 }
 
 export function hasEnded(schedule: Schedule, today: DayNumber): boolean {
 	return schedule.kind === "dated"
 		? schedule.occurrences.every(({ day, status }) =>
-				isOver(day, day, status, today),
+				isOver(day, status, today),
 			)
-		: isOver(schedule.firstDay, schedule.lastDay, schedule.status, today);
+		: isOver(schedule.lastDay, schedule.status, today);
 }

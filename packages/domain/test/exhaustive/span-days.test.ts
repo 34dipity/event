@@ -73,7 +73,7 @@ test("meets agrees with a list of days on every range around a span", () => {
 
 test("hasEnded agrees with a list of days on every day around a span", () => {
 	ok("hasEnded" in domain);
-	const todays = Array.from({ length: 110 }, (_, index) => day(8 + index));
+	const todays = Array.from({ length: 185 }, (_, index) => day(8 + index));
 	const lasts = [11, 12, 13, 14, 15, 16, 17, 18, 97, 98, 99, 100, 101];
 	const spans = lasts.flatMap((last) =>
 		STATUSES.map((status) => {
@@ -81,7 +81,7 @@ test("hasEnded agrees with a list of days on every day around a span", () => {
 			return { ...span(10, last), previous, status };
 		}),
 	);
-	strictEqual(spans.length * todays.length, 7_150);
+	strictEqual(spans.length * todays.length, 12_025);
 	for (const each of spans) {
 		const made = spanned(each);
 		for (const today of todays) {

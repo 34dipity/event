@@ -30,7 +30,7 @@ export function opensIn(
 
 export function endedOn(span: domain.Span, today: domain.DayNumber): boolean {
 	return span.status === "postponed"
-		? CALENDAR.slice(span.firstDay, today).length >= 90
+		? CALENDAR.slice(span.lastDay, today).length >= 90
 		: daysOf(span).every((each) => each < today);
 }
 

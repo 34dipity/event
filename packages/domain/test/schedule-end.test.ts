@@ -46,16 +46,20 @@ function once(on: number, status: domain.Status): domain.Occurrence {
 	return accepted(domain.occurrence({ ...basic, ...now, previous }));
 }
 
-test("hasEnded keeps a postponed entry for 90 days from its first day", () => {
+test("hasEnded keeps a postponed entry until 90 days after its last day", () => {
 	ok("hasEnded" in domain);
-	const one = listed(once(20_800, "postponed"));
-	const week = spanned({ ...span(20_800, 20_806), status: "postponed" });
-	const year = spanned({ ...span(20_800, 21_164), status: "postponed" });
-	for (const schedule of [one, week, year]) {
-		strictEqual(domain.hasEnded(schedule, day(20_801)), false);
-		strictEqual(domain.hasEnded(schedule, day(20_889)), false);
-		strictEqual(domain.hasEnded(schedule, day(20_890)), true);
-		strictEqual(domain.hasEnded(schedule, day(20_891)), true);
+	const week: domain.Span = { ...span(20_800, 20_806), status: "postponed" };
+	const cases: [number, domain.Schedule][] = [
+		[20_890, listed(once(20_800, "postponed"))],
+		[20_896, spanned(week)],
+		[20_896, spanned({ ...week, cancelledDays: [day(20_806)] })],
+		[21_089, spanned({ ...span(20_819, 20_999), status: "postponed" })],
+	];
+	for (const [first, schedule] of cases) {
+		strictEqual(domain.hasEnded(schedule, day(first - 89)), false);
+		strictEqual(domain.hasEnded(schedule, day(first - 1)), false);
+		strictEqual(domain.hasEnded(schedule, day(first)), true);
+		strictEqual(domain.hasEnded(schedule, day(first + 1)), true);
 	}
 	const mixed = listed(once(20_800, "postponed"), once(20_850, "scheduled"));
 	strictEqual(domain.hasEnded(mixed, day(20_851)), false);
