@@ -176,6 +176,21 @@ test("spanning refuses a span that no schedule can hold", () => {
 	]);
 });
 
+test("spanning refuses days that would share one replaced moment", () => {
+	ok("spanning" in domain);
+	const replaced = { day: day(20_790), start: at(10) };
+	const status: domain.Status = { kind: "rescheduled", replaced };
+	const moved = domain.spanning({ ...span(20_800, 20_802), status });
+	const reason = moved.ok ? "accepted" : moved.reason;
+	strictEqual(reason, "replaced-moment-shared");
+	const single = domain.spanning({ ...span(20_800, 20_801, [20_801]), status });
+	ok(single.ok && single.value.kind === "dated");
+	deepStrictEqual(single.value.occurrences[0]?.status, status);
+	const run = domain.spanning({ ...span(20_800, 20_807), status });
+	ok(run.ok && run.value.kind === "run");
+	deepStrictEqual(run.value.status, status);
+});
+
 function between(first: number, last: number): domain.DayRange {
 	return { first: day(first), last: day(last) };
 }

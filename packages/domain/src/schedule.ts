@@ -119,7 +119,8 @@ export type SpanRefusal =
 	| "last-before-first"
 	| "closed-day-outside-span"
 	| "closed-day-repeated"
-	| "no-open-day";
+	| "no-open-day"
+	| "replaced-moment-shared";
 
 const SHORTEST_RUN_IN_DAYS = 8;
 
@@ -150,6 +151,12 @@ function sessions(span: Span): Occurrence[] {
 	return made;
 }
 
+function eachOpenDay(span: Span): Result<Schedule, SpanRefusal> {
+	const made = sessions(span);
+	const shared = made.length > 1 && span.status.kind === "rescheduled";
+	return shared ? refuse("replaced-moment-shared") : accept(gather(made));
+}
+
 export function spanning(span: Span): Result<Schedule, SpanRefusal> {
 	const days = span.last - span.first + 1;
 	const refusal = spanRefusal(span, days);
@@ -157,7 +164,7 @@ export function spanning(span: Span): Result<Schedule, SpanRefusal> {
 		return refuse(refusal);
 	}
 	if (days < SHORTEST_RUN_IN_DAYS) {
-		return accept(gather(sessions(span)));
+		return eachOpenDay(span);
 	}
 	const { first, last, start, end, status } = span;
 	const closed = [...span.closed].sort((left, right) => left - right);
