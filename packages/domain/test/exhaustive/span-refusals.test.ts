@@ -69,7 +69,7 @@ function listFaults(): Part[] {
 	return [special, cancelled, earlier];
 }
 
-const STATUSES: Part = [{ status: "cancelled" }, { status: "rescheduled" }];
+const STATUSES: Part = [{ status: "scheduled" }, { status: "rescheduled" }];
 
 test("spanning names the first broken rule of every combination of faults", () => {
 	ok("spanning" in domain);
@@ -105,6 +105,7 @@ test("spanning names the first broken rule of every combination of faults", () =
 		"previous-repeated": 32,
 		"previous-unchanged": 32,
 		"rescheduled-without-move": 48,
-		accepted: 80,
+		"scheduled-after-move": 16,
+		accepted: 64,
 	});
 });
