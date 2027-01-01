@@ -31,3 +31,16 @@ test("keywords drops a word that holds neither a letter nor a digit", () => {
 		deepStrictEqual(domain.keywords(query), words);
 	}
 });
+
+test("keywords keeps the first of the words with one fold and their order", () => {
+	ok("keywords" in domain);
+	const queries: [query: string, words: string[]][] = [
+		["屋台 花火 屋台", ["屋台", "花火"]],
+		["ナツ ﾅﾂ なつ 夏", ["なつ", "夏"]],
+		["Ｂ a b A", ["b", "a"]],
+		["夏 夏祭り", ["夏", "夏祭り"]],
+	];
+	for (const [query, words] of queries) {
+		deepStrictEqual(domain.keywords(query), words);
+	}
+});
