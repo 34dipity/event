@@ -49,6 +49,13 @@ function plainText(markup = ""): string {
 	return markup.replaceAll(/<[^>]*>/g, "");
 }
 
+test("the first link of a page leads past the header to its title", async () => {
+	const document = await (await fetch(origin)).text();
+	const first = /<body[^>]*><a ([^>]*)>(.*?)<\/a><header/.exec(document);
+	match(first?.[1] ?? "", /href="#page-title"/);
+	strictEqual(plainText(first?.[2]), "本文へ移動");
+});
+
 function markupOf(landmark: string, document: string): string {
 	const element = new RegExp(`<${landmark}[ >].*</${landmark}>`);
 	return element.exec(document)?.[0] ?? "";

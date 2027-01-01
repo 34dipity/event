@@ -11,6 +11,7 @@ import { page } from "../ui/page.css.ts";
 import { SiteFooter } from "../ui/site-footer.tsx";
 import { SiteHeader } from "../ui/site-header.tsx";
 import type { SitePart } from "../ui/site-parts.ts";
+import { SkipLink } from "../ui/skip-link.tsx";
 import { body } from "../ui/theme.css.ts";
 
 declare module "@tanstack/react-router" {
@@ -56,6 +57,7 @@ function Frame(): ReactElement {
 	});
 	return (
 		<>
+			<SkipLink />
 			<SiteHeader openPart={openPart} />
 			<main className={page}>
 				<Outlet />
