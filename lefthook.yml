@@ -1,0 +1,13 @@
+output: [failure, execution_out]
+pre-commit:
+  commands:
+    quick:
+      run: mise x -- just toml-format typos
+commit-msg:
+  commands:
+    committed:
+      run: mise x -- committed --commit-file {1}
+pre-push:
+  commands:
+    check:
+      run: mise x -- just check
