@@ -1,4 +1,4 @@
-import { match, strictEqual } from "node:assert/strict";
+import { match, ok, strictEqual } from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { createBuilder, type PreviewServer, preview } from "vite";
@@ -33,4 +33,15 @@ test("the built Worker renders the first page", async () => {
 		await response.text(),
 		/<html lang="ja">.*<time datetime="\d{4}-\d{2}-\d{2}">/is,
 	);
+});
+
+test("the built page links a style sheet that sets the reading layout", async () => {
+	const page = await fetch(origin);
+	const href = /<link rel="stylesheet" href="([^"]+)"/.exec(
+		await page.text(),
+	)?.[1];
+	ok(href !== undefined, "The page links no style sheet.");
+	const sheet = await fetch(new URL(href, origin));
+	strictEqual(sheet.status, 200);
+	match(await sheet.text(), /line-height:1\.75/);
 });
