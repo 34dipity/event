@@ -23,12 +23,19 @@ const FORM = {
 	keyRefusal: "not-a-code",
 } as const;
 
-const CARRIERS_FIRST = {
-	"prefecture-missing": (left: Entry<Area>, right: Entry<Area>) =>
-		left.key.length - right.key.length,
-	"city-missing": (left: Entry<Area>, right: Entry<Area>) =>
-		Number(left.name.endsWith("区")) - Number(right.name.endsWith("区")),
+const CARRIES_OTHERS = {
+	"prefecture-missing": ({ key }: Entry<Area>) => key.length === 2,
+	"city-missing": ({ key, name }: Entry<Area>) =>
+		key.length === 2 || !name.endsWith("区"),
 };
+
+function carriersFirst(
+	entries: readonly Entry<Area>[],
+	carriesOthers: (entry: Entry<Area>) => boolean,
+): readonly Entry<Area>[] {
+	const carried = entries.filter((entry) => !carriesOthers(entry));
+	return [...entries.filter(carriesOthers), ...carried];
+}
 
 function tableOf(
 	entries: readonly Entry<Area>[],
@@ -52,6 +59,6 @@ export function readAreaTable(
 	const order =
 		reason === "area-repeated"
 			? entries
-			: entries.toSorted(CARRIERS_FIRST[reason]);
+			: carriersFirst(entries, CARRIES_OTHERS[reason]);
 	return refusedAt(refusedLine(reason, order, tableOf), reason);
 }

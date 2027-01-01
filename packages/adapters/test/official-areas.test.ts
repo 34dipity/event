@@ -85,6 +85,7 @@ test("readAreaTable names the first line at which the table is refused", () => {
 		[[stars, "45101,星見市南区", "45102,星見市西区"], 3, "city-missing"],
 		[["45101,星見市南区", "45131,月市東区", city, stars], 3, "city-missing"],
 		[[stars, city, shore, "46101,星見市南区"], 5, "city-missing"],
+		[["45131,月市東区", "45,星見区"], 2, "city-missing"],
 	];
 	for (const [rows, line, reason] of refused) {
 		const read = adapters.readAreaTable(listOf(...rows));
