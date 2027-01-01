@@ -61,6 +61,12 @@ export {
 export type { Licence } from "./licence.ts";
 export { type MinuteOfDay, minuteOfDay } from "./minute-of-day.ts";
 export { type Names, names } from "./names.ts";
+export {
+	type Occurrence,
+	type OccurrenceFields,
+	type OccurrenceRefusal,
+	occurrence,
+} from "./occurrence.ts";
 export { type OccurrenceKey, occurrenceKey } from "./occurrence-key.ts";
 export type { Moment, Period } from "./previous.ts";
 export {
@@ -80,11 +86,7 @@ export {
 	dated,
 	isRun,
 	meets,
-	type Occurrence,
-	type OccurrenceFields,
-	type OccurrenceRefusal,
 	type OpenDay,
-	occurrence,
 	openDays,
 	type Schedule,
 	type Span,

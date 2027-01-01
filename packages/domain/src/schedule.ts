@@ -8,43 +8,10 @@ import {
 	timeRefusal,
 } from "./hours.ts";
 import { MINUTES_IN_A_DAY } from "./minute-of-day.ts";
-import type { OccurrenceKey } from "./occurrence-key.ts";
-import {
-	type Moment,
-	type Period,
-	type PreviousRefusal,
-	previousRefusal,
-} from "./previous.ts";
+import type { Occurrence } from "./occurrence.ts";
+import type { Period } from "./previous.ts";
 import { accept, type Result, refuse } from "./result.ts";
 import type { Status } from "./status.ts";
-
-export interface OccurrenceFields extends DayHoursFields {
-	readonly key: OccurrenceKey;
-	readonly status: Status;
-	readonly previous: readonly Moment[];
-}
-
-export type Occurrence = Brand<OccurrenceFields, "Occurrence">;
-
-export type OccurrenceRefusal = TimeRefusal | PreviousRefusal;
-
-export function occurrence(
-	fields: OccurrenceFields,
-): Result<Occurrence, OccurrenceRefusal> {
-	const moments = fields.previous.map((each) => [each.day, each.start]);
-	const current = [fields.day, fields.start];
-	const refusal = timeRefusal(fields) ?? previousRefusal(moments, current);
-	if (refusal !== undefined) {
-		return refuse(refusal);
-	}
-	const { key, day, start, end, lastEntry, status } = fields;
-	const previous = fields.previous.map((each) => {
-		return { day: each.day, start: each.start };
-	});
-	const times = { day, start, end, lastEntry };
-	const made: Occurrence = assume({ key, ...times, status, previous });
-	return accept(made);
-}
 
 interface DatedFields {
 	readonly kind: "dated";

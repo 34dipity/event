@@ -78,6 +78,27 @@ test("occurrence refuses a newest earlier moment that changes nothing", () => {
 	strictEqual(reasonOf(domain.occurrence(unstated)), "previous-unchanged");
 });
 
+test("occurrence refuses the status rescheduled without an earlier moment", () => {
+	ok("occurrence" in domain);
+	const statuses: [domain.Status, string][] = [
+		["scheduled", "accepted"],
+		["cancelled", "accepted"],
+		["postponed", "accepted"],
+		["rescheduled", "rescheduled-without-move"],
+		["movedOnline", "accepted"],
+	];
+	const moved = [moment(20_827, 19)];
+	for (const [status, expected] of statuses) {
+		const made = domain.occurrence({ ...evening, status });
+		strictEqual(reasonOf(made), expected);
+		const after = domain.occurrence({ ...evening, status, previous: moved });
+		strictEqual(reasonOf(after), "accepted");
+	}
+	const fields = { ...evening, previous: [moment(20_834, 19)] };
+	const made = domain.occurrence({ ...fields, status: "rescheduled" });
+	strictEqual(reasonOf(made), "previous-unchanged");
+});
+
 const week = span(20_800, 20_806);
 
 test("spanning keeps its earlier periods in the given order", () => {
