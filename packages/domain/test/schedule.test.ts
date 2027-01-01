@@ -1,4 +1,4 @@
-import { ok, strictEqual } from "node:assert/strict";
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../src/index.ts";
 
@@ -24,4 +24,48 @@ test("minuteOfDay refuses a time outside two days or a part of a minute", () => 
 	for (const [hour, minute] of refused) {
 		strictEqual(domain.minuteOfDay(hour, minute), undefined);
 	}
+});
+
+function day(value: number): domain.DayNumber {
+	const made = domain.dayNumber(value);
+	ok(made !== undefined);
+	return made;
+}
+
+function at(hour: number, minute = 0): domain.MinuteOfDay {
+	const made = domain.minuteOfDay(hour, minute);
+	ok(made !== undefined);
+	return made;
+}
+
+const scheduled: domain.Status = { kind: "scheduled" };
+
+test("occurrence keeps its day, its times, and its status", () => {
+	ok("occurrence" in domain);
+	const replaced = { day: day(20_827), start: at(19) };
+	const fields: domain.OccurrenceFields = {
+		day: day(20_834),
+		start: at(19),
+		end: at(19, 30),
+		status: { kind: "rescheduled", replaced },
+	};
+	deepStrictEqual(domain.occurrence(fields), { ok: true, value: fields });
+	const untimed = { ...fields, start: undefined, end: undefined };
+	deepStrictEqual(domain.occurrence(untimed), { ok: true, value: untimed });
+	ok(domain.occurrence({ ...fields, start: at(22), end: at(29) }).ok);
+});
+
+test("occurrence refuses an end that is not after its start", () => {
+	ok("occurrence" in domain);
+	const base = { day: day(20_827), status: scheduled };
+	const reasons = [
+		domain.occurrence({ ...base, start: at(17), end: at(17) }),
+		domain.occurrence({ ...base, start: at(17), end: at(10) }),
+		domain.occurrence({ ...base, start: undefined, end: at(17) }),
+	].map((result) => (result.ok ? "accepted" : result.reason));
+	deepStrictEqual(reasons, [
+		"end-not-after-start",
+		"end-not-after-start",
+		"end-without-start",
+	]);
 });
