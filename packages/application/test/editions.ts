@@ -35,10 +35,20 @@ export function editionOf(
 	content: application.EditionContent,
 ): application.Edition {
 	const rows = new Map(content.months.map((each) => [each.first, each.rows]));
+	const events = new Map(
+		content.documents.map((document): [string, application.PublishedEvent] => [
+			document.record.id,
+			{ kind: "document", document },
+		]),
+	);
 	return {
 		publishedAt: content.publishedAt,
 		months: content.months.map(({ first }) => first),
 		areas: content.areas,
 		rows: async (month) => ({ ok: true, value: known(rows.get(month)) }),
+		event: async (id) => ({
+			ok: true,
+			value: events.get(id) ?? { kind: "unknown" },
+		}),
 	};
 }

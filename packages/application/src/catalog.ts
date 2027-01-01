@@ -33,6 +33,7 @@ export interface Edition {
 	readonly months: readonly DayNumber[];
 	readonly areas: readonly NamedArea[];
 	rows(month: DayNumber): Promise<Result<readonly Row[], CatalogFailure>>;
+	event(id: EventId): Promise<Result<PublishedEvent, CatalogFailure>>;
 }
 
 export interface Catalog {
