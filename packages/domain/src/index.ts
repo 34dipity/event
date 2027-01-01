@@ -89,6 +89,7 @@ export {
 	spanning,
 	type TimeRefusal,
 } from "./schedule.ts";
+export { findsEvery, type SearchText, searchText } from "./search-text.ts";
 export {
 	type DisplayBasis,
 	type Source,
