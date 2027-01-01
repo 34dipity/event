@@ -105,3 +105,27 @@ test("foldedText gives the last sigma of a word the form of every other sigma", 
 		strictEqual(domain.foldedText(text), fold);
 	}
 });
+
+test("foldedText drops every sign, every blank, and every control character", () => {
+	ok("foldedText" in domain);
+	const folds: [text: string, fold: string][] = [
+		["★☆", ""],
+		["星のマチ★めぐり", "星のまちめぐり"],
+		["ＨＯＳＨＩ×MARKET", "hoshimarket"],
+		["ゆるほし△", "ゆるほし"],
+		["Re:ソラ", "reそら"],
+		["「冬の市」、第２回。", "冬の市第2回"],
+		["〜冬の市～", "冬の市"],
+		["＃冬の市＠星見台＆森", "冬の市星見台森"],
+		["冬の\u3000市 in 星見台", "冬の市in星見台"],
+		["冬\t市\n\u2028\u2029", "冬市"],
+		["冬\u200B市\uFEFF\u00AD", "冬市"],
+		["葛\u{E0100}の市\uFE0F\u034F", "葛の市"],
+		["\u3164冬\u115F市\u2800", "冬市"],
+		["冬\u20DD市", "冬市"],
+		["冬\uE000市\u0378\uD842", "冬市"],
+	];
+	for (const [text, fold] of folds) {
+		strictEqual(domain.foldedText(text), fold);
+	}
+});

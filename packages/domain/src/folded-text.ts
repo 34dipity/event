@@ -8,6 +8,7 @@ const PAIRS = [...KANA_FORMS.matchAll(/(\S)(\S)/gu)];
 const REPRESENTATIVES: ReadonlyMap<string | undefined, string | undefined> =
 	new Map(PAIRS.map(([, variant, kept]) => [variant, kept]));
 const ACCENTS = /[\u0300-\u036F]/g;
+const SIGNS = /[\p{C}\p{Me}\p{P}\p{S}\p{Z}\p{Default_Ignorable_Code_Point}]/gu;
 
 function representative(sign: string): string {
 	return REPRESENTATIVES.get(sign) ?? sign;
@@ -20,6 +21,7 @@ export function foldedText(text: string): FoldedText {
 		.replaceAll("ς", "σ")
 		.replace(ACCENTS, "")
 		.replace(LISTED, representative)
+		.replace(SIGNS, "")
 		.normalize("NFC");
 	return assume<string, "FoldedText">(folded);
 }
