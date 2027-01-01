@@ -1,9 +1,9 @@
 import type { DayNumber } from "./calendar.ts";
 import { dated } from "./dated.ts";
-import { type DayEntry, dayEntry, inDayOrder } from "./day-entry.ts";
+import { type DayEntry, dayEntry, inDayOrder, runEntry } from "./day-entry.ts";
 import type { Occurrence } from "./occurrence.ts";
 import { type OpenDay, openDays } from "./open-day.ts";
-import { type DayRange, hasEnded } from "./schedule.ts";
+import { type DayRange, hasEnded, meets } from "./schedule.ts";
 import type { Scheduled } from "./scheduled.ts";
 import { isRun } from "./spanned.ts";
 import { takesPlace } from "./taking-place.ts";
@@ -33,10 +33,12 @@ function changesOf<Event extends Scheduled>(
 			.filter((held) => isListed(held, range, hasEndedAlone(held, range.first)))
 			.map((held) => dayEntry(event, held));
 	}
-	if (isRun(schedule)) {
-		return [];
-	}
 	const isOver = hasEnded(schedule, range.first);
+	if (isRun(schedule)) {
+		const entry = runEntry(event, schedule);
+		const isShown = meets(schedule, range) || isListed(entry, range, isOver);
+		return isShown && !takesPlace(schedule.status) ? [entry] : [];
+	}
 	return openDays(schedule)
 		.filter(({ status }) => !takesPlace(status))
 		.filter((held) => isListed(held, range, isOver))

@@ -32,6 +32,7 @@ test("changedEntries orders like the daily view", () => {
 	const status = "cancelled";
 	const events = [
 		event("a", listed(once(20_821, { status }))),
+		event("b", lasting(span(20_820, 20_827), { status })),
 		event("d", listed(once(20_820, { status }))),
 		event("f", listed(once(20_820, { status }))),
 		event("c", listed(once(20_820, { status }))),
@@ -43,6 +44,7 @@ test("changedEntries orders like the daily view", () => {
 		"20820 unstated c",
 		"20820 unstated d",
 		"20820 unstated f",
+		"20820 run b",
 		"20821 unstated a",
 	]);
 });
@@ -56,6 +58,7 @@ test("changedEntries keeps a postponed entry until it has ended", () => {
 		[listed(once(20_810, { status })), ["20810 unstated a"]],
 		[listed(late), ["20810 1500 a"]],
 		[lasting(span(20_810, 20_812), parts), ["20810 600 a", "20812 600 a"]],
+		[lasting(span(20_805, 20_813), parts), ["20805 run a"]],
 	];
 	const year = Array.from({ length: 366 }, (_, index) => 20_820 + index);
 	for (const [schedule, entries] of cases) {
@@ -100,4 +103,48 @@ test("changedEntries lists each changed day of a shorter span", () => {
 		"20823 cancelled",
 		"20824 postponed",
 	]);
+});
+
+test("changedEntries lists a cancelled run once on its announced first day", () => {
+	ok("changedEntries" in domain);
+	const cancelledDays = [20_820, 20_823].map(day);
+	const run = span(20_820, 20_829, [20_825, 20_826]);
+	const fair = event("a", lasting(run, { cancelledDays, status: "cancelled" }));
+	const entry = {
+		day: 20_820,
+		rank: "run",
+		end: undefined,
+		lastDay: 20_829,
+		status: "cancelled",
+		event: fair,
+	};
+	const cases: [first: number, last: number, entries: object[]][] = [
+		[20_818, 20_819, []],
+		[20_818, 20_820, [entry]],
+		[20_823, 20_823, [entry]],
+		[20_825, 20_826, []],
+		[20_826, 20_827, [entry]],
+		[20_829, 20_840, [entry]],
+		[20_830, 20_840, []],
+	];
+	for (const [first, last, entries] of cases) {
+		const found = domain.changedEntries([fair], between(first, last));
+		deepStrictEqual(found, entries);
+	}
+});
+
+test("changedEntries lists no postponed entry after the range", () => {
+	ok("changedEntries" in domain);
+	const status = "postponed";
+	const events = [
+		event("a", lasting(span(20_823, 20_830), { status })),
+		event("b", listed(once(20_823, { status }))),
+		event("c", lasting(span(20_823, 20_824), { status })),
+	];
+	const listedBy = (last: number): object[] => {
+		const entries = domain.changedEntries(events, between(20_820, last));
+		return entries.map((each) => each.event);
+	};
+	deepStrictEqual(listedBy(20_822), []);
+	deepStrictEqual(listedBy(20_823), events.toReversed());
 });
