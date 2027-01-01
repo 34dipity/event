@@ -94,3 +94,18 @@ test("daysText states years once a period can repeat a date", () => {
 		strictEqual(adapters.daysText(days, longer), in366Days);
 	}
 });
+
+test("daysTextWithoutWeekdays leaves out the weekday of each date", () => {
+	ok("daysTextWithoutWeekdays" in adapters);
+	const period = between("2026-12-20", "2027-03-31");
+	const sets: [days: DayNumber[], text: string][] = [
+		[[on("2027-01-12")], "1月12日"],
+		[["2026-12-30", "2026-12-31"].map(on), "12月30日・31日"],
+		[["2026-12-31", "2027-01-01"].map(on), "12月31日・1月1日"],
+		[["2026-12-31", "2027-01-01", "2027-01-02"].map(on), "12月31日〜1月2日"],
+		[weekly("2026-12-28", 14), "月曜日（12月21日を除く）"],
+	];
+	for (const [days, text] of sets) {
+		strictEqual(adapters.daysTextWithoutWeekdays(days, period), text);
+	}
+});

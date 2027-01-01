@@ -2,7 +2,7 @@ export { bookingMarkerText } from "./booking-text.ts";
 export { type CategoryLabels, categoryLabels } from "./category-labels.ts";
 export { chargeText } from "./charge-text.ts";
 export { type DayParts, dayParts, dayText } from "./day-text.ts";
-export { daysText } from "./days-text.ts";
+export { daysText, daysTextWithoutWeekdays } from "./days-text.ts";
 export { dayEntryText, runEntryText } from "./entry-text.ts";
 export { hoursText } from "./hours-text.ts";
 export { modeText } from "./mode-text.ts";
