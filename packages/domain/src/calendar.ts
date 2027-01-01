@@ -1,4 +1,4 @@
-import type { Brand } from "./brand.ts";
+import { assume, type Brand } from "./brand.ts";
 
 export type DayNumber = Brand<number, "DayNumber">;
 
@@ -25,6 +25,15 @@ function isInstant(epochMilliseconds: number): epochMilliseconds is Instant {
 
 export function instant(epochMilliseconds: number): Instant | undefined {
 	return isInstant(epochMilliseconds) ? epochMilliseconds : undefined;
+}
+
+const MILLISECONDS_PER_DAY = 86_400_000;
+const JAPAN_OFFSET_MILLISECONDS = 32_400_000;
+
+export function dayInJapan(instant: Instant): DayNumber {
+	return assume(
+		Math.floor((instant + JAPAN_OFFSET_MILLISECONDS) / MILLISECONDS_PER_DAY),
+	);
 }
 
 export interface CivilDate {

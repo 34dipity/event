@@ -25,6 +25,27 @@ test("instant accepts the time values that ECMAScript represents", () => {
 	strictEqual(domain.instant(Number.NaN), undefined);
 });
 
+test("dayInJapan agrees with the Asia/Tokyo calendar from 1970 to 2100", () => {
+	ok("dayInJapan" in domain);
+	const midnightInJapan = 54_000_000;
+	assert(
+		property(integer({ min: 0, max: 4_102_444_800_000 }), (milliseconds) => {
+			const instant = domain.instant(milliseconds);
+			ok(instant !== undefined);
+			const expected =
+				Temporal.Instant.fromEpochMilliseconds(milliseconds).toZonedDateTimeISO(
+					"Asia/Tokyo",
+				);
+			deepStrictEqual(domain.civilDate(domain.dayInJapan(instant)), {
+				year: expected.year,
+				month: expected.month,
+				day: expected.day,
+			});
+		}),
+		{ numRuns: 2000, examples: [[midnightInJapan - 1], [midnightInJapan]] },
+	);
+});
+
 test("civilDate agrees with the ISO calendar for every day number", () => {
 	ok("civilDate" in domain);
 	const epoch = Temporal.PlainDate.from("1970-01-01");
