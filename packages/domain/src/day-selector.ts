@@ -18,6 +18,7 @@ interface WeekdaySelector {
 	readonly kind: "weekday";
 	readonly weekday: Weekday;
 	readonly ordinalInMonth: 1 | 2 | 3 | 4 | 5 | undefined;
+	readonly onHoliday: "kept" | "skipped";
 }
 
 interface PlainSelector {
@@ -57,7 +58,9 @@ export function daysOf(
 	}
 	const inside = daysBetween(period.first, period.last);
 	if (selector.kind === "weekday") {
-		return inside.filter((day) => isNamed(selector, day));
+		const named = inside.filter((day) => isNamed(selector, day));
+		const held = named.filter((day) => !holidays.days.includes(day));
+		return { kept: named, skipped: held }[selector.onHoliday];
 	}
 	if (selector.kind === "yearly") {
 		const { first, last } = selector;

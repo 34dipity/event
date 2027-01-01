@@ -64,7 +64,11 @@ test("selectDays refuses a range that is reversed or outside its period", () => 
 	}
 });
 
-const EVERY = { kind: "weekday", ordinalInMonth: undefined } as const;
+const EVERY = {
+	kind: "weekday",
+	ordinalInMonth: undefined,
+	onHoliday: "kept",
+} as const;
 
 test("selectDays lists each weekday of its period", () => {
 	ok("selectDays" in domain);
@@ -152,8 +156,25 @@ test("selectDays lists weekends, working days, holidays, and both ends", () => {
 	}
 });
 
+test("selectDays skips a weekday on a holiday", () => {
+	ok("selectDays" in domain);
+	const closures = [
+		["monday", [11], "4 18"],
+		["monday", [4, 18], "11"],
+		["monday", [12], "4 11 18"],
+		["friday", [8], "15 22"],
+	] as const;
+	for (const [weekday, holidays, expected] of closures) {
+		const rule = { ...EVERY, weekday, onHoliday: "skipped" } as const;
+		const stated = table(between(0, 31), ...holidays);
+		const found = selected([rule], between(4, 24), stated);
+		strictEqual(found.join(" "), expected);
+	}
+});
+
 test("selectDays refuses a table that leaves a needed day open", () => {
 	ok("selectDays" in domain);
+	const monday = { ...EVERY, weekday: "monday" } as const;
 	const exact = table(between(11, 17));
 	const short = [table(between(12, 17)), table(between(11, 16))];
 	const open: [
@@ -163,6 +184,7 @@ test("selectDays refuses a table that leaves a needed day open", () => {
 	][] = [
 		[{ kind: "workingDay" }, [exact], short],
 		[{ kind: "publicHoliday" }, [exact], short],
+		[{ ...monday, onHoliday: "skipped" }, [exact], short],
 		[
 			{ kind: "publicHolidayEve" },
 			[table(between(11, 18))],

@@ -16,10 +16,11 @@ const LONGEST_PERIOD_IN_DAYS = 3660;
 const NEEDED = {
 	days: "nothing",
 	yearly: "nothing",
-	weekday: "nothing",
+	kept: "nothing",
 	weekend: "nothing",
 	firstDay: "nothing",
 	lastDay: "nothing",
+	skipped: "period",
 	workingDay: "period",
 	publicHoliday: "period",
 	publicHolidayEve: "dayAfter",
@@ -36,7 +37,8 @@ function isStated(
 		period: covers,
 		dayAfter: covers && period.last < holidays.last,
 	};
-	return stated[NEEDED[selector.kind]];
+	const { kind } = selector;
+	return stated[NEEDED[kind === "weekday" ? selector.onHoliday : kind]];
 }
 
 function selectionRefusal(
