@@ -11,6 +11,10 @@ export function dateOf(day: domain.DayNumber): string {
 	return EPOCH.add({ days: day }).toString();
 }
 
+export function at(hour: number): domain.MinuteOfDay {
+	return known(domain.minuteOfDay(hour, 0));
+}
+
 export function once(
 	date: string,
 	stated: Partial<domain.OccurrenceFields> = {},

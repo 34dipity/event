@@ -1,10 +1,10 @@
-import { deepStrictEqual, ok } from "node:assert/strict";
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import type { EventRecord, Schedule } from "@event/domain";
 import { sampleEvents } from "@event/samples";
 import * as application from "../src/index.ts";
 import { contentOf, eventOf, nameOf } from "./editions.ts";
-import { dateOf, listed, once } from "./schedules.ts";
+import { at, dateOf, listed, once } from "./schedules.ts";
 
 function monthsOf(records: readonly EventRecord[]): string[] {
 	return contentOf(records).months.map(({ first, rows }) =>
@@ -20,6 +20,28 @@ test("an event stands in the month of each of its days", () => {
 		"2027-01-01 2h7zv3c8qmxt n0y8t5h3wcq7 w1x6s2t7n8ep",
 		"2027-02-01 n0y8t5h3wcq7",
 	]);
+});
+
+test("an event stands in each month from its first day until it has ended", () => {
+	ok("editionContent" in application);
+	const night = { start: at(23), end: at(26) };
+	const shows = [once("2027-01-31"), once("2027-04-01")];
+	const schedules: readonly (readonly [Schedule, string])[] = [
+		[listed(once("2027-01-01")), "01"],
+		[listed(once("2027-01-31")), "01"],
+		[listed(once("2027-01-31", night)), "01 02"],
+		[listed(...shows), "01 02 03 04"],
+		[listed(once("2027-01-31", { status: "cancelled" })), "01"],
+		[listed(once("2027-01-30", { status: "postponed" })), "01 02 03 04"],
+		[listed(once("2027-01-31", { status: "postponed" })), "01 02 03 04"],
+		[listed(once("2027-02-01", { status: "postponed" })), "02 03 04 05"],
+	];
+	for (const [schedule, expected] of schedules) {
+		const later = eventOf("z", listed(once("2027-06-05")));
+		const months = monthsOf([eventOf("a", schedule), later]);
+		const held = months.filter((month) => month.includes(" a"));
+		strictEqual(held.map((month) => month.slice(5, 7)).join(" "), expected);
+	}
 });
 
 test("a month without a row is not listed and another year follows", () => {

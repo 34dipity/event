@@ -1,28 +1,45 @@
 import {
 	calendarEntries,
-	civilDate,
 	type DayNumber,
-	dayOf,
+	hasEnded,
+	lastDayOfMonth,
 	type Row,
 } from "@event/domain";
+import { listedMonths } from "./listed-months.ts";
 
 export interface MonthOfRows {
 	readonly first: DayNumber;
 	readonly rows: readonly Row[];
 }
 
-function monthOf(day: DayNumber): DayNumber {
-	return dayOf({ ...civilDate(day), day: 1 }) ?? day;
-}
-
-function monthsOf({ id, schedule }: Row): DayNumber[] {
-	const days = calendarEntries(id, schedule).map(({ firstDay }) => firstDay);
-	return [...new Set(days.map(monthOf))];
+function monthsOf(
+	{ id, schedule }: Row,
+	months: readonly DayNumber[],
+): DayNumber[] {
+	const entries = calendarEntries(id, schedule);
+	const standing: DayNumber[] = [];
+	for (const month of months) {
+		if (hasEnded(schedule, month)) {
+			return standing;
+		}
+		const last = lastDayOfMonth(month);
+		if (entries.some(({ firstDay }) => firstDay <= last)) {
+			standing.push(month);
+		}
+	}
+	return standing;
 }
 
 export function monthsOfRows(rows: readonly Row[]): MonthOfRows[] {
+	const [earliest] = rows
+		.flatMap(({ id, schedule }) => calendarEntries(id, schedule))
+		.sort((left, right) => left.firstDay - right.firstDay);
+	if (earliest === undefined) {
+		return [];
+	}
+	const months = listedMonths(rows, earliest.firstDay);
 	const standing = rows.flatMap((row) =>
-		monthsOf(row).map((first) => ({ first, row })),
+		monthsOf(row, months).map((first) => ({ first, row })),
 	);
 	return [...Map.groupBy(standing, ({ first }) => first)]
 		.map(([first, held]) => ({ first, rows: held.map(({ row }) => row) }))
