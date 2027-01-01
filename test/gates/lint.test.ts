@@ -23,6 +23,13 @@ test("the lint rejects a clock read in the domain", () => {
 	match(lintPlantedDefects(), /reads-clock\.ts:2:9: .*no-restricted-globals/);
 });
 
+test("the lint rejects a frame without a sandbox in a component", () => {
+	match(
+		lintPlantedDefects(),
+		/frame-without-sandbox\.tsx:2:10: .*iframe-missing-sandbox/,
+	);
+});
+
 test("the lint rejects randomness in the domain", () => {
 	match(
 		lintPlantedDefects(),
