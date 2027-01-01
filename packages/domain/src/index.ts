@@ -102,6 +102,7 @@ export {
 	meets,
 	type Schedule,
 } from "./schedule.ts";
+export { eventCount, type Scheduled } from "./scheduled.ts";
 export {
 	type DisplayBasis,
 	type Source,
