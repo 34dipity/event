@@ -232,3 +232,58 @@ const EXCLUDED_FACTS = [
 test("the type check refuses a fact beside a kind that excludes it", () => {
 	deepStrictEqual(withoutError(EXCLUDED_FACTS, "TS2353"), []);
 });
+
+const PARTS: [fact: string, part: string, ...refused: string[]][] = [
+	["d.VenueFields", "name", "string", "undefined"],
+	["d.VenueFields", "space", "string"],
+	["d.VenueFields", "address", "string"],
+	["d.VenueFields", "area", "string", "undefined"],
+	["d.VenueFields", "aliases", "string[]", "undefined"],
+	["d.ChargeFields", "label", "string"],
+	["d.ChargeFields", "amount", "number"],
+	["d.ChargeFields", "advance", "{ lastDay: number }"],
+	["d.AdvanceSale", "lastDay", "number"],
+	["Extract<d.PriceFields, { charges: {} }>", "charges", "d.ChargeFields[]"],
+	["Extract<d.PriceFields, { charges: {} }>", "charges", "undefined"],
+	["Extract<d.PriceSummary, { amount: {} }>", "amount", "number", "undefined"],
+	["Extract<d.BookingFields, { days: {} }>", "days", "string", "undefined"],
+	["Extract<d.BookingFields, { days: {} }>", "note", "string"],
+	["Exclude<d.BookingFields, { days: {} }>", "note", "string"],
+	["Extract<d.BookingDays, { listed: {} }>", "listed", "number[]", "undefined"],
+	["d.Description", "origin", "string", "undefined"],
+	["d.Description", "text", "string", "undefined"],
+	["d.Licence", "name", "string", "undefined"],
+	["d.Licence", "terms", "string", "undefined"],
+	["d.ImageReference", "address", "string", "undefined"],
+	["d.ImageReference", "credit", "string", "undefined"],
+	["d.ImageReference", "basis", "{ kind: string }", "undefined"],
+	["d.Source", "id", "string", "undefined"],
+	["d.Source", "key", "string", "undefined"],
+	["d.Source", "address", "string", "undefined"],
+	["d.Source", "basis", "{ kind: string }", "undefined"],
+	["d.Source", "attribution", "string", "undefined"],
+	["d.Source", "processed", "string", "undefined"],
+	["d.Source", "checkedAt", "number"],
+];
+
+const COMPARED_AREAS = [
+	"(held: string): Parameters<typeof d.contains>[0] => held",
+	"(held: string): Parameters<typeof d.contains>[1] => held",
+	"(held: ReadonlyMap<string, d.Area>): Parameters<typeof d.contains>[2] => held",
+	"(held: ReadonlyMap<d.Area, string>): Parameters<typeof d.contains>[2] => held",
+];
+
+test("the type check refuses a plain value in the place of a checked one", () => {
+	const parts = PARTS.flatMap(([fact, part, ...refused]) =>
+		refused.map((plain) => `(held: ${plain}): ${fact}["${part}"] => held`),
+	);
+	const functions = [...parts, ...COMPARED_AREAS];
+	deepStrictEqual(withoutError(functions, "TS2322"), []);
+});
+
+test("the type check refuses a fact without one of its parts", () => {
+	const functions = PARTS.map(
+		([fact, part]) => `(held: Omit<${fact}, "${part}">): ${fact} => held`,
+	);
+	deepStrictEqual(withoutError(functions, "TS2741"), []);
+});
