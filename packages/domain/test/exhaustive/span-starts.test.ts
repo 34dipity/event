@@ -45,6 +45,9 @@ function expected({ last, usual, on, own, shut }: Input): string {
 	if (last === 0) {
 		return "single-day";
 	}
+	if (shut === 0 || shut === last) {
+		return "boundary-day-closed";
+	}
 	const next = on < last && shut !== on + 1 && follows(own, usual);
 	const previous = on > 0 && shut !== on - 1 && follows(usual, own);
 	return next || previous ? "start-repeated" : "accepted";
@@ -77,5 +80,5 @@ test("dated accepts every list of occurrences that spanning builds", () => {
 	const results = INPUTS.map(found);
 	deepStrictEqual(results, INPUTS.map(expected));
 	const shared = results.filter((each) => each === "start-repeated");
-	strictEqual(shared.length, 30);
+	strictEqual(shared.length, 18);
 });

@@ -161,7 +161,7 @@ export type SpanRefusal =
 	| "too-long"
 	| "closed-day-outside-span"
 	| "closed-day-repeated"
-	| "no-open-day"
+	| "boundary-day-closed"
 	| "special-day-outside-span"
 	| "special-day-closed"
 	| "special-day-repeated"
@@ -203,7 +203,9 @@ function closureRefusal(span: Span): SpanRefusal | undefined {
 	if (new Set(closed).size < closed.length) {
 		return "closed-day-repeated";
 	}
-	return closed.length === lengthOf(span) ? "no-open-day" : undefined;
+	const ends = [span.firstDay, span.lastDay];
+	const shut = ends.some((day) => closed.includes(day));
+	return shut ? "boundary-day-closed" : undefined;
 }
 
 function specialRefusal(span: Span): SpanRefusal | undefined {
@@ -275,9 +277,9 @@ function sessions(span: Span): Occurrence[] {
 }
 
 function eachOpenDay(span: Span): Result<Schedule, SpanRefusal> {
-	const made = sessions(span);
-	const shared = made.length > 1 && span.status.kind === "rescheduled";
-	return shared ? refuse("replaced-moment-shared") : accept(gather(made));
+	return span.status.kind === "rescheduled"
+		? refuse("replaced-moment-shared")
+		: accept(gather(sessions(span)));
 }
 
 function runOf(span: Span): Run {
