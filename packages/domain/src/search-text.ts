@@ -17,9 +17,15 @@ export function searchText(
 	return assume({ anywhere: joined(anywhere), fromStart: joined(fromStart) });
 }
 
+function startsIn(texts: string, word: FoldedText): boolean {
+	return `\n${texts}`.includes(`\n${word}`);
+}
+
 export function findsEvery(
 	text: SearchText,
 	words: readonly FoldedText[],
 ): boolean {
-	return words.every((word) => text.anywhere.includes(word));
+	return words.every(
+		(word) => text.anywhere.includes(word) || startsIn(text.fromStart, word),
+	);
 }
