@@ -6,7 +6,7 @@ export function known<Value>(value: Value | undefined): Value {
 	return value;
 }
 
-function accepted<Value>(made: domain.Result<Value, string>): Value {
+export function accepted<Value>(made: domain.Result<Value, string>): Value {
 	ok(made.ok);
 	return made.value;
 }
@@ -37,6 +37,10 @@ export function hours(
 	lastEntry?: domain.MinuteOfDay,
 ): domain.Hours {
 	return { start, end, lastEntry };
+}
+
+export function text(line: string): domain.Line {
+	return accepted(domain.line(line));
 }
 
 const scheduled: domain.Status = "scheduled";
