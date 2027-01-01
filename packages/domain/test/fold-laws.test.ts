@@ -48,3 +48,16 @@ test("foldedText puts the fold of each part of a name into the fold of the name"
 	const examples = SHAPES.map((name): [string] => [name]);
 	await assert(property(writtenNames, check), { numRuns: 2000, examples });
 });
+
+test("findsEvery finds a name by the keywords of each part of the name", async () => {
+	ok("findsEvery" in domain);
+	const check = (name: string): void => {
+		const text = domain.searchText([name], []);
+		const lost = partsOf(name).filter(
+			(part) => !domain.findsEvery(text, domain.keywords(part)),
+		);
+		deepStrictEqual(lost, []);
+	};
+	const examples = SHAPES.map((name): [string] => [name]);
+	await assert(property(writtenNames, check), { numRuns: 2000, examples });
+});
