@@ -23,6 +23,15 @@ test("findsEvery finds each word at any place of one text", () => {
 	}
 });
 
+test("searchText folds each text and leaves out an empty fold", () => {
+	ok("searchText" in domain);
+	const texts = ["ソラ★マチ", "★", "", "髙月ホール"];
+	const text = domain.searchText(texts, ["", "ツキ区", "〜"]);
+	strictEqual(text.anywhere, "そらまち\n高月ほ-る");
+	strictEqual(text.fromStart, "つき区");
+	strictEqual(domain.searchText(["★"], []).anywhere, "");
+});
+
 test("findsEvery finds a word at the start of an area name and at no other place", () => {
 	ok("findsEvery" in domain);
 	const places = ["東京都渋谷区", "渋谷区"];
