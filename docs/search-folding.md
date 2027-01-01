@@ -87,6 +87,7 @@ The last two become `鉱`, because the [archive of the University of Tokyo](http
 The function `keywords` splits a query at white space, folds each word, and drops an empty word and a repeated one.
 The function `searchText` folds each text of an event by itself, so no word matches across two texts.
 The function `findsEvery` is true when every word occurs in one of the texts.
+A query of signs alone, such as `★`, gives no word, so it holds for every event.
 
 The name of an area counts from its start alone, so `東京` finds `東京都`, and `京都` doesn't.
 The venue `東京都ほしみ館` holds the same trap, so a word that starts with `京都` doesn't match directly behind `東`.
@@ -107,14 +108,17 @@ The vowels U+16D68 to U+16D6A of the script Kirat Rai arise in the same way.
 
 The fold compares forms and not meanings, so an event needs an entry in its `aliases` for the following cases.
 A visitor can type `x` for `×`, `and` for `&`, or `3` for `三`.
-`ヴァ` and `バ`, `々` and the repeated kanji, and `ヶ` and `が` stay different.
+`ヴァ` and `バ`, `々` and the repeated kanji, and `ヶ` and the `が` of its reading stay different.
 The numeral `〇` stays, and the circle `○` disappears.
+The digit `①` becomes `1`, but `❶` has no decomposition, so it stays.
 A long vowel that one side leaves out stays a difference, such as in `サーバー` and `サーバ`.
+A name of signs alone, such as `！！！`, has an empty fold, so no word finds it.
 
 Some rules part or join more than a reader expects.
 A hyphen directly behind a kana counts as a long vowel, so `ソラホシ` doesn't find `ソラ-ホシ`.
 A wave in place of a long vowel mark disappears, so `ソラー` doesn't find `ソラ〜`.
 A number sign behind a Latin letter stays, so `STAR1` doesn't find `STAR#1`.
+A space before either sign turns it into decoration, so `ソラ-ホシ` doesn't find `ソラ - ホシ`.
 A dropped sign joins its neighbors, so `5〜7` and `57` give one text.
 `京都` doesn't find `関東・京都` either, because the dropped sign leaves it directly behind `東`.
 The rule about `京都` reads kanji alone, so `きょうと` finds `とうきょうと`, and `kyoto` finds `Tokyo Tower`.
