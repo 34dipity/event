@@ -63,3 +63,43 @@ test("civilDate agrees with the ISO calendar for every day number", async () => 
 		{ numRuns: 2000 },
 	);
 });
+
+function temporalDay(date: domain.CivilDate): number | undefined {
+	try {
+		const epoch = Temporal.PlainDate.from("1970-01-01");
+		const found = Temporal.PlainDate.from(date, { overflow: "reject" });
+		const days = epoch.until(found, { largestUnit: "days" }).days;
+		return Math.abs(days) <= 100_000_000 ? days : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+test("dayOf agrees with Temporal.PlainDate for every calendar date", async () => {
+	ok("dayOf" in domain);
+	const leapDays: [number, number, number][] = [
+		[2024, 2, 29],
+		[2027, 2, 29],
+		[1900, 2, 29],
+		[2000, 2, 29],
+	];
+	await assert(
+		property(
+			integer({ min: -280_000, max: 280_000 }),
+			integer({ min: 0, max: 13 }),
+			integer({ min: 0, max: 32 }),
+			(year, month, day) => {
+				const date = { year, month, day };
+				strictEqual(domain.dayOf(date), temporalDay(date));
+			},
+		),
+		{ numRuns: 4000, examples: leapDays },
+	);
+});
+
+test("dayOf refuses a date that is not a whole calendar date", () => {
+	ok("dayOf" in domain);
+	strictEqual(domain.dayOf({ year: 2027, month: 1, day: 1 }), 20_819);
+	strictEqual(domain.dayOf({ year: 2027, month: 1.5, day: 1 }), undefined);
+	strictEqual(domain.dayOf({ year: Number.NaN, month: 1, day: 1 }), undefined);
+});
