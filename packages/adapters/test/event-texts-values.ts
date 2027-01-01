@@ -11,6 +11,13 @@ function accepted<Value>(made: domain.Result<Value, string>): Value {
 	return made.value;
 }
 
+export function keysOf<Key extends string>(
+	table: Readonly<Record<Key, unknown>>,
+): Key[] {
+	const isKey = (name: string): name is Key => Object.hasOwn(table, name);
+	return Object.keys(table).filter(isKey);
+}
+
 export function on(date: string): domain.DayNumber {
 	const { year, month, day } = Temporal.PlainDate.from(date);
 	return known(domain.dayOf({ year, month, day }));

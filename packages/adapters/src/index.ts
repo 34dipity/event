@@ -1,3 +1,4 @@
+export { type CategoryLabels, categoryLabels } from "./category-labels.ts";
 export { type DayParts, dayParts, dayText } from "./day-text.ts";
 export { dayEntryText, runEntryText } from "./entry-text.ts";
 export { hoursText } from "./hours-text.ts";
