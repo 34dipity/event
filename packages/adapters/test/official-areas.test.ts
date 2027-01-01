@@ -67,3 +67,26 @@ test("readAreaTable names the first line with a refused code or name", () => {
 		deepStrictEqual(read, { ok: false, reason: { line: 3, reason } });
 	}
 });
+
+test("readAreaTable names the first line at which the table is refused", () => {
+	ok("readAreaTable" in adapters);
+	const [stars, shore] = ["45,星見県", "46,海辺県"];
+	const [city, town] = ["45100,星見市", "46301,港町"];
+	const refused: [rows: string[], line: number, reason: string][] = [
+		[[stars, city, "45,月県", stars], 4, "area-repeated"],
+		[[stars, "45100,南区", city], 4, "area-repeated"],
+		[[city, shore, stars, shore], 5, "area-repeated"],
+		[[town, stars, stars], 4, "area-repeated"],
+		[[town], 2, "prefecture-missing"],
+		[[stars, city, town, "46201,浜市"], 4, "prefecture-missing"],
+		[[city, "45201,青葉市", town, stars], 4, "prefecture-missing"],
+		[["46101,海辺市南区", stars, "46100,海辺市"], 2, "prefecture-missing"],
+		[[stars, "45101,星見市南区", "45102,星見市西区"], 3, "city-missing"],
+		[["45101,星見市南区", "45131,月市東区", city, stars], 3, "city-missing"],
+		[[stars, city, shore, "46101,星見市南区"], 5, "city-missing"],
+	];
+	for (const [rows, line, reason] of refused) {
+		const read = adapters.readAreaTable(listOf(...rows));
+		deepStrictEqual(read, { ok: false, reason: { line, reason } });
+	}
+});
