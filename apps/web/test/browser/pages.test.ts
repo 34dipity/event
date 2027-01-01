@@ -140,6 +140,19 @@ test("the title of each page begins at the margin of the design", async () => {
 	);
 });
 
+test("a link to another site shows each state of the design", async () => {
+	const states = {
+		rest: "ink text; underline",
+		focus: `ink text; underline; ${RING}`,
+		hover: "ink text; underline; ink rule of 3px",
+		pressed: `paper text; underline; ${INVERTED}`,
+	};
+	deepStrictEqual(
+		await looksOn("/coverage", "main a"),
+		alike({ light: states, dark: states }),
+	);
+});
+
 test("the header puts the navigation below the name of the site or beside it", async () => {
 	const widths = [390, 700, 960, 1440];
 	const read = async (browser: Browser): Promise<unknown> => {
