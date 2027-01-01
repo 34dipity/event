@@ -28,6 +28,10 @@ catalog:
   typescript: 7.1.2
   vite: 8.4.6
 
+overrides:
+  "css-what@<8.1.0": 8.1.0
+  "ws@<8.23.4": 8.23.4
+
 permissions:
   "@tanstack/react-router":
     skills: false
