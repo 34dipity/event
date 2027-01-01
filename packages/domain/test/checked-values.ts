@@ -39,6 +39,10 @@ export function lineOf(text: string): domain.Line {
 	return made.value;
 }
 
+export function namedAreaOf(area: string, name: string): domain.NamedArea {
+	return { area: areaOf(area), name: lineOf(name) };
+}
+
 export function sourceOf(idText: string, key: string): domain.Source {
 	const id = domain.sourceId(idText);
 	ok(id !== undefined);

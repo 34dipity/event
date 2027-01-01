@@ -12,6 +12,10 @@ export function dayNumber(value: number): DayNumber | undefined {
 	return isDayNumber(value) ? assume(value + 0) : undefined;
 }
 
+export function daysFrom(first: DayNumber, length: number): DayNumber[] {
+	return Array.from({ length }, (_, index) => assume(first + index));
+}
+
 export type Instant = Brand<number, "Instant">;
 
 const FURTHEST_MILLISECOND = 8_640_000_000_000_000;

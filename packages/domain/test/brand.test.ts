@@ -1,37 +1,13 @@
 import { deepStrictEqual, match, strictEqual } from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
-
-const domain = fileURLToPath(new URL("../src/index.ts", import.meta.url));
-const base = fileURLToPath(
-	new URL("../../../tsconfig.base.json", import.meta.url),
-);
-const config = {
-	extends: base,
-	compilerOptions: {
-		composite: false,
-		emitDeclarationOnly: false,
-		noEmit: true,
-		rootDir: "/",
-	},
-	files: ["copy.ts"],
-};
-
-function check(lines: readonly string[]): string {
-	const project = mkdtempSync(join(tmpdir(), "branded-copy-"));
-	try {
-		writeFileSync(join(project, "tsconfig.json"), JSON.stringify(config));
-		writeFileSync(join(project, "copy.ts"), lines.join("\n"));
-		const run = spawnSync("tsc", ["--project", project], { encoding: "utf8" });
-		return `${run.status} ${run.stdout}${run.stderr}`;
-	} finally {
-		rmSync(project, { recursive: true });
-	}
-}
+import {
+	acceptedOmissions,
+	acceptedPlainValues,
+	check,
+	domain,
+	type Part,
+	withoutError,
+} from "./type-check.ts";
 
 test("the type check refuses a changed copy of an occurrence as an occurrence", () => {
 	const result = check([
@@ -206,17 +182,6 @@ test("the type check accepts each checked fact as its plain value", () => {
 	strictEqual(result, "0 ");
 });
 
-function withoutError(functions: readonly string[], code: string): string[] {
-	const result = check([
-		`import type * as d from ${JSON.stringify(domain)};`,
-		...functions.map((text, place) => `export const f${place} = ${text};`),
-	]);
-	const errors = [...result.matchAll(/\((\d+),\d+\): error (TS\d+)/g)];
-	const refused = errors.filter((found) => found[2] === code);
-	const lines = refused.map((found) => Number(found[1]));
-	return functions.filter((_, place) => !lines.includes(place + 2));
-}
-
 const EXCLUDED_FACTS = [
 	"(days: d.BookingDays): d.BookingFields => ({ rule: 'optional', days, note: undefined })",
 	"(days: d.BookingDays): d.BookingFields => ({ rule: 'notNeeded', days, note: undefined })",
@@ -243,7 +208,7 @@ test("the type check refuses a fact beside a rule or a kind without it", () => {
 	deepStrictEqual(withoutError(EXCLUDED_FACTS, "TS2353"), []);
 });
 
-const PARTS: [fact: string, part: string, ...refused: string[]][] = [
+const PARTS: Part[] = [
 	["d.VenueFields", "name", "string", "undefined"],
 	["d.VenueFields", "space", "string"],
 	["d.VenueFields", "address", "string"],
@@ -284,16 +249,10 @@ const COMPARED_AREAS = [
 ];
 
 test("the type check refuses a plain value in the place of a checked one", () => {
-	const parts = PARTS.flatMap(([fact, part, ...refused]) =>
-		refused.map((plain) => `(held: ${plain}): ${fact}["${part}"] => held`),
-	);
-	const functions = [...parts, ...COMPARED_AREAS];
-	deepStrictEqual(withoutError(functions, "TS2322"), []);
+	deepStrictEqual(acceptedPlainValues(PARTS), []);
+	deepStrictEqual(withoutError(COMPARED_AREAS, "TS2322"), []);
 });
 
 test("the type check refuses a fact without one of its parts", () => {
-	const functions = PARTS.map(
-		([fact, part]) => `(held: Omit<${fact}, "${part}">): ${fact} => held`,
-	);
-	deepStrictEqual(withoutError(functions, "TS2741"), []);
+	deepStrictEqual(acceptedOmissions(PARTS), []);
 });
