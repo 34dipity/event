@@ -2,8 +2,8 @@ import type { DayNumber } from "./calendar.ts";
 import { type TimeRefusal, timeRefusal } from "./hours.ts";
 import { MINUTES_IN_A_DAY } from "./minute-of-day.ts";
 import {
-	hasMoved,
 	type PreviousRefusal,
+	periodProvesAnotherStart,
 	previousRefusal,
 	type StatusRefusal,
 	statusRefusal,
@@ -117,10 +117,12 @@ function periodRefusal({ previous }: Span): SpanRefusal | undefined {
 function changeRefusal(span: Span): SpanRefusal | undefined {
 	const { firstDay, lastDay, status, previous } = span;
 	const periods = previous.map((each) => [each.firstDay, each.lastDay]);
-	const firstDays = previous.map((each) => [each.firstDay]);
+	const moved = previous.some((each) =>
+		periodProvesAnotherStart(each, firstDay),
+	);
 	return (
 		previousRefusal(periods, [firstDay, lastDay]) ??
-		statusRefusal(status, hasMoved(firstDays, [firstDay]))
+		statusRefusal(status, moved)
 	);
 }
 

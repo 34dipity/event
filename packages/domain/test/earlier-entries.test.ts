@@ -238,7 +238,10 @@ test("spanning refuses the status rescheduled without a moved first day", () => 
 		["rescheduled-without-move", []],
 		["rescheduled-without-move", [shorter]],
 		["rescheduled-without-move", [longer]],
-		["rescheduled-without-move", [period(undefined, 20_790), shorter]],
+		["rescheduled-without-move", [period(undefined, 20_800)]],
+		["accepted", [period(undefined, 20_799)]],
+		["accepted", [period(undefined, 20_790), shorter]],
+		["accepted", [shorter, period(undefined, 20_790)]],
 		["previous-unchanged", [period(20_800)]],
 		["previous-unchanged", [moved, period(20_800)]],
 		["accepted", [moved]],
@@ -284,13 +287,21 @@ test("spanning refuses the status scheduled after a moved first day", () => {
 		["rescheduled", "rescheduled-without-move", "accepted"],
 		["movedOnline", "accepted", "accepted"],
 	];
-	const extended = [period(20_800, 20_805)];
-	const moved = [period(20_790, 20_796), ...extended];
-	for (const [status, unmoved, later] of statuses) {
-		const first = domain.spanning({ ...week(), status, previous: extended });
-		strictEqual(reasonOf(first), unmoved);
-		const second = domain.spanning({ ...week(), status, previous: moved });
-		strictEqual(reasonOf(second), later);
+	const extended = period(20_800, 20_805);
+	const unmoved = [[extended], [period(undefined, 20_800)]];
+	const moved = [
+		[period(20_790, 20_796), extended],
+		[period(undefined, 20_799), extended],
+	];
+	for (const [status, first, second] of statuses) {
+		for (const previous of unmoved) {
+			const made = domain.spanning({ ...week(), status, previous });
+			strictEqual(reasonOf(made), first);
+		}
+		for (const previous of moved) {
+			const made = domain.spanning({ ...week(), status, previous });
+			strictEqual(reasonOf(made), second);
+		}
 	}
 });
 
