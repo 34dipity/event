@@ -2,7 +2,7 @@ import { globSync, readFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 
 export const CAMPAIGN = "packages/domain/src/**/*.ts";
-const EXPORTED_AGAIN = /^export \{[^}]*\} from "[^"]+";$/gm;
+const EXPORTED_AGAIN = /^export (?:\*(?: as \w+)?|\{[^}]*\}) from "[^"]+";$/gm;
 
 function holdsLogic(source: string): boolean {
 	const code = stripTypeScriptTypes(source).replace(EXPORTED_AGAIN, "");

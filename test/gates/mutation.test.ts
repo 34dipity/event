@@ -80,6 +80,8 @@ test("the report check rejects logic without a mutant", () => {
 	const plain = [
 		'export { one } from "./a.ts";\n',
 		'export type { A } from "./a.ts";\n',
+		'export * from "./a.ts";\n',
+		'export * as a from "./a.ts";\n',
 		'import type { A } from "./a.ts";\nexport type B = A;\n',
 	];
 	for (const text of [...plain, plain.join("")]) {
