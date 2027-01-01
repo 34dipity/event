@@ -18,7 +18,10 @@ const strays = [
 	named("", content),
 	named("shards/2027/", content),
 	named("shards/january_", content),
+	`catalog/${shard}`,
 	`${shard}.txt`,
+	shard.replace(/.\.json$/, ".json"),
+	shard.replace(".json", "0.json"),
 ];
 const origin = await serveSource({
 	...Object.fromEntries([shard, event, ...strays].map((key) => [key, content])),
@@ -60,7 +63,7 @@ test("a browser keeps a file that its content names for 30 days", async () => {
 	deepStrictEqual(await answerFor(event), kept);
 });
 
-test("the server hides a file whose name ends with no digest", async () => {
+test("the server hides each file whose name has another form", async () => {
 	for (const stray of strays) {
 		deepStrictEqual(await answerFor(stray), missing, stray);
 	}
