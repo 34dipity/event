@@ -142,3 +142,30 @@ test("the samples cover every kind of price and of booking", () => {
 		],
 	);
 });
+
+test("the sample areas name the place of each sample and no other place", () => {
+	ok("sampleAreas" in samples);
+	const areas = samples.sampleAreas();
+	const paths = kindsOf((event) => {
+		const row = domain.rowOf(event, areas);
+		ok(row.ok);
+		return [row.value.areas.map(({ name }) => name).join(" ")];
+	});
+	deepStrictEqual(paths, [
+		"",
+		"千葉県 船橋市",
+		"埼玉県 川越市",
+		"東京都 千代田区",
+		"東京都 江東区",
+		"東京都 渋谷区",
+		"東京都 豊島区",
+		"神奈川県 川崎市",
+		"神奈川県 横浜市",
+		"神奈川県 横浜市 横浜市西区",
+	]);
+	const named = new Set(paths.flatMap((path) => path.split(" ")));
+	deepStrictEqual(
+		areas.map(({ name }) => name).filter((name) => !named.has(name)),
+		[],
+	);
+});
