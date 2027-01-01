@@ -39,6 +39,13 @@ test("minuteOfDay refuses a time outside two days or a part of a minute", () => 
 	}
 });
 
+test("minuteOfDay returns a zero without a sign", () => {
+	ok("minuteOfDay" in domain);
+	strictEqual(domain.minuteOfDay(-0, -0), 0);
+	strictEqual(domain.minuteOfDay(-0, 0), 0);
+	strictEqual(domain.minuteOfDay(0, -0), 0);
+});
+
 function day(value: number): domain.DayNumber {
 	const made = domain.dayNumber(value);
 	ok(made !== undefined);
