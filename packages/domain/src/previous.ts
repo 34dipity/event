@@ -1,0 +1,30 @@
+import type { DayNumber } from "./calendar.ts";
+import type { MinuteOfDay } from "./minute-of-day.ts";
+
+export interface Moment {
+	readonly day: DayNumber;
+	readonly start: MinuteOfDay | undefined;
+}
+
+export interface Period {
+	readonly firstDay: DayNumber | undefined;
+	readonly lastDay: DayNumber | undefined;
+}
+
+type Parts = readonly (number | undefined)[];
+
+export type PreviousRefusal = "previous-repeated" | "previous-unchanged";
+
+export function previousRefusal(
+	previous: readonly Parts[],
+	current: Parts,
+): PreviousRefusal | undefined {
+	const entries = previous.map((parts) => parts.join());
+	if (entries.slice(1).some((entry, at) => entry === entries[at])) {
+		return "previous-repeated";
+	}
+	const unchanged = previous
+		.at(-1)
+		?.every((part, at) => (part ?? current[at]) === current[at]);
+	return unchanged ? "previous-unchanged" : undefined;
+}
