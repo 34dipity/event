@@ -1,0 +1,28 @@
+import type { BrowserContext } from "playwright-core";
+
+export interface Traffic {
+	readonly foreign: readonly string[];
+	readonly errors: readonly string[];
+}
+
+/** Records what the pages of a context request and report, and blocks other origins. */
+export async function watch(
+	context: BrowserContext,
+	origin: string,
+): Promise<Traffic> {
+	const foreign: string[] = [];
+	const errors: string[] = [];
+	const leaves = (url: URL): boolean =>
+		/^(?:http|ws)s?:$/.test(url.protocol) && url.origin !== origin;
+	const record = (address: string): void => {
+		if (leaves(new URL(address))) foreign.push(address);
+	};
+	context.on("request", (request) => record(request.url()));
+	context.on("weberror", (error) => errors.push(error.error().message));
+	context.on("console", (message) => {
+		if (message.type() === "error") errors.push(message.text());
+	});
+	await context.route(leaves, (route) => route.abort());
+	await context.routeWebSocket(/^/, (socket) => record(socket.url()));
+	return { foreign, errors };
+}
