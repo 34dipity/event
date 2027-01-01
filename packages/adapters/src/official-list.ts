@@ -19,7 +19,7 @@ export interface Entry<Key> {
 	readonly name: Line;
 }
 
-type Entries<Key> = readonly [Entry<Key>, ...Entry<Key>[]];
+export type Entries<Key> = readonly [Entry<Key>, ...Entry<Key>[]];
 
 interface ListForm<Key, KeyRefusal> {
 	readonly header: string;
