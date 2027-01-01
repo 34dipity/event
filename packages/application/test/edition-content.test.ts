@@ -1,6 +1,11 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
-import { type EventRecord, instant, type NamedArea } from "@event/domain";
+import {
+	areaTable,
+	type EventRecord,
+	instant,
+	type NamedArea,
+} from "@event/domain";
 import { sampleAreas, sampleEvents } from "@event/samples";
 import * as application from "../src/index.ts";
 
@@ -47,5 +52,33 @@ test("an edition holds one document for each event in the order of the IDs", () 
 	const given = new Map(events.map((event) => [event.id, event]));
 	for (const { record } of documents) {
 		strictEqual(record, given.get(record.id));
+	}
+});
+
+test("an edition names the smallest event of the first fault that it finds", () => {
+	ok("editionContent" in application);
+	const noAreas = areaTable([]);
+	const publishedAt = instant(0);
+	ok(noAreas.ok && publishedAt !== undefined);
+	const events = new Map(
+		sampleEvents().map((event) => [event.id.slice(0, 2), event]),
+	);
+	const lists: readonly (readonly [names: string, expected: string])[] = [
+		["", "no fault"],
+		["g2", "no fault"],
+		["k3", "unknown-area k3v9x0m2p7qd"],
+		["g2 k3 9c", "unknown-area 9c0r7mxe2gva"],
+		["g2 k3 g2", "id-repeated g2p7d9z4m1sv"],
+		["k3 g2 k3 g2 k3", "id-repeated g2p7d9z4m1sv"],
+		["g2 9c g2", "id-repeated g2p7d9z4m1sv"],
+	];
+	for (const [names, expected] of lists) {
+		const made = application.editionContent(
+			names.split(" ").flatMap((name) => events.get(name) ?? []),
+			noAreas.value,
+			publishedAt,
+		);
+		const fault = made.ok ? ["no fault"] : Object.values(made.reason);
+		strictEqual(fault.join(" "), expected);
 	}
 });

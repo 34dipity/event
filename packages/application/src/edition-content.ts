@@ -14,7 +14,7 @@ export interface EditionContent {
 }
 
 export interface EditionRefusal {
-	readonly reason: "unknown-area";
+	readonly reason: "id-repeated" | "unknown-area";
 	readonly event: EventId;
 }
 
@@ -23,13 +23,23 @@ function inIdOrder(left: EventRecord, right: EventRecord): number {
 	return smaller === left.id ? -1 : 1;
 }
 
+function repeatedId(records: readonly EventRecord[]): EventId | undefined {
+	const groups = Map.groupBy(records, ({ id }) => id);
+	return [...groups].find(([, held]) => held.length > 1)?.[0];
+}
+
 export function editionContent(
 	records: readonly EventRecord[],
 	areas: AreaTable,
 	publishedAt: Instant,
 ): Result<EditionContent, EditionRefusal> {
+	const ordered = [...records].sort(inIdOrder);
+	const repeated = repeatedId(ordered);
+	if (repeated !== undefined) {
+		return { ok: false, reason: { reason: "id-repeated", event: repeated } };
+	}
 	const documents: EventDocument[] = [];
-	for (const record of [...records].sort(inIdOrder)) {
+	for (const record of ordered) {
 		const made = rowOf(record, areas);
 		if (!made.ok) {
 			return { ok: false, reason: { reason: made.reason, event: record.id } };
