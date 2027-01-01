@@ -50,3 +50,30 @@ test("areaTable refuses a ward without the city of its name", () => {
 	const value = [STARS, city, ward, SHORE, special];
 	deepStrictEqual(domain.areaTable(value), { ok: true, value });
 });
+
+test("areaPath names the prefecture, the city of a ward, and the area", () => {
+	ok("areaPath" in domain);
+	const city = namedAreaOf("45100", "星見市");
+	const ward = namedAreaOf("45102", "星見市南区");
+	const market = namedAreaOf("45302", "青葉市場町");
+	const far = namedAreaOf("46100", "星見市");
+	const farWard = namedAreaOf("46101", "星見市南区");
+	const special = namedAreaOf("46201", "港区");
+	const stars = [STARS, city, ward, LEAVES, market];
+	const table = domain.areaTable([...stars, SHORE, far, farWard, special]);
+	ok(table.ok);
+	const paths = [
+		[STARS],
+		[STARS, city],
+		[STARS, city, ward],
+		[STARS, market],
+		[SHORE, far, farWard],
+		[SHORE, special],
+	];
+	for (const path of paths) {
+		const code = path.at(-1)?.area ?? STARS.area;
+		deepStrictEqual(domain.areaPath(code, table.value), path);
+	}
+	const unknown = namedAreaOf("45999", "花町");
+	deepStrictEqual(domain.areaPath(unknown.area, table.value), undefined);
+});

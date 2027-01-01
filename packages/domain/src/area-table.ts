@@ -73,3 +73,16 @@ export function areaTable(
 		.sort((left, right) => placeOf(left) - placeOf(right));
 	return accept(assume<readonly NamedArea[], "AreaTable">(table));
 }
+
+export function areaPath(
+	area: Area,
+	table: AreaTable,
+): readonly NamedArea[] | undefined {
+	const held = table.find((each) => each.area === area);
+	if (held === undefined) {
+		return undefined;
+	}
+	const city = WARD_OF_A_CITY.test(held.name) ? cityOf(held, table) : held;
+	const path = new Set([prefectureOf(held, table), city, held]);
+	return [...path].filter((each) => each !== undefined);
+}

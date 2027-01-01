@@ -3,6 +3,7 @@ export { type Area, area, contains } from "./area.ts";
 export {
 	type AreaTable,
 	type AreaTableRefusal,
+	areaPath,
 	areaTable,
 	type NamedArea,
 } from "./area-table.ts";
