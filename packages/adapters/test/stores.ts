@@ -54,6 +54,16 @@ export async function storeWith(content: EditionContent): Promise<Store> {
 	return storeOf(await adapters.catalogFiles(content));
 }
 
+export async function publish(
+	store: Store,
+	content: EditionContent,
+): Promise<void> {
+	const { files } = await storeWith(content);
+	for (const [path, bytes] of files) {
+		store.files.set(path, bytes);
+	}
+}
+
 export function pathsIn({ files }: Store, kind: string): string[] {
 	return [...files.keys()].filter((path) => kindOf(path) === kind);
 }

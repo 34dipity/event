@@ -2,7 +2,13 @@ import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import * as adapters from "../src/index.ts";
 import { accepted, contentOf } from "./contents.ts";
-import { catalogOver, clockFrom, KEEP_FOR, storeWith } from "./stores.ts";
+import {
+	catalogOver,
+	clockFrom,
+	KEEP_FOR,
+	publish,
+	storeWith,
+} from "./stores.ts";
 
 const START = 1_000_000;
 
@@ -28,24 +34,47 @@ test("a catalog names its pointer when the store does not give it", async () => 
 	}
 });
 
-test("a catalog keeps its edition until the given time is over", async () => {
+test("a catalog reads its pointer again when the given time is over", async () => {
 	ok("storedCatalog" in adapters);
 	const store = await storeWith(contentOf([]));
 	const clock = clockFrom(START);
 	const catalog = catalogOver(store, clock);
+	const edition = accepted(await catalog.edition("kept"));
+	strictEqual(store.readsSinceLastTime(), "current manifests");
 	const steps = [
-		[0, "current manifests"],
+		[0, ""],
 		[59_999, ""],
-		[60_000, "current manifests"],
+		[60_000, "current"],
 		[119_999, ""],
-		[120_000, "current manifests"],
+		[120_000, "current"],
 		[60_001, ""],
-		[60_000, "current manifests"],
+		[60_000, "current"],
 	] as const;
 	for (const [passed, reads] of steps) {
 		clock.time = START + passed;
+		ok(accepted(await catalog.edition("kept")) === edition);
+		strictEqual(store.readsSinceLastTime(), reads);
+	}
+});
+
+test("a catalog follows its pointer to another edition", async () => {
+	ok("storedCatalog" in adapters);
+	const store = await storeWith(contentOf([], 1));
+	const clock = clockFrom(START);
+	const catalog = catalogOver(store, clock);
+	const steps = [
+		[1, 0, 1, "current manifests"],
+		[2, 59_999, 1, ""],
+		[2, 60_000, 2, "current manifests"],
+		[3, 119_999, 2, ""],
+		[3, 120_000, 3, "current manifests"],
+		[3, 180_000, 3, "current"],
+	] as const;
+	for (const [published, passed, expected, reads] of steps) {
+		await publish(store, contentOf([], published));
+		clock.time = START + passed;
 		const edition = accepted(await catalog.edition("kept"));
-		strictEqual(edition.publishedAt, 1_798_761_600_000);
+		strictEqual(edition.publishedAt, expected);
 		strictEqual(store.readsSinceLastTime(), reads);
 	}
 });

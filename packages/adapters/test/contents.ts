@@ -20,9 +20,12 @@ export function accepted<Value>(made: Result<Value, unknown>): Value {
 	return made.value;
 }
 
-export function contentOf(records: readonly EventRecord[]): EditionContent {
-	const nineOnNewYearsDay = known(instant(1_798_761_600_000));
-	return accepted(editionContent(records, sampleAreas(), nineOnNewYearsDay));
+export function contentOf(
+	records: readonly EventRecord[],
+	milliseconds = 1_798_761_600_000,
+): EditionContent {
+	const publishedAt = known(instant(milliseconds));
+	return accepted(editionContent(records, sampleAreas(), publishedAt));
 }
 
 export function copiesOfOneEvent(count: number): EventRecord[] {

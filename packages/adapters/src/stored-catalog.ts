@@ -5,6 +5,8 @@ import type {
 	Edition,
 } from "@event/application";
 import type { Instant, Result } from "@event/domain";
+import type { FilePath } from "./file-path.ts";
+import type { Manifest } from "./manifest.ts";
 import { POINTER_PATH, pointedManifest } from "./pointer.ts";
 import { storedEdition } from "./stored-edition.ts";
 import {
@@ -14,9 +16,15 @@ import {
 	storedContent,
 } from "./stored-file.ts";
 
+interface PointedEdition {
+	readonly manifest: FilePath<Manifest>;
+	readonly edition: Edition;
+}
+
 async function pointedEdition(
 	read: ReadFile,
-): Promise<Result<Edition, CatalogFailure>> {
+	kept: PointedEdition | undefined,
+): Promise<Result<PointedEdition, CatalogFailure>> {
 	const bytes = await storedBytes(read, POINTER_PATH);
 	if (!bytes.ok) {
 		return bytes;
@@ -25,14 +33,19 @@ async function pointedEdition(
 	if (!pointed.ok) {
 		return failed(pointed.reason, POINTER_PATH);
 	}
-	const manifest = await storedContent(read, pointed.value);
-	return manifest.ok
-		? { ok: true, value: storedEdition(read, manifest.value) }
-		: manifest;
+	const manifest = pointed.value;
+	if (kept?.manifest === manifest) {
+		return { ok: true, value: kept };
+	}
+	const content = await storedContent(read, manifest);
+	if (!content.ok) {
+		return content;
+	}
+	const edition = storedEdition(read, content.value);
+	return { ok: true, value: { manifest, edition } };
 }
 
-interface KeptEdition {
-	readonly edition: Edition;
+interface KeptEdition extends PointedEdition {
 	readonly since: Instant;
 }
 
@@ -48,11 +61,13 @@ export function storedCatalog(
 			if (kept && Math.abs(now - kept.since) < keepForMilliseconds) {
 				return { ok: true, value: kept.edition };
 			}
-			const found = await pointedEdition(read);
-			if (found.ok) {
-				kept = { edition: found.value, since: now };
+			const found = await pointedEdition(read, kept);
+			if (!found.ok) {
+				return found;
 			}
-			return found;
+			const { manifest, edition } = found.value;
+			kept = { manifest, edition, since: now };
+			return { ok: true, value: edition };
 		},
 	};
 }
