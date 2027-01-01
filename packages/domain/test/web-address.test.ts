@@ -2,6 +2,9 @@ import { deepStrictEqual, ok } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../src/index.ts";
 
+const LETTERS = "abcdefghijklmnopqrstuvwxyz";
+const WORDS = [LETTERS, LETTERS.toUpperCase(), "0123456789"];
+
 function accepts(text: string): void {
 	deepStrictEqual(domain.webAddress(text), { ok: true, value: text });
 }
@@ -16,6 +19,15 @@ test("webAddress accepts at most 2,000 characters", () => {
 	const longest = "https://market.example/".padEnd(2000, "/");
 	accepts(longest);
 	refuses(`${longest}/`, "too-long");
+});
+
+test("webAddress refuses a character that is no printable ASCII", () => {
+	ok("webAddress" in domain);
+	const controls = ["\u0000", "\t", "\n", "\u001F", "\u007F", "\u0080"];
+	for (const sign of [...controls, "é", "市", "\uD800", "\u{1F3EE}"]) {
+		refuses(sign, "forbidden-character");
+		refuses(`https://market.example/a${sign}b`, "forbidden-character");
+	}
 });
 
 test("webAddress accepts the https address of a domain name", () => {
@@ -63,7 +75,16 @@ test("webAddress refuses an address without a path", () => {
 	refuses("https://market.example", "missing-path");
 });
 
+test("webAddress accepts the path characters that a serializer keeps", () => {
+	ok("webAddress" in domain);
+	for (const path of [...WORDS, "!$&'()*+,-:;=@[]_|~", "/a//"]) {
+		accepts(`https://market.example/${path}`);
+	}
+});
+
 test("webAddress refuses the path characters that a serializer changes", () => {
 	ok("webAddress" in domain);
-	refuses("https://market.example/a^b", "forbidden-path-character");
+	for (const sign of ' "<>\\^`{}') {
+		refuses(`https://market.example/a${sign}b`, "forbidden-path-character");
+	}
 });
