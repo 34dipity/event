@@ -1,5 +1,6 @@
 import type {
 	DayNumber,
+	EventId,
 	EventRecord,
 	Instant,
 	NamedArea,
@@ -11,6 +12,11 @@ export interface EventDocument {
 	readonly record: EventRecord;
 	readonly areas: readonly NamedArea[];
 }
+
+export type PublishedEvent =
+	| { readonly kind: "document"; readonly document: EventDocument }
+	| { readonly kind: "replaced"; readonly by: EventId }
+	| { readonly kind: "withdrawn" | "unknown" };
 
 export interface CatalogFailure {
 	readonly kind:
