@@ -2,7 +2,11 @@ default:
     @just --list
 
 # Run every fast gate.
-check: toml-format typos typecheck lint architecture unused test audit secrets
+check: toml-format typos typecheck lint architecture unused test audit secrets workflows
+
+# Build the Worker, then test the built page and its transfer budget.
+check-build:
+    node --test --test-timeout=120000 "apps/*/test/build/*.test.ts"
 
 # Check the formatting of TOML files.
 toml-format:
@@ -27,8 +31,8 @@ lint: routes
     oxlint
 
 # Check the direction of dependencies between layers.
-architecture:
-    depcruise packages
+architecture: routes
+    depcruise packages apps
 
 # Report files, exports, and dependencies that nothing uses.
 unused: routes
@@ -36,7 +40,7 @@ unused: routes
 
 # Run the unit tests, the page tests, and the tests that prove each gate.
 test:
-    node --test "test/gates/*.test.ts" "packages/*/test/**/*.test.ts" "apps/*/test/*.test.ts"
+    node --test --test-timeout=60000 "test/gates/*.test.ts" "packages/*/test/**/*.test.ts" "apps/*/test/*.test.ts"
 
 # Report dependencies with a known vulnerability.
 audit:
@@ -46,3 +50,8 @@ audit:
 secrets:
     gitleaks git --no-banner --redact
     gitleaks dir --no-banner --redact
+
+# Check the syntax and the security of the GitHub Actions workflows.
+workflows:
+    actionlint
+    zizmor --offline --persona=pedantic --strict-collection .github
