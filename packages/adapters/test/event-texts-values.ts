@@ -1,7 +1,7 @@
 import { ok } from "node:assert/strict";
 import * as domain from "@event/domain";
 
-function known<Value>(value: Value | undefined): Value {
+export function known<Value>(value: Value | undefined): Value {
 	ok(value !== undefined);
 	return value;
 }

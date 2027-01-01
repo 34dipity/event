@@ -16,3 +16,8 @@ export function dayParts(held: DayNumber, seen: DayNumber): DayParts {
 		weekday: `日（${weekdayLetter(held)}）`,
 	};
 }
+
+export function dayText(held: DayNumber, seen: DayNumber): string {
+	const { month, day, weekday } = dayParts(held, seen);
+	return `${month}${day}${weekday}`;
+}
