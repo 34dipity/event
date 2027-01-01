@@ -12,9 +12,11 @@ export type { Result } from "./result.ts";
 export {
 	type Dated,
 	type DatedRefusal,
+	type DayRange,
 	dated,
 	type MinuteOfDay,
 	type Moment,
+	meets,
 	minuteOfDay,
 	type Occurrence,
 	type OccurrenceFields,

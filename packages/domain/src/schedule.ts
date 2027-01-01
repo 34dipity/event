@@ -162,3 +162,22 @@ export function spanning(span: Span): Result<Schedule, SpanRefusal> {
 	const made: Run = assume({ ...span, kind: "run", closed });
 	return accept(made);
 }
+
+export interface DayRange {
+	readonly first: DayNumber;
+	readonly last: DayNumber;
+}
+
+export function meets(schedule: Schedule, range: DayRange): boolean {
+	const within = (day: DayNumber, first: number, last: number): boolean =>
+		day >= first && day <= last;
+	if (schedule.kind === "dated") {
+		return schedule.occurrences.some((each) =>
+			within(each.day, range.first, range.last),
+		);
+	}
+	const first = Math.max(schedule.first, range.first);
+	const last = Math.min(schedule.last, range.last);
+	const shut = schedule.closed.filter((day) => within(day, first, last));
+	return last - first + 1 > shut.length;
+}

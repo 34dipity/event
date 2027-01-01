@@ -1,5 +1,6 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
+import { assert, integer, pre, property, tuple, uniqueArray } from "fast-check";
 import * as domain from "../src/index.ts";
 
 test("minuteOfDay counts minutes from midnight into the next morning", () => {
@@ -154,4 +155,54 @@ test("spanning refuses a span that no schedule can hold", () => {
 		"no-open-day",
 		"end-without-start",
 	]);
+});
+
+function between(first: number, last: number): domain.DayRange {
+	return { first: day(first), last: day(last) };
+}
+
+function opens(schedule: domain.Schedule, on: number): boolean {
+	if (schedule.kind === "dated") {
+		return schedule.occurrences.some((each) => each.day === on);
+	}
+	const inside = on >= schedule.first && on <= schedule.last;
+	return inside && !schedule.closed.some((closed) => closed === on);
+}
+
+test("meets skips the closed days of a run and an empty range", () => {
+	ok("meets" in domain);
+	const run = domain.spanning(span(20_800, 20_810, [20_803, 20_804]));
+	ok(run.ok);
+	strictEqual(domain.meets(run.value, between(20_803, 20_804)), false);
+	strictEqual(domain.meets(run.value, between(20_804, 20_805)), true);
+	strictEqual(domain.meets(run.value, between(20_700, 20_800)), true);
+	strictEqual(domain.meets(run.value, between(20_811, 20_900)), false);
+	strictEqual(domain.meets(run.value, between(20_805, 20_801)), false);
+});
+
+test("meets agrees with a day-by-day enumeration of the range", async () => {
+	ok("meets" in domain);
+	const spans = tuple(
+		integer({ min: 20_000, max: 20_040 }),
+		integer({ min: -3, max: 20 }),
+	);
+	const offsets = uniqueArray(integer({ min: 0, max: 20 }), { maxLength: 6 });
+	const check = (
+		[first, days]: [number, number],
+		shut: number[],
+		[from, width]: [number, number],
+	): void => {
+		const closed = shut
+			.filter((each) => each <= days)
+			.map((each) => first + each);
+		const made = domain.spanning(span(first, first + days, closed));
+		pre(made.ok);
+		let expected = false;
+		for (let on = from; on <= from + width; on += 1) {
+			expected ||= opens(made.value, on);
+		}
+		const range = between(from, from + width);
+		strictEqual(domain.meets(made.value, range), expected);
+	};
+	await assert(property(spans, offsets, spans, check), { numRuns: 4000 });
 });
