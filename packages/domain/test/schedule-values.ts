@@ -80,6 +80,7 @@ export function span(
 		end: at(18),
 		closedDays: closed.map(day),
 		specialHours: [],
+		cancelledDays: [],
 	};
 }
 

@@ -109,6 +109,7 @@ export interface Span extends Hours {
 	readonly lastDay: DayNumber;
 	readonly closedDays: readonly DayNumber[] | undefined;
 	readonly specialHours: readonly DayHours[];
+	readonly cancelledDays: readonly DayNumber[];
 	readonly status: Status;
 	readonly previous: readonly Period[];
 }
@@ -231,10 +232,11 @@ function kept(span: Span): Spanned {
 	const { firstDay, lastDay, start, end, lastEntry, status } = span;
 	const ascending = (left: number, right: number): number => left - right;
 	const closedDays = span.closedDays?.slice().sort(ascending);
+	const cancelledDays = [...span.cancelledDays].sort(ascending);
 	const specialHours = [...span.specialHours].sort(
 		(left, right) => left.day - right.day,
 	);
-	const period = { firstDay, lastDay, closedDays };
+	const period = { firstDay, lastDay, closedDays, cancelledDays };
 	const hours = { start, end, lastEntry, specialHours };
 	const previous = span.previous.map((each) => {
 		return { firstDay: each.firstDay, lastDay: each.lastDay };
