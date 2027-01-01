@@ -49,6 +49,7 @@
 	],
 	"options": {
 		"doNotFollow": { "path": "node_modules" },
+		"exclude": { "path": "(^|/)\\.cloudflare/|/routeTree\\.gen\\.ts$" },
 		"parser": "tsc",
 		"tsPreCompilationDeps": true,
 		"enhancedResolveOptions": {
