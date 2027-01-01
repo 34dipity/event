@@ -6,6 +6,7 @@ import {
 	useMatches,
 } from "@tanstack/react-router";
 import type { ReactElement, ReactNode } from "react";
+import { SiteFooter } from "../ui/site-footer.tsx";
 import { SiteHeader } from "../ui/site-header.tsx";
 import type { SitePart } from "../ui/site-parts.ts";
 import { body } from "../ui/theme.css.ts";
@@ -56,6 +57,7 @@ function Frame(): ReactElement {
 			<main>
 				<Outlet />
 			</main>
+			<SiteFooter />
 		</>
 	);
 }

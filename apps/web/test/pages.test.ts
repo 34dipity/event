@@ -132,6 +132,19 @@ test("the header names its navigation and leads to each part of the site", async
 	]);
 });
 
+test("the footer names its navigation apart and leads to the same parts", async () => {
+	const document = await (await fetch(origin)).text();
+	match(
+		document,
+		/<\/main><footer.*<nav [^>]*aria-label="フッター".*<\/footer>/,
+	);
+	deepStrictEqual(linksIn("footer", document), [
+		"イベント /",
+		"収録範囲 /coverage",
+		"サイトについて /about",
+	]);
+});
+
 function hiddenIconsIn(landmark: string, document: string): string[] {
 	const icon =
 		/<svg [^>]*aria-hidden="true"[^>]*><path d="(.{12}).*?<\/svg>(.*?)<\/a>/g;
@@ -142,11 +155,13 @@ function hiddenIconsIn(landmark: string, document: string): string[] {
 
 test("an icon that assistive technology skips stands before each label of the navigation", async () => {
 	const document = await (await fetch(origin)).text();
-	deepStrictEqual(hiddenIconsIn("nav", document), [
+	const icons = [
 		"M9 5H21M9 12 イベント",
 		"M2 14L12 19. 収録範囲",
 		"M12 11V18M12 サイトについて",
-	]);
+	];
+	deepStrictEqual(hiddenIconsIn("header", document), icons);
+	deepStrictEqual(hiddenIconsIn("footer", document), icons);
 });
 
 test("the navigation marks the part of the site that holds the open page", async () => {
