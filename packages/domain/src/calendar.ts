@@ -30,9 +30,9 @@ export function instant(epochMilliseconds: number): Instant | undefined {
 const MILLISECONDS_PER_DAY = 86_400_000;
 const JAPAN_OFFSET_MILLISECONDS = 32_400_000;
 
-export function dayInJapan(instant: Instant): DayNumber {
+export function dayInJapan(at: Instant): DayNumber {
 	return assume(
-		Math.floor((instant + JAPAN_OFFSET_MILLISECONDS) / MILLISECONDS_PER_DAY),
+		Math.floor((at + JAPAN_OFFSET_MILLISECONDS) / MILLISECONDS_PER_DAY),
 	);
 }
 

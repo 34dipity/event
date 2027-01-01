@@ -18,5 +18,6 @@ test("check runs every fast gate", () => {
 		"toml-format",
 		"typos",
 		"typecheck",
+		"lint",
 	]);
 });
