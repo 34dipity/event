@@ -234,6 +234,12 @@ importers:
         specifier: 'catalog:'
         version: 7.1.2
 
+  packages/application:
+    dependencies:
+      '@event/domain':
+        specifier: workspace:*
+        version: link:../domain
+
   packages/domain:
     devDependencies:
       fast-check:
