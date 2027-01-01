@@ -9,6 +9,13 @@ test("the server renders the first page as a document in Japanese", async () => 
 	match(await response.text(), /<html lang="ja">/);
 });
 
+test("the first page names the events in its title, its heading, and its sentence", async () => {
+	const document = await (await fetch(origin)).text();
+	match(document, /<title>イベントを探す \| event<\/title>/);
+	match(document, /<h1[^>]*>イベントを探す<\/h1>/);
+	match(document, /<\/time>からのイベントを掲載する準備をしています。<\/p>/);
+});
+
 test("the server answers only GET and HEAD requests", async () => {
 	const written = await fetch(origin, { method: "POST" });
 	strictEqual(written.status, 405);
