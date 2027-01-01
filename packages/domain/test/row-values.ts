@@ -30,5 +30,6 @@ export function finds(row: domain.Row, query: string): boolean {
 export function wanting(
 	conditions: Partial<domain.Conditions>,
 ): domain.Conditions {
-	return { words: [], categories: [], modes: [], ...conditions };
+	const none = { words: [], categories: [], modes: [], isFree: false };
+	return { ...none, ...conditions };
 }

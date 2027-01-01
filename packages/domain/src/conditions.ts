@@ -8,6 +8,7 @@ export interface Conditions {
 	readonly words: readonly FoldedText[];
 	readonly categories: readonly Category[];
 	readonly modes: readonly Attendance["mode"][];
+	readonly isFree: boolean;
 }
 
 function holds<Value>(
@@ -22,10 +23,11 @@ export function satisfies(
 	conditions: Conditions,
 ): boolean {
 	const { row, text } = searched;
-	const { words, categories, modes } = conditions;
+	const { words, categories, modes, isFree } = conditions;
 	return (
 		findsEvery(text, words) &&
 		holds(categories, (wanted) => row.categories.includes(wanted)) &&
-		holds(modes, (wanted) => row.attendance.mode === wanted)
+		holds(modes, (wanted) => row.attendance.mode === wanted) &&
+		(!isFree || row.price?.kind === "free")
 	);
 }

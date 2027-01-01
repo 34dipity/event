@@ -1,7 +1,7 @@
 import { ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../src/index.ts";
-import { lineOf } from "./checked-values.ts";
+import { chargeOf, lineOf } from "./checked-values.ts";
 import { areaTableOf } from "./event-values.ts";
 import { rowWith, visitIn, wanting } from "./row-values.ts";
 import { accepted } from "./schedule-values.ts";
@@ -65,5 +65,25 @@ test("satisfies finds an event whose mode is one of the wanted modes", () => {
 			return domain.satisfies(searched, wanting({ modes }));
 		});
 		strictEqual(fitting.map(({ mode }) => mode).join(" "), found);
+	}
+});
+
+test("satisfies finds the free events alone when the entry must be free", () => {
+	ok("satisfies" in domain);
+	const charges = [chargeOf("一般", 1500), chargeOf("子ども", 0)];
+	const prices: (domain.PriceFields | undefined)[] = [
+		{ kind: "free" },
+		{ kind: "paid", charges },
+		{ kind: "paid", charges: [] },
+		{ kind: "conditional", charges },
+		{ kind: "order", charges: [] },
+		undefined,
+	];
+	for (const fields of prices) {
+		const price = fields && accepted(domain.price(fields));
+		const searched = domain.searchable(rowWith({ price }));
+		const fits = fields?.kind === "free";
+		strictEqual(domain.satisfies(searched, wanting({ isFree: true })), fits);
+		strictEqual(domain.satisfies(searched, wanting({ isFree: false })), true);
 	}
 });
