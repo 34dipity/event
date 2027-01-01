@@ -1,9 +1,9 @@
 import { ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../../src/index.ts";
-import { day, period, span, spanned } from "../schedule-values.ts";
+import { day, period, STATUSES, span, spanned } from "../schedule-values.ts";
 import { arrangements } from "./enumeration.ts";
-import { opensIn } from "./span-model.ts";
+import { endedOn, opensIn } from "./span-model.ts";
 
 type Kind = "open" | "closed" | "cancelled";
 
@@ -50,6 +50,24 @@ test("meets agrees with a list of days on every range around a span", () => {
 		const made = spanned(each);
 		for (const range of ranges) {
 			strictEqual(domain.meets(made, range), opensIn(each, range));
+		}
+	}
+});
+
+test("hasEnded agrees with a list of days on every day around a span", () => {
+	ok("hasEnded" in domain);
+	const todays = Array.from({ length: 110 }, (_, index) => day(8 + index));
+	const lasts = [11, 12, 13, 14, 15, 16, 17, 18, 97, 98, 99, 100, 101];
+	const spans = lasts.flatMap((last) =>
+		STATUSES.map((status) => {
+			return { ...span(10, last), previous: [period(5)], status };
+		}),
+	);
+	strictEqual(spans.length * todays.length, 7_150);
+	for (const each of spans) {
+		const made = spanned(each);
+		for (const today of todays) {
+			strictEqual(domain.hasEnded(made, today), endedOn(each, today));
 		}
 	}
 });
