@@ -13,12 +13,12 @@ export function reasonOf(made: domain.Result<unknown, string>): string {
 	return made.ok ? "accepted" : made.reason;
 }
 
-function accepted<Value>(made: domain.Result<Value, string>): Value {
+export function accepted<Value>(made: domain.Result<Value, string>): Value {
 	ok(made.ok);
 	return made.value;
 }
 
-function known<Value>(value: Value | undefined): Value {
+export function known<Value>(value: Value | undefined): Value {
 	ok(value !== undefined);
 	return value;
 }
