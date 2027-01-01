@@ -2,6 +2,7 @@ import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import { assert, property, string } from "fast-check";
 import * as domain from "../src/index.ts";
+import { FORBIDDEN, isForbidden } from "./forbidden-characters.ts";
 
 test("line accepts one line of text and returns the same text", () => {
 	ok("line" in domain);
@@ -49,44 +50,29 @@ test("line refuses a text that is no single checked line", () => {
 	}
 });
 
-test("line refuses every class of forbidden character inside a text", () => {
+test("line refuses both ends of every forbidden range at each place", () => {
 	ok("line" in domain);
-	const points = [
-		0x00, 0x0d, 0x1f, 0x7f, 0x85, 0x9f, 0x2029, 0xdc00, 0x61c, 0x200e, 0x200f,
-		0x202a, 0x202d, 0x2066, 0x2069,
-	];
-	for (const point of points) {
-		const text = `上${String.fromCharCode(point)}下`;
-		const refused = { ok: false, reason: "forbidden-character" };
-		deepStrictEqual(domain.line(text), refused);
+	const refused = { ok: false, reason: "forbidden-character" };
+	for (const point of FORBIDDEN.flat()) {
+		const sign = String.fromCodePoint(point);
+		for (const text of [sign, `${sign}東`, `東${sign}京`, `東${sign}`]) {
+			deepStrictEqual(domain.line(text), refused, point.toString(16));
+		}
 	}
 });
 
-test("line refuses invisible characters, noncharacters, and tag characters", () => {
+test("line accepts the neighbors of every forbidden range inside a text", () => {
 	ok("line" in domain);
-	const refused = { ok: false, reason: "forbidden-character" };
-	const points = [
-		0xad, 0x180e, 0x200b, 0x2060, 0xfeff, 0xfffd, 0xfdd0, 0xfdef, 0xfffe,
-		0xffff, 0x1fffe, 0x10ffff, 0xe0000, 0xe0001, 0xe0041, 0xe007f,
-	];
-	for (const point of points) {
+	const beside = FORBIDDEN.flatMap(([first, last]) => [first - 1, last + 1]);
+	const kept = beside.filter(
+		(point) => point >= 0 && point <= 0x10ffff && !isForbidden(point),
+	);
+	strictEqual(kept.length, 72);
+	for (const point of kept) {
 		const text = `東${String.fromCodePoint(point)}京`;
-		deepStrictEqual(domain.line(text), refused);
+		const accepted = { ok: true, value: text };
+		deepStrictEqual(domain.line(text), accepted, point.toString(16));
 	}
-	deepStrictEqual(domain.line("\uFEFF名前"), refused);
-	const kept = "東\u{E0080}京";
-	deepStrictEqual(domain.line(kept), { ok: true, value: kept });
-});
-
-test("line refuses annotation marks and the object replacement character", () => {
-	ok("line" in domain);
-	const refused = { ok: false, reason: "forbidden-character" };
-	for (const point of [0xfff9, 0xfffa, 0xfffb, 0xfffc]) {
-		const text = `東${String.fromCodePoint(point)}京`;
-		deepStrictEqual(domain.line(text), refused);
-	}
-	const kept = "東\uFFF8京";
-	deepStrictEqual(domain.line(kept), { ok: true, value: kept });
 });
 
 test("line refuses a mark or a variation selector without its base", () => {
@@ -116,10 +102,7 @@ test("line refuses a text without a visible character", () => {
 	const refused: [string, domain.LineRefusal][] = [
 		["\u200D", "blank"],
 		["\u200C\u200D", "blank"],
-		["\u3164", "blank"],
 		["\u2800", "blank"],
-		["\u2061", "blank"],
-		["\u3164\u2800\u200D", "blank"],
 		["\u200D \u200D", "blank"],
 		["\u200D ", "outer-space"],
 		["\uFE0F", "orphan-mark"],
@@ -127,7 +110,7 @@ test("line refuses a text without a visible character", () => {
 	for (const [text, reason] of refused) {
 		deepStrictEqual(domain.line(text), { ok: false, reason });
 	}
-	for (const text of ["\u2800a", "\u200Da", "\u3164\u30FB"]) {
+	for (const text of ["\u2800a", "\u200Da"]) {
 		deepStrictEqual(domain.line(text), { ok: true, value: text });
 	}
 });

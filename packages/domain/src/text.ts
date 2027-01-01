@@ -13,9 +13,10 @@ export type LineRefusal =
 	| "not-normalized";
 
 const AT_MOST_200_CODE_POINTS = /^.{0,200}$/su;
-const CONTROL = /[\p{Cc}\p{Zl}\p{Zp}\p{Cs}\p{Bidi_Control}]/u;
+const CONTROL = /[\p{Cc}\p{Zl}\p{Zp}\p{Cs}]/u;
 const NEVER_TEXT = /[\p{Noncharacter_Code_Point}\uFFF9-\uFFFD]/u;
-const INVISIBLE = /[\u00AD\u180E\u200B\u2060\uFEFF\u{E0000}-\u{E007F}]/u;
+const INVISIBLE =
+	/(?![\p{Variation_Selector}\u200C\u200D])\p{Default_Ignorable_Code_Point}/u;
 const OUTER_SPACE = /^\s|\s$/u;
 const ORPHAN_MARK = /^\p{M}|\p{Variation_Selector}{2}/u;
 const VISIBLE = /[^\p{Default_Ignorable_Code_Point}\s\u2800]/u;
