@@ -5,6 +5,7 @@ import {
 	Scripts,
 } from "@tanstack/react-router";
 import type { ReactElement, ReactNode } from "react";
+import { SiteHeader } from "../ui/site-header.tsx";
 import { body } from "../ui/theme.css.ts";
 
 export const Route = createRootRoute({
@@ -15,7 +16,7 @@ export const Route = createRootRoute({
 		],
 	}),
 	shellComponent: Document,
-	component: Outlet,
+	component: Frame,
 });
 
 function Document({
@@ -33,5 +34,16 @@ function Document({
 				<Scripts />
 			</body>
 		</html>
+	);
+}
+
+function Frame(): ReactElement {
+	return (
+		<>
+			<SiteHeader />
+			<main>
+				<Outlet />
+			</main>
+		</>
 	);
 }

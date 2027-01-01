@@ -16,6 +16,15 @@ test("the first page names the events in its title, its heading, and its sentenc
 	match(document, /<\/time>からのイベントを掲載する準備をしています。<\/p>/);
 });
 
+test("every page stands below the name of the site, which leads to the first page", async () => {
+	const document = await (await fetch(origin)).text();
+	match(
+		document,
+		/<header[^>]*><a [^>]*href="\/"[^>]*>event<\/a>.*<\/header><main[^>]*>.*<h1/,
+	);
+	strictEqual(document.match(/<main[ >]/g)?.length, 1);
+});
+
 test("the server answers only GET and HEAD requests", async () => {
 	const written = await fetch(origin, { method: "POST" });
 	strictEqual(written.status, 405);
