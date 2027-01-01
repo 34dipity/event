@@ -11,7 +11,18 @@ import {
 	tuple,
 } from "fast-check";
 import * as domain from "../src/index.ts";
-import { at, basic, day, held, reasonOf } from "./schedule-values.ts";
+import {
+	at,
+	basic,
+	between,
+	day,
+	held,
+	hours,
+	reasonOf,
+	span,
+	spanned,
+	unstatedSpan,
+} from "./schedule-values.ts";
 
 test("minuteOfDay counts minutes from midnight into the next morning", () => {
 	ok("minuteOfDay" in domain);
@@ -161,21 +172,6 @@ test("dated refuses an empty list and a repeated occurrence", () => {
 	deepStrictEqual(domain.dated([]), { ok: false, reason: "no-occurrence" });
 });
 
-function span(first: number, last: number, closed: number[] = []): domain.Span {
-	const times = { ...basic, start: at(10), end: at(18) };
-	return {
-		firstDay: day(first),
-		lastDay: day(last),
-		closedDays: closed.map(day),
-		specialHours: [],
-		...times,
-	};
-}
-
-function unstatedSpan(first: number, last: number): domain.Span {
-	return { ...span(first, last), closedDays: undefined };
-}
-
 test("dayHours keeps a day with its own times", () => {
 	ok("dayHours" in domain);
 	const times = { start: at(9), end: at(17), lastEntry: at(16, 30) };
@@ -205,26 +201,6 @@ test("dayHours and occurrence agree on every combination of times", () => {
 		strictEqual(reasonOf(listed), reasonOf(one));
 	}
 });
-
-function hours(
-	on: number,
-	start?: number,
-	end?: number,
-	lastEntry?: domain.MinuteOfDay,
-): domain.DayHours {
-	const from = start === undefined ? undefined : at(start);
-	const until = end === undefined ? undefined : at(end);
-	const fields = { day: day(on), start: from, end: until, lastEntry };
-	const made = domain.dayHours(fields);
-	ok(made.ok);
-	return made.value;
-}
-
-function spanned(fields: domain.Span): domain.Spanned {
-	const made = domain.spanning(fields);
-	ok(made.ok);
-	return made.value;
-}
 
 test("spanning keeps a span of eight days or more as one period", () => {
 	ok("spanning" in domain);
@@ -508,8 +484,8 @@ test("a schedule keeps its status when its input changes later", () => {
 	const replaced = { day: day(20_790), start: at(10) };
 	const status: domain.Status = { kind: "rescheduled", replaced };
 	const kept = structuredClone(status);
-	const fields = { ...basic, day: day(20_834), start: at(19), status };
-	const one = domain.occurrence(fields);
+	const now = { day: day(20_834), start: at(19) };
+	const one = domain.occurrence({ ...basic, ...now, status });
 	const run = spanned({ ...span(20_800, 20_807), status });
 	Object.assign(replaced, { day: day(20_000) });
 	Object.assign(status, { kind: "cancelled" });
@@ -517,10 +493,6 @@ test("a schedule keeps its status when its input changes later", () => {
 	deepStrictEqual(one.value.status, kept);
 	deepStrictEqual(run.status, kept);
 });
-
-function between(first: number, last: number): domain.DayRange {
-	return { first: day(first), last: day(last) };
-}
 
 function opens(schedule: domain.Schedule, on: number): boolean {
 	if (schedule.kind === "dated") {

@@ -37,3 +37,39 @@ export function held(
 ): domain.Occurrence {
 	return accepted(domain.occurrence({ ...basic, day: day(on), start }));
 }
+
+export function hours(
+	on: number,
+	start?: number,
+	end?: number,
+	lastEntry?: domain.MinuteOfDay,
+): domain.DayHours {
+	const from = start === undefined ? undefined : at(start);
+	const until = end === undefined ? undefined : at(end);
+	const fields = { day: day(on), start: from, end: until, lastEntry };
+	return accepted(domain.dayHours(fields));
+}
+
+export function span(
+	first: number,
+	last: number,
+	closed: number[] = [],
+): domain.Span {
+	const { lastEntry, status } = basic;
+	const times = { start: at(10), end: at(18), lastEntry };
+	const period = { firstDay: day(first), lastDay: day(last) };
+	const closedDays = closed.map(day);
+	return { ...period, ...times, closedDays, specialHours: [], status };
+}
+
+export function unstatedSpan(first: number, last: number): domain.Span {
+	return { ...span(first, last), closedDays: undefined };
+}
+
+export function spanned(fields: domain.Span): domain.Spanned {
+	return accepted(domain.spanning(fields));
+}
+
+export function between(first: number, last: number): domain.DayRange {
+	return { first: day(first), last: day(last) };
+}

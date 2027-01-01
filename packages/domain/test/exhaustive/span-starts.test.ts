@@ -1,6 +1,7 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../../src/index.ts";
+import { basic, day, span } from "../schedule-values.ts";
 
 interface Input {
 	readonly last: number;
@@ -24,12 +25,6 @@ const INPUTS: Input[] = MINUTES.flatMap((usual) =>
 ).filter(
 	({ last, on, shut }) => on <= last && (shut ?? 0) <= last && shut !== on,
 );
-
-function dayAt(value: number): domain.DayNumber {
-	const day = domain.dayNumber(value);
-	ok(day !== undefined);
-	return day;
-}
 
 function timeAt(total: number | undefined): domain.MinuteOfDay | undefined {
 	return total === undefined
@@ -55,23 +50,21 @@ function expected({ last, usual, on, own, shut }: Input): string {
 
 function found({ last, usual, on, own, shut }: Input): string {
 	const open = { end: undefined, lastEntry: undefined };
-	const fields = { day: dayAt(on), start: timeAt(own), ...open };
+	const fields = { day: day(on), start: timeAt(own), ...open };
 	const special = domain.dayHours(fields);
 	ok(special.ok);
 	const made = domain.spanning({
+		...span(0, last),
 		...open,
 		start: timeAt(usual),
-		firstDay: dayAt(0),
-		lastDay: dayAt(last),
-		closedDays: shut === undefined ? undefined : [dayAt(shut)],
+		closedDays: shut === undefined ? undefined : [day(shut)],
 		specialHours: [special.value],
-		status: { kind: "scheduled" },
 	});
 	if (!made.ok) {
 		return made.reason;
 	}
 	const listed = domain.openDays(made.value).map((each) => {
-		const one = domain.occurrence(each);
+		const one = domain.occurrence({ ...basic, ...each });
 		ok(one.ok);
 		return one.value;
 	});
