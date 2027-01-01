@@ -4,7 +4,15 @@ import { test } from "node:test";
 import { serveBuiltSite } from "./built-site.ts";
 import { firstViewBytes } from "./first-view.ts";
 
-const origin = await serveBuiltSite();
+const pointer = '{"manifest":"invented"}';
+const origin = await serveBuiltSite({ "catalog/current.json": pointer });
+
+test("the built Worker reads the catalog from its bucket", async () => {
+	const response = await fetch(`${origin}/catalog/current.json`);
+	const lifetime = response.headers.get("cache-control");
+	strictEqual(lifetime, "max-age=30, s-maxage=30");
+	strictEqual(await response.text(), pointer);
+});
 
 test("the built Worker renders the first page", async () => {
 	const response = await fetch(origin);

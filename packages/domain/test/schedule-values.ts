@@ -46,6 +46,13 @@ export function period(first?: number, last?: number): domain.Period {
 	};
 }
 
+export function earlierEntriesFor<Entry>(
+	status: domain.Status,
+	moved: Entry,
+): Entry[] {
+	return status === "scheduled" ? [] : [moved];
+}
+
 const scheduled: domain.Status = "scheduled";
 
 export const basic = {

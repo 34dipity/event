@@ -1,14 +1,33 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../../src/index.ts";
-import { basic, key, moment, reasonOf, STATUSES } from "../schedule-values.ts";
+import {
+	at,
+	basic,
+	key,
+	moment,
+	reasonOf,
+	STATUSES,
+} from "../schedule-values.ts";
 import { arrangements, countsOf } from "./enumeration.ts";
 
-const HOURS = [undefined, 0, 10];
+const HOURS = [undefined, 0, 24];
 
-function moved(earlier: domain.Moment, { day, start }: domain.Moment): boolean {
-	const later = earlier.start !== undefined && earlier.start !== start;
-	return earlier.day !== day || later;
+function changed(earlier: domain.Moment, now: domain.Moment): boolean {
+	const later = earlier.start !== undefined && earlier.start !== now.start;
+	return earlier.day !== now.day || later;
+}
+
+function clock({ day, start = at(0) }: domain.Moment): string {
+	const epoch = Temporal.PlainDateTime.from("1970-01-01");
+	return epoch.add({ days: day, minutes: start }).toString();
+}
+
+function moved({ previous, ...now }: domain.OccurrenceFields): boolean {
+	return previous.some((each) => {
+		const timed = ![each.start, now.start].includes(undefined);
+		return timed ? clock(each) !== clock(now) : each.day !== now.day;
+	});
 }
 
 function reasonFor(fields: domain.OccurrenceFields): string {
@@ -20,13 +39,13 @@ function reasonFor(fields: domain.OccurrenceFields): string {
 		return "previous-repeated";
 	}
 	const newest = previous.slice(-1);
-	if (newest.some((each) => !moved(each, fields))) {
+	if (newest.some((each) => !changed(each, fields))) {
 		return "previous-unchanged";
 	}
-	const known = newest.some((each) => moved(each, fields));
-	return status === "rescheduled" && !known
-		? "rescheduled-without-move"
-		: "accepted";
+	if (moved(fields)) {
+		return status === "scheduled" ? "scheduled-after-move" : "accepted";
+	}
+	return status === "rescheduled" ? "rescheduled-without-move" : "accepted";
 }
 
 function judged(fields: domain.OccurrenceFields): string {
@@ -48,17 +67,17 @@ test("occurrence agrees with the rules for every list of up to three moments", (
 		.flatMap((length) => arrangements(moments, length))
 		.flatMap((previous) =>
 			STATUSES.flatMap((status) =>
-				HOURS.map((hour) => {
-					const now = { ...moment(10, hour), key: key("a") };
-					return { ...basic, ...now, status, previous };
+				moments.map((now) => {
+					return { ...basic, ...now, key: key("a"), status, previous };
 				}),
 			),
 		);
-	strictEqual(all.length, 3_885);
+	strictEqual(all.length, 7_770);
 	deepStrictEqual(countsOf(all, judged), {
-		"previous-repeated": 1_080,
-		"previous-unchanged": 775,
-		"rescheduled-without-move": 3,
-		accepted: 2_027,
+		"previous-repeated": 2_160,
+		"previous-unchanged": 1_550,
+		"rescheduled-without-move": 48,
+		"scheduled-after-move": 764,
+		accepted: 3_248,
 	});
 });

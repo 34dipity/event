@@ -17,6 +17,10 @@ export function daysBetween(first: DayNumber, last: DayNumber): DayNumber[] {
 	return Array.from({ length }, (_, index) => assume(first + index));
 }
 
+export function dayAfter(day: DayNumber, count: number): DayNumber {
+	return assume(Math.min(day + count, FURTHEST_DAY));
+}
+
 export type Instant = Brand<number, "Instant">;
 
 const FURTHEST_MILLISECOND = 8_640_000_000_000_000;
@@ -91,6 +95,12 @@ function dayCount(date: CivilDate): number {
 		Math.floor(yearOfEra / 100) +
 		dayOfYear;
 	return era * DAYS_PER_ERA + dayOfEra - DAYS_FROM_ERA_START_TO_EPOCH;
+}
+
+export function lastDayOfMonth(day: DayNumber): DayNumber {
+	const { year, month } = dateOn(day);
+	const last = dayCount({ year, month: month + 1, day: 0 });
+	return dayAfter(day, last - day);
 }
 
 export function dayOf(date: CivilDate): DayNumber | undefined {

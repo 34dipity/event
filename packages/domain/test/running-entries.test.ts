@@ -1,0 +1,101 @@
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { test } from "node:test";
+import * as domain from "../src/index.ts";
+import { between, day, STATUSES, span } from "./schedule-values.ts";
+import { event, lasting, listed, once } from "./view-values.ts";
+
+test("runningEntries lists a run that opened before the range", () => {
+	ok("runningEntries" in domain);
+	const fair = event("a", lasting(span(20_820, 20_827)));
+	const entry = { firstDay: 20_820, lastDay: 20_827, event: fair };
+	const cases: [first: number, last: number, entries: object[]][] = [
+		[20_819, 20_830, []],
+		[20_820, 20_820, []],
+		[20_821, 20_821, [entry]],
+		[20_827, 20_830, [entry]],
+		[20_828, 20_830, []],
+	];
+	for (const [first, last, entries] of cases) {
+		const range = between(first, last);
+		deepStrictEqual(domain.runningEntries([fair], range), entries);
+	}
+});
+
+test("runningEntries lists a run from the day after its opening", () => {
+	ok("runningEntries" in domain);
+	const cancelledDays = [day(20_820)];
+	const run = lasting(span(20_820, 20_827, [20_821]), { cancelledDays });
+	const fair = event("a", run);
+	const entry = { firstDay: 20_822, lastDay: 20_827, event: fair };
+	const openedBy = (first: number): readonly object[] =>
+		domain.runningEntries([fair], between(first, 20_827));
+	deepStrictEqual(openedBy(20_821), []);
+	deepStrictEqual(openedBy(20_822), []);
+	deepStrictEqual(openedBy(20_823), [entry]);
+});
+
+test("runningEntries lists no occurrence and no shorter span", () => {
+	ok("runningEntries" in domain);
+	const events = [
+		event("a", listed(once(20_819), once(20_821))),
+		event("b", lasting(span(20_819, 20_825))),
+		event("c", lasting(span(20_819, 20_826))),
+	];
+	const entries = domain.runningEntries(events, between(20_821, 20_822));
+	deepStrictEqual(
+		entries.map((each) => each.event),
+		events.slice(2),
+	);
+});
+
+test("runningEntries needs a day of the range on which the run takes place", () => {
+	ok("runningEntries" in domain);
+	const closed = [20_825, 20_822];
+	const cancelledDays = [20_827, 20_824].map(day);
+	const run = lasting(span(20_820, 20_827, closed), { cancelledDays });
+	const fair = event("a", run);
+	const cases: [first: number, last: number | undefined, count: number][] = [
+		[20_822, 20_822, 0],
+		[20_822, 20_823, 1],
+		[20_823, 20_823, 1],
+		[20_824, 20_825, 0],
+		[20_824, 20_826, 1],
+		[20_824, undefined, 1],
+		[20_826, undefined, 1],
+		[20_827, 20_830, 0],
+		[20_827, undefined, 0],
+	];
+	for (const [first, last, count] of cases) {
+		const range = {
+			first: day(first),
+			last: last === undefined ? undefined : day(last),
+		};
+		strictEqual(domain.runningEntries([fair], range).length, count);
+	}
+});
+
+test("runningEntries lists no run that is cancelled or postponed", () => {
+	ok("runningEntries" in domain);
+	const found = STATUSES.filter((status) => {
+		const fair = event("a", lasting(span(20_820, 20_827), { status }));
+		const range = between(20_821, 20_822);
+		return domain.runningEntries([fair], range).length === 1;
+	});
+	deepStrictEqual(found, ["scheduled", "rescheduled", "movedOnline"]);
+});
+
+test("runningEntries orders by the last day and then by the ID", () => {
+	ok("runningEntries" in domain);
+	const events = [
+		event("a", lasting(span(20_810, 20_830))),
+		event("d", lasting(span(20_811, 20_829))),
+		event("e", lasting(span(20_812, 20_829))),
+		event("c", lasting(span(20_813, 20_829))),
+		event("b", lasting(span(20_814, 20_828))),
+	];
+	const entries = domain.runningEntries(events, between(20_820, 20_821));
+	deepStrictEqual(
+		entries.map((each) => each.event),
+		[4, 3, 1, 2, 0].map((place) => events[place]),
+	);
+});

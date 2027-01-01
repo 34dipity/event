@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { CAMPAIGN, unproven } from "./mutation-report.ts";
+import { CAMPAIGN, field, unproven } from "./mutation-report.ts";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const source = "export const one = 1;\n";
@@ -28,14 +28,29 @@ function reportOf(...statuses: readonly string[]): object {
 	return { files: { "a.ts": resultOf(source, ...statuses) } };
 }
 
-test("the campaign leaves out no file of the domain", () => {
+function setting(...names: readonly string[]): unknown {
 	const text = readFileSync(join(root, "stryker.config.json"), "utf8");
-	const config: unknown = JSON.parse(text);
-	ok(typeof config === "object" && config !== null && "mutate" in config);
-	deepStrictEqual(config.mutate, [CAMPAIGN]);
+	return names.reduce<unknown>(field, JSON.parse(text));
+}
+
+test("the campaign mutates every source file of every package", () => {
+	deepStrictEqual(setting("mutate"), [CAMPAIGN]);
 });
 
-test("the domain holds no loop that a mutant could make endless", () => {
+test("the campaign runs every fast test except those of the compiler", () => {
+	const patterns = setting("tap", "testFiles");
+	ok(Array.isArray(patterns));
+	const run = patterns.flatMap((each) => globSync(String(each), { cwd: root }));
+	const fast = globSync("packages/*/test/**/*.test.ts", { cwd: root });
+	const compiler = fast.filter((file) =>
+		readFileSync(join(root, file), "utf8").includes('from "./type-check.ts"'),
+	);
+	ok(compiler.length > 0);
+	const expected = fast.filter((file) => !compiler.includes(file));
+	deepStrictEqual(run.sort(), expected.sort());
+});
+
+test("no package holds a loop that a mutant could make endless", () => {
 	const counted = /\bwhile \(|\bfor \((?!const )/;
 	match("for (let day = 0; day < 9; day += 1) {", counted);
 	match("do { day += 1; } while (day < 9);", counted);
@@ -100,7 +115,7 @@ test("the report check rejects an empty list of sources", () => {
 	deepStrictEqual(unproven(reportOf("Killed"), new Map()), left);
 });
 
-test("the report command judges the named file or the whole domain", () => {
+test("the report command judges the named file or every package", () => {
 	const named = "packages/domain/src/result.ts";
 	const text = readFileSync(join(root, named), "utf8");
 	const path = join(mkdtempSync(join(tmpdir(), "report-")), "planted.json");
@@ -120,4 +135,5 @@ test("the report command judges the named file or the whole domain", () => {
 	const whole = judge("Killed");
 	strictEqual(whole.status, 1);
 	match(whole.stderr, /^packages\/domain\/src\/calendar\.ts holds logic/m);
+	match(whole.stderr, /^packages\/application\/src\/today\.ts holds logic/m);
 });

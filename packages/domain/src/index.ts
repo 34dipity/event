@@ -26,6 +26,7 @@ export {
 	dayOf,
 	type Instant,
 	instant,
+	lastDayOfMonth,
 } from "./calendar.ts";
 export { type CalendarEntry, calendarEntries } from "./calendar-entry.ts";
 export {
@@ -34,17 +35,27 @@ export {
 	type Category,
 	categories,
 } from "./category.ts";
+export { changedEntries } from "./changed-entries.ts";
 export {
 	type AdvanceSale,
 	type Charge,
 	type ChargeFields,
 	charge,
 } from "./charge.ts";
+export { dailyEntries } from "./daily-entries.ts";
 export { type Dated, type DatedRefusal, dated } from "./dated.ts";
 export { type DaysDescription, describeDays } from "./day-description.ts";
+export type { DayEntry, StartRank } from "./day-entry.ts";
 export { type SelectionRefusal, selectDays } from "./day-selection.ts";
 export type { DaySelector } from "./day-selector.ts";
 export type { Description } from "./description.ts";
+export {
+	type EventFields,
+	type EventRecord,
+	type EventRefusal,
+	eventRecord,
+} from "./event-record.ts";
+export { type FoldedText, foldedText } from "./folded-text.ts";
 export {
 	type DayHours,
 	type DayHoursFields,
@@ -70,6 +81,7 @@ export {
 	permission,
 	permittedUses,
 } from "./image.ts";
+export { keywords } from "./keywords.ts";
 export type { Licence } from "./licence.ts";
 export { type MinuteOfDay, minuteOfDay } from "./minute-of-day.ts";
 export { type MonthDay, monthDay } from "./month-day.ts";
@@ -98,13 +110,22 @@ export {
 	publicHolidays,
 } from "./public-holidays.ts";
 export { type Reading, reading } from "./reading.ts";
+export {
+	type OpenRange,
+	type RequestedDays,
+	rangeOf,
+} from "./requested-days.ts";
 export type { Result } from "./result.ts";
+export { type Row, rowOf } from "./row.ts";
+export { type RunEntry, runningEntries } from "./running-entries.ts";
 export {
 	type DayRange,
 	hasEnded,
 	meets,
 	type Schedule,
 } from "./schedule.ts";
+export { eventCount, type Scheduled } from "./scheduled.ts";
+export { findsEvery, type SearchText, searchText } from "./search-text.ts";
 export {
 	type DisplayBasis,
 	type Source,
