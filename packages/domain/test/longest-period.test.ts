@@ -33,3 +33,18 @@ test("describeDays takes less time than ten passes over the longest period", () 
 	const period = between(0, LAST);
 	takesLessThanTenPasses(() => domain.describeDays(everySecond, period));
 });
+
+test("selectDays takes less time than ten passes over the longest period", () => {
+	ok("selectDays" in domain);
+	const mondays = Array.from({ length: 200 }, (_, index) => day(4 + index * 7));
+	const stated = { ...between(-1_000_000, LAST), days: mondays };
+	const table = accepted(domain.publicHolidays(stated));
+	const rule = {
+		kind: "weekday",
+		weekday: "monday",
+		ordinalInMonth: undefined,
+		onHoliday: "moved",
+	} as const;
+	const period = between(0, LAST);
+	takesLessThanTenPasses(() => domain.selectDays([rule], period, table));
+});

@@ -1,5 +1,5 @@
 import { type DayNumber, daysBetween } from "./calendar.ts";
-import { type DaySelector, daysOf, isWorkingDay } from "./day-selector.ts";
+import { type DaySelector, daysOf, workingDayFrom } from "./day-selector.ts";
 import type { PublicHolidays } from "./public-holidays.ts";
 import { accept, type Result, refuse } from "./result.ts";
 import type { DayRange } from "./schedule.ts";
@@ -38,10 +38,7 @@ function isStated(
 		period: covers,
 		dayAfter: covers && period.last < holidays.last,
 		workingDayBefore:
-			covers &&
-			daysBetween(holidays.first, period.first).some(
-				(day) => day < period.first && isWorkingDay(day, holidays),
-			),
+			covers && workingDayFrom(holidays.first, holidays) < period.first,
 	};
 	const { kind } = selector;
 	return stated[NEEDED[kind === "weekday" ? selector.onHoliday : kind]];

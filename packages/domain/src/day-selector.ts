@@ -38,11 +38,25 @@ function isWeekend(day: DayNumber): boolean {
 	return fallsOn(day, "saturday") || fallsOn(day, "sunday");
 }
 
-export function isWorkingDay(
+function isWorkingDay(day: DayNumber, holidays: PublicHolidays): boolean {
+	return !(isWeekend(day) || holidays.days.includes(day));
+}
+
+function nextMondayToFriday(day: DayNumber): number {
+	if (fallsOn(day, "friday")) {
+		return day + 3;
+	}
+	return fallsOn(day, "saturday") ? day + 2 : day + 1;
+}
+
+export function workingDayFrom(
 	day: DayNumber,
 	holidays: PublicHolidays,
-): boolean {
-	return !(isWeekend(day) || holidays.days.includes(day));
+): number {
+	return holidays.days.reduce(
+		(next, holiday) => (holiday === next ? nextMondayToFriday(holiday) : next),
+		isWeekend(day) ? nextMondayToFriday(day) : day,
+	);
 }
 
 function isNamed(selector: WeekdaySelector, day: DayNumber): boolean {
@@ -55,18 +69,14 @@ function weekdayDays(
 	selector: WeekdaySelector,
 	period: DayRange,
 	holidays: PublicHolidays,
-): readonly (DayNumber | undefined)[] {
+): readonly number[] {
 	const named = daysBetween(period.first, period.last).filter((day) =>
 		isNamed(selector, day),
 	);
 	const held = named.filter((day) => !holidays.days.includes(day));
 	const moved = holidays.days
 		.filter((day) => isNamed(selector, day))
-		.map((holiday) =>
-			daysBetween(holiday, period.last).find((day) =>
-				isWorkingDay(day, holidays),
-			),
-		);
+		.map((holiday) => workingDayFrom(holiday, holidays));
 	const days = { kept: named, skipped: held, moved: [...held, ...moved] };
 	return days[selector.onHoliday];
 }
@@ -75,7 +85,7 @@ export function daysOf(
 	selector: DaySelector,
 	period: DayRange,
 	holidays: PublicHolidays,
-): readonly (number | undefined)[] {
+): readonly number[] {
 	if (selector.kind === "days") {
 		return daysBetween(selector.first, selector.last);
 	}
