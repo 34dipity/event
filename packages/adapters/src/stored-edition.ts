@@ -6,6 +6,19 @@ import { type ReadFile, storedContent } from "./stored-file.ts";
 
 type Answer<Value> = Promise<Result<Value, CatalogFailure>>;
 
+function keeping<Key, Value>(
+	load: (key: Key) => Answer<Value>,
+): (key: Key) => Answer<Value> {
+	const settled = new Map<Key, Result<Value, CatalogFailure>>();
+	return async (key) => {
+		const answer = settled.get(key) ?? (await load(key));
+		if (answer.ok) {
+			settled.set(key, answer);
+		}
+		return answer;
+	};
+}
+
 async function joinedRows(
 	read: ReadFile,
 	shards: readonly FilePath<readonly Row[]>[],
@@ -30,7 +43,7 @@ export function storedEdition(read: ReadFile, manifest: Manifest): Edition {
 		publishedAt,
 		months: months.map(({ first }) => first),
 		areas,
-		rows: (month) => joinedRows(read, shards.get(month) ?? []),
+		rows: keeping((month) => joinedRows(read, shards.get(month) ?? [])),
 		event: async () => ({ ok: true, value: { kind: "unknown" } }),
 	};
 }

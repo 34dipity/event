@@ -1,23 +1,17 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
-import type { Edition, EditionContent } from "@event/application";
 import { dayOf, eventId } from "@event/domain";
 import { sampleEvents } from "@event/samples";
 import * as adapters from "../src/index.ts";
 import { accepted, contentOf, copiesOfOneEvent, known } from "./contents.ts";
 import { presentFields } from "./present-fields.ts";
-import { failureOf, storeOf } from "./stores.ts";
-
-async function storedEdition(content: EditionContent): Promise<Edition> {
-	const { read } = storeOf(await adapters.catalogFiles(content));
-	return accepted(await adapters.storedCatalog(read).edition("kept"));
-}
+import { failureOf, keptEdition, pathIn, storeWith } from "./stores.ts";
 
 test("an edition gives back the rows of each month in their order", async () => {
 	ok("storedCatalog" in adapters);
 	for (const records of [sampleEvents(), copiesOfOneEvent(401)]) {
 		const content = contentOf(records);
-		const edition = await storedEdition(content);
+		const edition = await keptEdition(await storeWith(content));
 		deepStrictEqual(edition.areas, content.areas);
 		strictEqual(edition.months.length, content.months.length);
 		for (const [place, { first, rows }] of content.months.entries()) {
@@ -31,9 +25,46 @@ test("an edition gives back the rows of each month in their order", async () => 
 	}
 });
 
+test("an edition reads the shards of each month once", async () => {
+	ok("storedCatalog" in adapters);
+	const store = await storeWith(contentOf(sampleEvents()));
+	const edition = await keptEdition(store);
+	strictEqual(store.readsSinceLastTime(), "current manifests");
+	const [january, february] = edition.months;
+	const steps = [
+		[january, "shards"],
+		[january, ""],
+		[february, "shards"],
+		[january, ""],
+		[february, ""],
+	] as const;
+	for (const [month, reads] of steps) {
+		ok(accepted(await edition.rows(known(month))).length > 0);
+		strictEqual(store.readsSinceLastTime(), reads);
+	}
+});
+
+test("an edition reads a month again after a failure and for a request beside", async () => {
+	ok("storedCatalog" in adapters);
+	const store = await storeWith(contentOf(copiesOfOneEvent(1)));
+	const edition = await keptEdition(store);
+	const month = known(edition.months[0]);
+	const shard = pathIn(store, "shards");
+	const bytes = known(store.files.get(shard));
+	store.files.delete(shard);
+	strictEqual(await failureOf(edition.rows(month)), `file-missing ${shard}`);
+	store.files.set(shard, bytes);
+	store.readsSinceLastTime();
+	const answers = [edition.rows(month), edition.rows(month)];
+	for (const answer of await Promise.all(answers)) {
+		strictEqual(accepted(answer).length, 1);
+	}
+	strictEqual(store.readsSinceLastTime(), "shards shards");
+});
+
 test("an edition without an event gives its time and lists nothing", async () => {
 	ok("storedCatalog" in adapters);
-	const edition = await storedEdition(contentOf([]));
+	const edition = await keptEdition(await storeWith(contentOf([])));
 	strictEqual(edition.publishedAt, 1_798_761_600_000);
 	deepStrictEqual(edition.months, []);
 	deepStrictEqual(edition.areas, []);
@@ -45,7 +76,7 @@ test("an edition without an event gives its time and lists nothing", async () =>
 
 test("a manifest with other bytes than its name promises is damaged", async () => {
 	ok("storedCatalog" in adapters);
-	const { files, read } = storeOf(await adapters.catalogFiles(contentOf([])));
+	const { files, read } = await storeWith(contentOf([]));
 	const [path, bytes] = known([...files][0]);
 	files.set(path, bytes.slice(0, -1));
 	const answer = adapters.storedCatalog(read).edition("kept");
