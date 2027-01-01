@@ -114,6 +114,12 @@ export function starPhotographyCourse(): EventRecord {
 		categories: kinds("local"),
 		schedule: sessions(moved),
 		attendance: { mode: "online" },
+		price: charged("paid", ["受講料", 1500]),
+		booking: booked({
+			rule: "required",
+			days: { kind: "every" },
+			note: undefined,
+		}),
 		organizers: [text("星空写真の会")],
 	});
 }

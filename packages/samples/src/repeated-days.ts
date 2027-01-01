@@ -1,5 +1,5 @@
 import type { EventRecord } from "@event/domain";
-import { at, kinds, on, onsite, text } from "./facts.ts";
+import { at, booked, charged, kinds, on, onsite, text } from "./facts.ts";
 import { record, session, sessions } from "./record.ts";
 
 export function lighthouseReadings(): EventRecord {
@@ -13,6 +13,12 @@ export function lighthouseReadings(): EventRecord {
 			session(on(2, 6), evening),
 		),
 		attendance: onsite("12204", "海の見える小劇場"),
+		price: charged("conditional", ["一般", 800], ["小学生以下", 0]),
+		booking: booked({
+			rule: "required",
+			days: { kind: "listed", listed: [on(1, 30)] },
+			note: undefined,
+		}),
 		organizers: [text("灯台守の会")],
 	});
 }

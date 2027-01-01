@@ -112,3 +112,33 @@ test("the samples cover single and repeated days, periods, and runs", () => {
 		],
 	);
 });
+
+test("the samples cover every kind of price and of booking", () => {
+	ok("sampleEvents" in samples);
+	const prices: Readonly<Record<domain.Price["kind"] | "unstated", true>> = {
+		free: true,
+		paid: true,
+		conditional: true,
+		order: true,
+		unstated: true,
+	};
+	deepStrictEqual(
+		kindsOf(({ price }) => [price?.kind ?? "unstated"]),
+		Object.keys(prices).sort(),
+	);
+	deepStrictEqual(
+		kindsOf(({ booking }) => {
+			const days = booking && "days" in booking ? booking.days.kind : "no";
+			return [`${booking?.rule ?? "unstated"}, ${days} days`];
+		}),
+		[
+			"notNeeded, no days",
+			"offered, every days",
+			"optional, no days",
+			"required, every days",
+			"required, listed days",
+			"required, unnamed days",
+			"unstated, no days",
+		],
+	);
+});

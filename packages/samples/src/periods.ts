@@ -58,6 +58,12 @@ export function nightDeskShop(): EventRecord {
 			end: at(20),
 		}),
 		attendance: onsite("14103", "みなと駅ビル"),
+		price: charged("order"),
+		booking: booked({
+			rule: "offered",
+			days: { kind: "every" },
+			note: undefined,
+		}),
 		organizers: [text("つきよの机")],
 	});
 }
