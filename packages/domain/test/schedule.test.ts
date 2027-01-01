@@ -383,6 +383,25 @@ test("spanning gives each day of a shorter span the hours of that day", () => {
 	ok(domain.spanning({ ...span(20_800, 20_801), specialHours: every }).ok);
 });
 
+test("openDays lists each open day of a run with its hours and its status", () => {
+	ok("openDays" in domain);
+	const specialHours = [hours(20_806), hours(20_802, 9, 17, at(16, 30))];
+	const shut = span(20_800, 20_807, [20_805, 20_801, 20_804]);
+	const made = domain.spanning({ ...shut, lastEntry: at(17), specialHours });
+	ok(made.ok && made.value.kind === "run");
+	const { status } = basic;
+	const usual = { start: at(10), end: at(18), lastEntry: at(17), status };
+	const own = { start: at(9), end: at(17), lastEntry: at(16, 30), status };
+	const none = { start: undefined, end: undefined, lastEntry: undefined };
+	deepStrictEqual(domain.openDays(made.value), [
+		{ day: 20_800, ...usual },
+		{ day: 20_802, ...own },
+		{ day: 20_803, ...usual },
+		{ day: 20_806, ...none, status },
+		{ day: 20_807, ...usual },
+	]);
+});
+
 test("spanning refuses a day with its own hours that the span cannot hold", () => {
 	ok("spanning" in domain);
 	const wide = span(20_800, 20_807, [20_803]);
