@@ -1,5 +1,5 @@
 import type { DayNumber } from "./calendar.ts";
-import type { MinuteOfDay } from "./minute-of-day.ts";
+import { MINUTES_IN_A_DAY, type MinuteOfDay } from "./minute-of-day.ts";
 import type { Status } from "./status.ts";
 
 export interface Moment {
@@ -38,16 +38,15 @@ export function periodProvesAnotherStart(
 	return firstDay !== current || lastDay < current;
 }
 
-export function hasMoved(
-	earlierStarts: readonly Parts[],
-	currentStart: Parts,
+export function momentProvesAnotherStart(
+	earlier: Moment,
+	current: Moment,
 ): boolean {
-	return earlierStarts.some((parts) =>
-		parts.some((part, at) => {
-			const now = currentStart[at];
-			return part !== undefined && now !== undefined && part !== now;
-		}),
-	);
+	if (earlier.start === undefined || current.start === undefined) {
+		return earlier.day !== current.day;
+	}
+	const instant = earlier.day * MINUTES_IN_A_DAY + earlier.start;
+	return instant !== current.day * MINUTES_IN_A_DAY + current.start;
 }
 
 export type StatusRefusal = "rescheduled-without-move" | "scheduled-after-move";

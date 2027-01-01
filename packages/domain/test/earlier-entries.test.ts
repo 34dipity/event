@@ -111,15 +111,46 @@ test("occurrence judges its earlier moments before its status", () => {
 	}
 });
 
+test("occurrence stays scheduled beside another name of its own instant", () => {
+	ok("occurrence" in domain);
+	const late = moment(20_833, 25);
+	const early = moment(20_834, 1);
+	const cases: [string, domain.Moment, domain.Moment[]][] = [
+		["accepted", early, [late]],
+		["accepted", late, [early]],
+		["accepted", early, [late, early, late]],
+		["previous-repeated", early, [late, late]],
+		["previous-unchanged", early, [late, early]],
+		["scheduled-after-move", early, [moment(20_833, 1), late]],
+		["scheduled-after-move", moment(20_834), [late]],
+	];
+	for (const [expected, now, previous] of cases) {
+		const fields = { ...basic, ...now, key: key("night"), previous };
+		strictEqual(reasonOf(domain.occurrence(fields)), expected);
+	}
+});
+
 test("occurrence refuses the status rescheduled without another known start", () => {
 	ok("occurrence" in domain);
 	const timed = moment(20_834, 19);
 	const untimed = moment(20_834);
+	const late = moment(20_833, 25);
+	const early = moment(20_834, 1);
 	const cases: [string, domain.Moment, domain.Moment[]][] = [
 		["rescheduled-without-move", timed, []],
 		["rescheduled-without-move", untimed, []],
 		["rescheduled-without-move", untimed, [timed]],
 		["rescheduled-without-move", untimed, [moment(20_834, 0), timed]],
+		["rescheduled-without-move", early, [late]],
+		["rescheduled-without-move", late, [early]],
+		["rescheduled-without-move", early, [untimed, late]],
+		["rescheduled-without-move", moment(1, 0), [moment(0, 24)]],
+		["rescheduled-without-move", moment(0, 0), [moment(-1, 24)]],
+		["accepted", early, [{ ...late, start: at(25, 1) }]],
+		["accepted", early, [moment(20_833, 24)]],
+		["accepted", early, [moment(20_833, 1)]],
+		["accepted", early, [moment(20_833)]],
+		["accepted", untimed, [late]],
 		["accepted", untimed, [moment(20_833)]],
 		["accepted", untimed, [moment(20_835, 19)]],
 		["accepted", untimed, [moment(20_833), moment(20_834, 18), timed]],

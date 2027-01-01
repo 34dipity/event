@@ -11,21 +11,23 @@ import {
 } from "../schedule-values.ts";
 import { arrangements, countsOf } from "./enumeration.ts";
 
-const HOURS = [undefined, 0, 10];
+const HOURS = [undefined, 0, 24];
 
 function changed(earlier: domain.Moment, now: domain.Moment): boolean {
 	const later = earlier.start !== undefined && earlier.start !== now.start;
 	return earlier.day !== now.day || later;
 }
 
-function possibleStarts({ day, start }: domain.Moment): Set<string> {
-	const minutes = start === undefined ? [at(0), at(10)] : [start];
-	return new Set(minutes.map((minute) => `${day} at ${minute}`));
+function clock({ day, start = at(0) }: domain.Moment): string {
+	const epoch = Temporal.PlainDateTime.from("1970-01-01");
+	return epoch.add({ days: day, minutes: start }).toString();
 }
 
 function moved({ previous, ...now }: domain.OccurrenceFields): boolean {
-	const starts = possibleStarts(now);
-	return previous.some((each) => possibleStarts(each).isDisjointFrom(starts));
+	return previous.some((each) => {
+		const timed = ![each.start, now.start].includes(undefined);
+		return timed ? clock(each) !== clock(now) : each.day !== now.day;
+	});
 }
 
 function reasonFor(fields: domain.OccurrenceFields): string {
@@ -65,18 +67,17 @@ test("occurrence agrees with the rules for every list of up to three moments", (
 		.flatMap((length) => arrangements(moments, length))
 		.flatMap((previous) =>
 			STATUSES.flatMap((status) =>
-				HOURS.map((hour) => {
-					const now = { ...moment(10, hour), key: key("a") };
-					return { ...basic, ...now, status, previous };
+				moments.map((now) => {
+					return { ...basic, ...now, key: key("a"), status, previous };
 				}),
 			),
 		);
-	strictEqual(all.length, 3_885);
+	strictEqual(all.length, 7_770);
 	deepStrictEqual(countsOf(all, judged), {
-		"previous-repeated": 1_080,
-		"previous-unchanged": 775,
-		"rescheduled-without-move": 17,
-		"scheduled-after-move": 389,
-		accepted: 1_624,
+		"previous-repeated": 2_160,
+		"previous-unchanged": 1_550,
+		"rescheduled-without-move": 48,
+		"scheduled-after-move": 764,
+		accepted: 3_248,
 	});
 });

@@ -2,8 +2,8 @@ import { assume, type Brand } from "./brand.ts";
 import { type DayHoursFields, type TimeRefusal, timeRefusal } from "./hours.ts";
 import type { OccurrenceKey } from "./occurrence-key.ts";
 import {
-	hasMoved,
 	type Moment,
+	momentProvesAnotherStart,
 	type PreviousRefusal,
 	previousRefusal,
 	type StatusRefusal,
@@ -27,11 +27,8 @@ function momentRefusal(
 ): OccurrenceRefusal | undefined {
 	const { day, start, status, previous } = fields;
 	const moments = previous.map((each) => [each.day, each.start]);
-	const current = [day, start];
-	return (
-		previousRefusal(moments, current) ??
-		statusRefusal(status, hasMoved(moments, current))
-	);
+	const moved = previous.some((each) => momentProvesAnotherStart(each, fields));
+	return previousRefusal(moments, [day, start]) ?? statusRefusal(status, moved);
 }
 
 export function occurrence(
