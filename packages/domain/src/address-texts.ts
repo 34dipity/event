@@ -6,10 +6,12 @@ interface AddressTexts {
 }
 
 const POSTAL_CODE = /^\d{3}-?\d{4}/;
+const COUNTY = /^.{1,4}?郡/;
 
 function cut({ rest, starts }: AddressTexts, name: string): AddressTexts {
-	return rest.startsWith(name)
-		? { rest: rest.slice(name.length), starts: [...starts, rest] }
+	const start = rest.startsWith(name) ? rest : rest.replace(COUNTY, "");
+	return start.startsWith(name)
+		? { rest: start.slice(name.length), starts: [...starts, rest] }
 		: { rest, starts };
 }
 

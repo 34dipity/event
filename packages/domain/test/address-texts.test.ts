@@ -79,3 +79,32 @@ test("searchable finds the postal code and the names behind it from their start"
 		strictEqual(words.filter((word) => finds(row, word)).join(" "), found);
 	}
 });
+
+test("searchable finds a county and the town behind it from their start", () => {
+	ok("searchable" in domain);
+	const table = areaTableOf(["45", "星見県"], ["45303", "冬郡町"]);
+	const fronts: [before: string, county: string][] = [
+		["星見県", "北月見野郡"],
+		["星見県", ""],
+		["", "若月郡"],
+		["〒123-4567　", "月郡"],
+	];
+	for (const [before, county] of fronts) {
+		const row = rowAt("45303", `${before}${county}冬郡町若葉1-2`, table);
+		const found = `${county}冬郡町若葉 星見県冬郡町若葉 冬郡町若葉1-2 葉1`;
+		const words = `${found} 郡町 郡冬郡町`.split(" ");
+		strictEqual(words.filter((word) => finds(row, word)).join(" "), found);
+	}
+});
+
+test("searchable keeps an address whole when neither a name nor a county starts it", () => {
+	ok("searchable" in domain);
+	for (const front of ["東", "郡", "大北月見野郡", "ソラの広場　月見郡"]) {
+		const row = rowAt("45301", `${front}冬森町若月1-2`);
+		const words = ["森町", `${front}冬森町若月1-2`];
+		deepStrictEqual(
+			words.filter((word) => !finds(row, word)),
+			[],
+		);
+	}
+});
