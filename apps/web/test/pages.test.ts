@@ -30,6 +30,15 @@ test("the server renders the first page as a document in Japanese", async () => 
 	match(await response.text(), /<html lang="ja">/);
 });
 
+test("the server answers only GET and HEAD requests", async () => {
+	const written = await fetch(origin, { method: "POST" });
+	strictEqual(written.status, 405);
+	strictEqual(written.headers.get("allow"), "GET, HEAD");
+	const head = await fetch(origin, { method: "HEAD" });
+	strictEqual(head.status, 200);
+	strictEqual(await head.text(), "");
+});
+
 test("the first page shows the current date in Japan", async () => {
 	const earliest = Temporal.Now.plainDateISO("Asia/Tokyo").toString();
 	const response = await fetch(origin);
