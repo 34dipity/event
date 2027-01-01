@@ -124,6 +124,7 @@ test("foldedText drops every sign, every blank, and every control character", ()
 		["\u3164冬\u115F市\u2800", "冬市"],
 		["冬\u20DD市", "冬市"],
 		["冬\uE000市\u0378\uD842", "冬市"],
+		["\uD842𠮟", "叱"],
 	];
 	for (const [text, fold] of folds) {
 		strictEqual(domain.foldedText(text), fold);
