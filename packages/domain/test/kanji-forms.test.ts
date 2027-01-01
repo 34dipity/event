@@ -37,3 +37,13 @@ test("foldedText joins the forms in each row of the table for common use", () =>
 	ok("foldedText" in domain);
 	joinsEachGroup(COMMON_USE);
 });
+
+const GIVEN_NAMES = `
+	亘亙 凜凛 尭堯 巌巖 晃晄 桧檜 槙槇 祢禰 祷禱 禄祿 穣穰 萌萠 遥遙
+	園薗 駆駈 杯盃 島嶋 野埜 富冨 涼凉 峰峯
+`;
+
+test("foldedText joins the forms in each row of the table for given names", () => {
+	ok("foldedText" in domain);
+	joinsEachGroup(GIVEN_NAMES);
+});

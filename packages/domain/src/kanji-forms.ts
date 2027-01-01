@@ -22,4 +22,9 @@ const COMMON_USE = `
 	錄録 灣湾
 `;
 
-export const KANJI_FORMS = COMMON_USE;
+const GIVEN_NAMES = `
+	亙亘 凛凜 堯尭 巖巌 晄晃 檜桧 槇槙 禰祢 禱祷 祿禄 穰穣 萠萌 遙遥
+	薗園 駈駆 盃杯 嶋島 埜野 冨富 凉涼 峯峰
+`;
+
+export const KANJI_FORMS = COMMON_USE + GIVEN_NAMES;
