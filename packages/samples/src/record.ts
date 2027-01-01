@@ -2,12 +2,22 @@ import {
 	type Dated,
 	type DayNumber,
 	dated,
+	type EventFields,
+	type EventRecord,
+	eventId,
+	eventRecord,
+	instant,
 	type Occurrence,
 	type OccurrenceFields,
 	occurrence,
 	occurrenceKey,
+	type Source,
+	sourceId,
+	sources,
+	webAddress,
 } from "@event/domain";
 import { accepted, known } from "./checked.ts";
+import { text } from "./facts.ts";
 
 export function session(
 	day: DayNumber,
@@ -28,4 +38,39 @@ export function session(
 
 export function sessions(...list: readonly Occurrence[]): Dated {
 	return accepted(dated(list));
+}
+
+const NINE_ON_NEW_YEARS_DAY = 1_798_761_600_000;
+
+type Stated = "name" | "categories" | "schedule" | "attendance" | "organizers";
+
+export function record(
+	id: string,
+	stated: Pick<EventFields, Stated> & Partial<EventFields>,
+): EventRecord {
+	const officialPage = accepted(webAddress(`https://${id}.example/`));
+	const source: Source = {
+		id: known(sourceId("official-pages")),
+		key: text(id),
+		address: officialPage,
+		basis: { kind: "facts" },
+		attribution: text("公式ページ"),
+		processed: true,
+		checkedAt: known(instant(NINE_ON_NEW_YEARS_DAY)),
+	};
+	const fields: EventFields = {
+		id: known(eventId(id)),
+		aliases: [],
+		readings: [],
+		hoursNote: undefined,
+		price: undefined,
+		booking: undefined,
+		officialPage,
+		description: undefined,
+		image: undefined,
+		series: undefined,
+		sources: accepted(sources([source])),
+		...stated,
+	};
+	return accepted(eventRecord(fields));
 }
