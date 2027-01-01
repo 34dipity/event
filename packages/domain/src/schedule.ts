@@ -10,6 +10,11 @@ export interface Moment {
 	readonly start: MinuteOfDay | undefined;
 }
 
+export interface Period {
+	readonly firstDay: DayNumber | undefined;
+	readonly lastDay: DayNumber | undefined;
+}
+
 export type Status =
 	| { readonly kind: "scheduled" | "cancelled" | "postponed" | "movedOnline" }
 	| { readonly kind: "rescheduled"; readonly replaced: Moment };
@@ -115,6 +120,7 @@ export interface Span extends Hours {
 	readonly closedDays: readonly DayNumber[] | undefined;
 	readonly specialHours: readonly DayHours[];
 	readonly status: Status;
+	readonly previous: readonly Period[];
 }
 
 export type Spanned = Brand<Span & { readonly kind: "spanned" }, "Spanned">;
@@ -241,7 +247,10 @@ function kept(span: Span): Spanned {
 	const period = { firstDay, lastDay, closedDays };
 	const hours = { start, end, lastEntry, specialHours };
 	const status = copied(span.status);
-	return assume({ kind: "spanned", ...period, ...hours, status });
+	const previous = span.previous.map((each) => {
+		return { firstDay: each.firstDay, lastDay: each.lastDay };
+	});
+	return assume({ kind: "spanned", ...period, ...hours, status, previous });
 }
 
 export function spanning(span: Span): Result<Spanned, SpanRefusal> {

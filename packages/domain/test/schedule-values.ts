@@ -31,6 +31,13 @@ export function moment(on: number, hour?: number): domain.Moment {
 	return { day: day(on), start: hour === undefined ? undefined : at(hour) };
 }
 
+export function period(first?: number, last?: number): domain.Period {
+	return {
+		firstDay: first === undefined ? undefined : day(first),
+		lastDay: last === undefined ? undefined : day(last),
+	};
+}
+
 const scheduled: domain.Status = { kind: "scheduled" };
 
 export const basic = {
@@ -65,11 +72,15 @@ export function span(
 	last: number,
 	closed: number[] = [],
 ): domain.Span {
-	const { lastEntry, status } = basic;
-	const times = { start: at(10), end: at(18), lastEntry };
-	const period = { firstDay: day(first), lastDay: day(last) };
-	const closedDays = closed.map(day);
-	return { ...period, ...times, closedDays, specialHours: [], status };
+	return {
+		...basic,
+		firstDay: day(first),
+		lastDay: day(last),
+		start: at(10),
+		end: at(18),
+		closedDays: closed.map(day),
+		specialHours: [],
+	};
 }
 
 export function unstatedSpan(first: number, last: number): domain.Span {

@@ -82,6 +82,7 @@ export {
 	type OpenDay,
 	occurrence,
 	openDays,
+	type Period,
 	type Schedule,
 	type Span,
 	type Spanned,
