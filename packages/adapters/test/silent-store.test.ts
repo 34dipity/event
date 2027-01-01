@@ -40,6 +40,31 @@ test("the kept edition serves for the given time once more in silence", async ()
 	strictEqual(accepted(await catalog.edition("kept")).publishedAt, 2);
 });
 
+test("the time of an edition starts before the store answers", async () => {
+	ok("storedCatalog" in adapters);
+	const store = await storeWith(contentOf([]));
+	const clock = clockFrom(0);
+	const slow: adapters.ReadFile = (path) => {
+		clock.time += 10_000;
+		return store.read(path);
+	};
+	const catalog = adapters.storedCatalog(slow, clock, KEEP_FOR);
+	await catalog.edition("kept");
+	strictEqual(store.readsSinceLastTime(), "current manifests");
+	store.silent.set("current.json", SILENCE);
+	const steps = [
+		[59_999, ""],
+		[60_000, "current"],
+		[119_999, ""],
+		[120_000, "current"],
+	] as const;
+	for (const [time, reads] of steps) {
+		clock.time = time;
+		ok((await catalog.edition("kept")).ok);
+		strictEqual(store.readsSinceLastTime(), reads);
+	}
+});
+
 test("a silent manifest lets the kept edition serve as well", async () => {
 	ok("storedCatalog" in adapters);
 	const store = await storeWith(contentOf([], 1));
