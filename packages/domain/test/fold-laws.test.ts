@@ -15,6 +15,17 @@ test("foldedText keeps the fold of any text in a second fold", async () => {
 	await assert(property(texts, check), { numRuns: 5000 });
 });
 
+test("foldedText gives the composed and the decomposed form of a text one fold", async () => {
+	ok("foldedText" in domain);
+	const texts = oneof(string({ unit: "binary" }), writtenNames);
+	const check = (text: string): void => {
+		const fold = domain.foldedText(text);
+		strictEqual(domain.foldedText(text.normalize("NFC")), fold);
+		strictEqual(domain.foldedText(text.normalize("NFD")), fold);
+	};
+	await assert(property(texts, check), { numRuns: 5000 });
+});
+
 const SHAPES = [
 	"ＨＯＳＨＩ×MATSURI",
 	"ゆるソラ△",
