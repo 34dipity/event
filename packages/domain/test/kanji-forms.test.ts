@@ -57,3 +57,22 @@ test("foldedText joins the forms in each row of the table of print forms", () =>
 	ok("foldedText" in domain);
 	joinsEachGroup(PRINT_FORMS);
 });
+
+const FAMILY_NAMES = `
+	鈎鉤 館舘 橋槗 桑桒 高髙 崎嵜﨑 昇曻 船舩 兎兔 淵渕 柳栁 宝寳 浜濵 辺邉
+	穐龝 鯵鰺 鬱欝 厩廏 焔焰 鴬鶯 蛎蠣 竃竈 潅灌 諌諫 侠俠 躯軀 繋繫 頚頸 讃讚
+	蝉蟬 賎賤 騨驒 箪簞 掴摑 填塡 顛顚 砺礪 梼檮 迩邇 嚢囊 蝿蠅 剥剝 溌潑 醗醱
+	頬頰 侭儘 薮藪 莱萊 篭籠 吉𠮷
+`;
+
+test("foldedText joins the forms of names that family registers keep", () => {
+	ok("foldedText" in domain);
+	joinsEachGroup(FAMILY_NAMES);
+});
+
+test("foldedText keeps a kanji that no table joins with another one", () => {
+	ok("foldedText" in domain);
+	for (const text of ["土士", "未末", "己已巳", "濤"]) {
+		strictEqual(domain.foldedText(text), text);
+	}
+});

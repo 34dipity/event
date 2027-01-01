@@ -32,4 +32,12 @@ const PRINT_FORMS = `
 	蘆芦 蠟蝋 彎弯 荊荆 𠮟叱 靱靭 吞呑
 `;
 
-export const KANJI_FORMS = COMMON_USE + GIVEN_NAMES + PRINT_FORMS;
+const FAMILY_NAMES = `
+	鉤鈎 舘館 槗橋 桒桑 髙高 嵜崎 﨑崎 曻昇 舩船 兔兎 渕淵 栁柳 寳宝 濵浜 邉辺
+	龝穐 鰺鯵 欝鬱 廏厩 焰焔 鶯鴬 蠣蛎 竈竃 灌潅 諫諌 俠侠 軀躯 繫繋 頸頚 讚讃
+	蟬蝉 賤賎 驒騨 簞箪 摑掴 塡填 顚顛 礪砺 檮梼 邇迩 囊嚢 蠅蝿 剝剥 潑溌 醱醗
+	頰頬 儘侭 藪薮 萊莱 籠篭 𠮷吉
+`;
+
+export const KANJI_FORMS =
+	COMMON_USE + GIVEN_NAMES + PRINT_FORMS + FAMILY_NAMES;
