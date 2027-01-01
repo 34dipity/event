@@ -19,3 +19,23 @@ test("foldedText joins the widths, the cases, and the compositions of a letter",
 		strictEqual(domain.foldedText(text), fold);
 	}
 });
+
+test("foldedText drops the accents of a letter and keeps every other mark", () => {
+	ok("foldedText" in domain);
+	const folds: [text: string, fold: string][] = [
+		["Café", "cafe"],
+		["ŌSAKA", "osaka"],
+		["ｅ\u0300", "e"],
+		["e\u036F", "e"],
+		["e\u0302\u0301", "e"],
+		["İ", "i"],
+		["e\u0371", "e\u0371"],
+		["か\u0301", "か"],
+		["か\u0301\u3099", "が"],
+		["か\u309A", "か\u309A"],
+		["\u0E01\u0E48", "\u0E01\u0E48"],
+	];
+	for (const [text, fold] of folds) {
+		strictEqual(domain.foldedText(text), fold);
+	}
+});
