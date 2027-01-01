@@ -11,6 +11,13 @@ function refuses(text: string, reason: domain.WebAddressRefusal): void {
 	deepStrictEqual(domain.webAddress(text), refused, JSON.stringify(text));
 }
 
+test("webAddress accepts at most 2,000 characters", () => {
+	ok("webAddress" in domain);
+	const longest = "https://market.example/".padEnd(2000, "/");
+	accepts(longest);
+	refuses(`${longest}/`, "too-long");
+});
+
 test("webAddress accepts the https address of a domain name", () => {
 	ok("webAddress" in domain);
 	const hosts = ["www.winter-market.example", "a.b", "2027.example"];

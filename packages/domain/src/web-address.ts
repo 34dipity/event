@@ -4,13 +4,25 @@ import { accept, type Result, refuse } from "./result.ts";
 export type WebAddress = Brand<string, "WebAddress">;
 
 export type WebAddressRefusal =
-	"not-https" | "malformed-host" | "missing-path" | "forbidden-path-character";
+	| "too-long"
+	| "not-https"
+	| "malformed-host"
+	| "missing-path"
+	| "forbidden-path-character";
 
+const LONGEST_ADDRESS = 2000;
 const SCHEME = "https://";
 const LONGEST_HOST = 253;
 const HOST =
 	/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const FORBIDDEN_IN_PATH = /[^/]/;
+
+function textRefusal(text: string): WebAddressRefusal | undefined {
+	if (text.length > LONGEST_ADDRESS) {
+		return "too-long";
+	}
+	return text.startsWith(SCHEME) ? undefined : "not-https";
+}
 
 function hostRefusal(host: string): WebAddressRefusal | undefined {
 	const known = host.length <= LONGEST_HOST && HOST.test(host);
@@ -33,7 +45,7 @@ function partRefusal(text: string): WebAddressRefusal | undefined {
 export function webAddress(
 	text: string,
 ): Result<WebAddress, WebAddressRefusal> {
-	const reason = text.startsWith(SCHEME) ? partRefusal(text) : "not-https";
+	const reason = textRefusal(text) ?? partRefusal(text);
 	return reason === undefined
 		? accept(assume<string, "WebAddress">(text))
 		: refuse(reason);
