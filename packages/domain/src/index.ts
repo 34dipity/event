@@ -35,6 +35,7 @@ export {
 	type Category,
 	categories,
 } from "./category.ts";
+export { changedEntries } from "./changed-entries.ts";
 export {
 	type AdvanceSale,
 	type Charge,
