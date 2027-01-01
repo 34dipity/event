@@ -1,0 +1,101 @@
+{
+	"font": {
+		"family": {
+			"$type": "fontFamily",
+			"$value": ["Noto Sans JP", "Hiragino Sans", "sans-serif"]
+		}
+	},
+	"text": {
+		"$type": "typography",
+		"display": {
+			"$description": "Date numerals on a generated cover",
+			"$value": {
+				"fontFamily": "{font.family}",
+				"fontSize": { "value": 4.5, "unit": "rem" },
+				"fontWeight": 700,
+				"letterSpacing": { "value": 0, "unit": "px" },
+				"lineHeight": 1
+			}
+		},
+		"numeral": {
+			"$description": "Day numerals in a day heading",
+			"$value": {
+				"fontFamily": "{font.family}",
+				"fontSize": { "value": 2.5, "unit": "rem" },
+				"fontWeight": 700,
+				"letterSpacing": { "value": 0, "unit": "px" },
+				"lineHeight": 1
+			}
+		},
+		"heading-1": {
+			"$description": "Page title on a wide screen",
+			"$value": {
+				"fontFamily": "{font.family}",
+				"fontSize": { "value": 2.25, "unit": "rem" },
+				"fontWeight": 700,
+				"letterSpacing": { "value": 0, "unit": "px" },
+				"lineHeight": 1.3
+			}
+		},
+		"heading-1-narrow": {
+			"$description": "Page title on a narrow screen",
+			"$value": {
+				"fontFamily": "{font.family}",
+				"fontSize": { "value": 1.75, "unit": "rem" },
+				"fontWeight": 700,
+				"letterSpacing": { "value": 0, "unit": "px" },
+				"lineHeight": 1.3
+			}
+		},
+		"heading-2": {
+			"$description": "Section title",
+			"$value": {
+				"fontFamily": "{font.family}",
+				"fontSize": { "value": 1.5, "unit": "rem" },
+				"fontWeight": 700,
+				"letterSpacing": { "value": 0, "unit": "px" },
+				"lineHeight": 1.4
+			}
+		},
+		"heading-3": {
+			"$description": "Event name in a list row",
+			"$value": {
+				"fontFamily": "{font.family}",
+				"fontSize": { "value": 1.25, "unit": "rem" },
+				"fontWeight": 700,
+				"letterSpacing": { "value": 0, "unit": "px" },
+				"lineHeight": 1.5
+			}
+		},
+		"body": {
+			"$description": "Body text and every action label",
+			"$value": {
+				"fontFamily": "{font.family}",
+				"fontSize": { "value": 1.125, "unit": "rem" },
+				"fontWeight": 400,
+				"letterSpacing": { "value": 0, "unit": "px" },
+				"lineHeight": 1.75
+			}
+		},
+		"body-bold": {
+			"$description": "Emphasized body text",
+			"$value": {
+				"fontFamily": "{font.family}",
+				"fontSize": { "value": 1.125, "unit": "rem" },
+				"fontWeight": 700,
+				"letterSpacing": { "value": 0, "unit": "px" },
+				"lineHeight": 1.75
+			}
+		},
+		"caption": {
+			"$description": "Metadata, captions, hints",
+			"$value": {
+				"fontFamily": "{font.family}",
+				"fontSize": { "value": 1, "unit": "rem" },
+				"fontWeight": 400,
+				"letterSpacing": { "value": 0, "unit": "px" },
+				"lineHeight": 1.7
+			}
+		}
+	}
+}
