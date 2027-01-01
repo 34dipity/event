@@ -255,6 +255,41 @@ test("the parts of a page without sections stand 16 px apart", async () => {
 	);
 });
 
+test("the sections of a page stand below its title or beside it", async () => {
+	const address = new URL("/about", origin).href;
+	const widths = [390, 960, 1440, 1920];
+	const read = async (browser: Browser): Promise<unknown> => {
+		const titles = await places(browser, address, "h1", widths);
+		const sections = await places(browser, address, "section", widths);
+		return {
+			title: titles.map((edges) => edges.slice(0, 3)),
+			firstSection: sections.map((edges) => edges.slice(0, 3)),
+			gaps: await gaps(browser, address, "section", [390, 1440]),
+		};
+	};
+	deepStrictEqual(
+		await inEveryEngine(read),
+		alike({
+			title: [
+				[16, 114, 374],
+				[32, 128, 312],
+				[96, 128, 376],
+				[336, 128, 616],
+			],
+			firstSection: [
+				[16, 182, 374],
+				[344, 128, 928],
+				[440, 128, 1344],
+				[680, 128, 1584],
+			],
+			gaps: [
+				[48, 48, 48],
+				[64, 64, 64],
+			],
+		}),
+	);
+});
+
 async function layout(browser: Browser, width: number): Promise<unknown> {
 	await using page = await browser.newPage({
 		viewport: { width, height: 640 },

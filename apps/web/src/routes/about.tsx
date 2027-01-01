@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type { ReactElement } from "react";
+import { PageColumns } from "../ui/page-columns.tsx";
 import { PageSection } from "../ui/page-section.tsx";
 import { PageTitle } from "../ui/page-title.tsx";
 import { Paragraph } from "../ui/paragraph.tsx";
@@ -12,8 +13,7 @@ export const Route = createFileRoute("/about")({
 
 function AboutPage(): ReactElement {
 	return (
-		<>
-			<PageTitle>サイトについて</PageTitle>
+		<PageColumns introduction={<PageTitle>サイトについて</PageTitle>}>
 			<PageSection title="目的">
 				<Paragraph
 					sentences={[
@@ -53,6 +53,6 @@ function AboutPage(): ReactElement {
 					]}
 				/>
 			</PageSection>
-		</>
+		</PageColumns>
 	);
 }
