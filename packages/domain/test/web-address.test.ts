@@ -74,6 +74,7 @@ test("webAddress refuses an address without a path", () => {
 	ok("webAddress" in domain);
 	refuses("https://market.example", "missing-path");
 	refuses("https://market.example?a", "missing-path");
+	refuses("https://market.example#a", "missing-path");
 });
 
 test("webAddress accepts the path characters that a serializer keeps", () => {
@@ -130,5 +131,22 @@ test("webAddress refuses the query characters that a serializer escapes", () => 
 	ok("webAddress" in domain);
 	for (const sign of " \"'<>") {
 		refuses(`https://market.example/?a${sign}b`, "forbidden-query-character");
+	}
+});
+
+test("webAddress accepts the fragment characters that a serializer keeps", () => {
+	ok("webAddress" in domain);
+	const signs = "!#$%25&'()*+,-./:;=?@[\\]^_{|}~";
+	for (const fragment of ["", ...WORDS, signs, "#a", "?a=1", "/../"]) {
+		accepts(`https://market.example/#${fragment}`);
+		accepts(`https://market.example/a?b=1#${fragment}`);
+	}
+});
+
+test("webAddress refuses the fragment characters that a serializer escapes", () => {
+	ok("webAddress" in domain);
+	for (const sign of ' "<>`') {
+		const text = `https://market.example/#a${sign}b`;
+		refuses(text, "forbidden-fragment-character");
 	}
 });
