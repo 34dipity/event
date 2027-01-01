@@ -1,4 +1,4 @@
-import { strictEqual } from "node:assert/strict";
+import { ok, strictEqual } from "node:assert/strict";
 import * as domain from "@event/domain";
 import { sampleAreas } from "@event/samples";
 import * as application from "../src/index.ts";
@@ -60,6 +60,12 @@ export async function agreeInEachRange(
 		agree(entryLines(held, range), entryLines(rows, range), range);
 		agree(runLines(held, range), runLines(rows, range), range);
 	}
+}
+
+export function fillTheLastMonth(records: readonly domain.EventRecord[]): void {
+	const first = known(contentOf(records).months.at(-1)).first;
+	const range = { first, last: domain.lastDayOfMonth(first) };
+	ok(entryLines(rowsOf(records), range).length > 0, dateOf(first));
 }
 
 export function endWithTheMonths(

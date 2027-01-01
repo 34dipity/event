@@ -3,7 +3,11 @@ import { test } from "node:test";
 import * as application from "../../src/index.ts";
 import { eventOf } from "../editions.ts";
 import { listed, once } from "../schedules.ts";
-import { agreeInEachRange, endWithTheMonths } from "../view-agreement.ts";
+import {
+	agreeInEachRange,
+	endWithTheMonths,
+	fillTheLastMonth,
+} from "../view-agreement.ts";
 import {
 	everyList,
 	everyRun,
@@ -29,6 +33,13 @@ test("the scope of the month rule holds lists, shorter spans, and runs", () => {
 		scopes.map(({ length }) => length),
 		[740, 420, 1_000],
 	);
+});
+
+test("the last month of each event holds an entry of a view", () => {
+	ok("editionContent" in application);
+	for (const schedule of everySchedule()) {
+		fillTheLastMonth([eventOf("a", schedule)]);
+	}
 });
 
 test("each view of an edition needs the months of its range alone", async () => {

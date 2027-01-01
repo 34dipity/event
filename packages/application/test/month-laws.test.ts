@@ -4,7 +4,11 @@ import { sampleEvents } from "@event/samples";
 import { assert, asyncProperty, property } from "fast-check";
 import * as application from "../src/index.ts";
 import { generatedEvents } from "./generated-events.ts";
-import { agreeInEachRange, endWithTheMonths } from "./view-agreement.ts";
+import {
+	agreeInEachRange,
+	endWithTheMonths,
+	fillTheLastMonth,
+} from "./view-agreement.ts";
 
 const DATES = [
 	"2026-12-01",
@@ -33,9 +37,10 @@ test("each view of generated events needs the months of its range alone", async 
 	await assert(same);
 });
 
-test("no view of generated events holds an entry after the last month", async () => {
+test("the months of generated events end with the last entry of a view", async () => {
 	ok("editionContent" in application);
 	const complete = property(generatedEvents(), (events) => {
+		fillTheLastMonth(events);
 		endWithTheMonths(events, DATES);
 	});
 	await assert(complete);
