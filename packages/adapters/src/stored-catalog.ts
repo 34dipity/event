@@ -1,6 +1,7 @@
 import type { Catalog, CatalogFailure, Edition } from "@event/application";
 import type { Result } from "@event/domain";
 import { POINTER_PATH, pointedManifest } from "./pointer.ts";
+import { storedEdition } from "./stored-edition.ts";
 import {
 	failed,
 	type ReadFile,
@@ -20,18 +21,9 @@ async function pointedEdition(
 		return failed(pointed.reason, POINTER_PATH);
 	}
 	const manifest = await storedContent(read, pointed.value);
-	if (!manifest.ok) {
-		return manifest;
-	}
-	const { publishedAt, months, areas } = manifest.value;
-	const edition: Edition = {
-		publishedAt,
-		months: months.map(({ first }) => first),
-		areas,
-		rows: async () => ({ ok: true, value: [] }),
-		event: async () => ({ ok: true, value: { kind: "unknown" } }),
-	};
-	return { ok: true, value: edition };
+	return manifest.ok
+		? { ok: true, value: storedEdition(read, manifest.value) }
+		: manifest;
 }
 
 export function storedCatalog(read: ReadFile): Catalog {

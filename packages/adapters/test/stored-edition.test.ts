@@ -1,15 +1,39 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
+import type { Edition, EditionContent } from "@event/application";
 import { dayOf, eventId } from "@event/domain";
+import { sampleEvents } from "@event/samples";
 import * as adapters from "../src/index.ts";
-import { accepted, contentOf, known } from "./contents.ts";
+import { accepted, contentOf, copiesOfOneEvent, known } from "./contents.ts";
+import { presentFields } from "./present-fields.ts";
 import { failureOf, storeOf } from "./stores.ts";
+
+async function storedEdition(content: EditionContent): Promise<Edition> {
+	const { read } = storeOf(await adapters.catalogFiles(content));
+	return accepted(await adapters.storedCatalog(read).edition("kept"));
+}
+
+test("an edition gives back the rows of each month in their order", async () => {
+	ok("storedCatalog" in adapters);
+	for (const records of [sampleEvents(), copiesOfOneEvent(401)]) {
+		const content = contentOf(records);
+		const edition = await storedEdition(content);
+		deepStrictEqual(edition.areas, content.areas);
+		strictEqual(edition.months.length, content.months.length);
+		for (const [place, { first, rows }] of content.months.entries()) {
+			strictEqual(edition.months[place], first);
+			const held = accepted(await edition.rows(first));
+			strictEqual(held.length, rows.length);
+			for (const [at, row] of rows.entries()) {
+				deepStrictEqual(held[at], presentFields(row));
+			}
+		}
+	}
+});
 
 test("an edition without an event gives its time and lists nothing", async () => {
 	ok("storedCatalog" in adapters);
-	const { read } = storeOf(await adapters.catalogFiles(contentOf([])));
-	const answer = await adapters.storedCatalog(read).edition("kept");
-	const edition = accepted(answer);
+	const edition = await storedEdition(contentOf([]));
 	strictEqual(edition.publishedAt, 1_798_761_600_000);
 	deepStrictEqual(edition.months, []);
 	deepStrictEqual(edition.areas, []);
