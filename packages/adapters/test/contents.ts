@@ -6,6 +6,7 @@ import {
 	eventId,
 	eventRecord,
 	instant,
+	type Result,
 } from "@event/domain";
 import { sampleAreas, sampleEvents } from "@event/samples";
 
@@ -14,11 +15,14 @@ export function known<Value>(value: Value | undefined): Value {
 	return value;
 }
 
-export function contentOf(records: readonly EventRecord[]): EditionContent {
-	const nineOnNewYearsDay = known(instant(1_798_761_600_000));
-	const made = editionContent(records, sampleAreas(), nineOnNewYearsDay);
+export function accepted<Value>(made: Result<Value, unknown>): Value {
 	ok(made.ok);
 	return made.value;
+}
+
+export function contentOf(records: readonly EventRecord[]): EditionContent {
+	const nineOnNewYearsDay = known(instant(1_798_761_600_000));
+	return accepted(editionContent(records, sampleAreas(), nineOnNewYearsDay));
 }
 
 export function copiesOfOneEvent(count: number): EventRecord[] {
@@ -26,8 +30,6 @@ export function copiesOfOneEvent(count: number): EventRecord[] {
 	const fields: EventFields = known(market);
 	return Array.from({ length: count }, (_, place) => {
 		const id = known(eventId(String(place).padStart(12, "0")));
-		const made = eventRecord({ ...fields, id });
-		ok(made.ok);
-		return made.value;
+		return accepted(eventRecord({ ...fields, id }));
 	});
 }

@@ -1,8 +1,10 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
+import { type EventFields, eventRecord, line } from "@event/domain";
 import { sampleEvents } from "@event/samples";
+import { assert, asyncProperty, shuffledSubarray } from "fast-check";
 import * as adapters from "../src/index.ts";
-import { contentOf, copiesOfOneEvent } from "./contents.ts";
+import { accepted, contentOf, copiesOfOneEvent, known } from "./contents.ts";
 import { expectedFiles, hashNamed } from "./expected-files.ts";
 
 test("an edition becomes files that their own hashes name", async () => {
@@ -45,5 +47,37 @@ test("a shard holds at most 200 rows in the order of the month", async () => {
 		const content = contentOf(copiesOfOneEvent(count));
 		const { texts } = await adapters.catalogFiles(content);
 		deepStrictEqual(shardsIn(texts), shardsIn(expectedFiles(content, ends)));
+	}
+});
+
+test("the order of the records changes no byte of the files", async () => {
+	ok("catalogFiles" in adapters);
+	const events = sampleEvents();
+	const expected = await adapters.catalogFiles(contentOf(events));
+	const orders = shuffledSubarray([...events], { minLength: events.length });
+	const same = asyncProperty(orders, async (records) => {
+		deepStrictEqual(await adapters.catalogFiles(contentOf(records)), expected);
+	});
+	await assert(same);
+});
+
+test("an edition with one changed record shares every other file", async () => {
+	ok("catalogFiles" in adapters);
+	const [exhibition, ...others] = sampleEvents();
+	const fields: EventFields = known(exhibition);
+	const changedLine = accepted(line("火曜日は夜も開きます"));
+	const changes = [
+		[{ hoursNote: changedLine }, "events index manifests"],
+		[{ name: changedLine }, "events index manifests shards shards"],
+	] as const;
+	const earlier = await adapters.catalogFiles(contentOf(sampleEvents()));
+	for (const [change, expected] of changes) {
+		const changed = accepted(eventRecord({ ...fields, ...change }));
+		const content = contentOf([changed, ...others]);
+		const { texts } = await adapters.catalogFiles(content);
+		const added = [...texts.keys()].filter((path) => !earlier.texts.has(path));
+		const kinds = added.map((path) => path.replace(/\/.*$/, "")).sort();
+		strictEqual(kinds.join(" "), expected);
+		strictEqual(texts.size, earlier.texts.size);
 	}
 });
