@@ -1,6 +1,7 @@
 import { fail } from "node:assert/strict";
 import * as domain from "../../src/index.ts";
 import {
+	changedLines,
 	dailyLines,
 	dayLine,
 	listedDays,
@@ -42,6 +43,16 @@ export function compareRunning({ events, ranges }: Scope): number {
 		const found = domain.runningEntries(events, { ...range, last });
 		const lines = listed.flatMap((each) => runningLines(each, range));
 		agree(found.map(runLine), lines.sort(), range);
+	}
+	return events.length * ranges.length;
+}
+
+export function compareChanged({ events, ranges }: Scope): number {
+	const listed = events.map(listedDays);
+	for (const range of ranges) {
+		const found = domain.changedEntries(events, range).map(dayLine);
+		const lines = listed.flatMap((each) => changedLines(each, range));
+		agree(found, lines.sort(), range);
 	}
 	return events.length * ranges.length;
 }

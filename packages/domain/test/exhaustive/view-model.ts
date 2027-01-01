@@ -1,4 +1,5 @@
-import type * as domain from "../../src/index.ts";
+import * as domain from "../../src/index.ts";
+import { accepted } from "../schedule-values.ts";
 import { openDaysOf, runs } from "./span-model.ts";
 
 function padded(value: number): string {
@@ -85,4 +86,35 @@ export function runningLines(
 		.map(({ day }) =>
 			runLine({ firstDay: day, lastDay: last?.day ?? day, event }),
 		);
+}
+
+function endingOf(
+	{ schedule }: domain.Scheduled,
+	held: domain.OpenDay,
+): domain.Schedule {
+	return schedule.kind === "spanned"
+		? schedule
+		: accepted(
+				domain.dated(schedule.occurrences.filter((each) => each === held)),
+			);
+}
+
+export function changedLines(
+	{ event, days, run }: ListedDays,
+	range: domain.DayRange,
+): string[] {
+	const waits = (held: domain.OpenDay, status: domain.Status): boolean =>
+		status === "postponed" &&
+		held.day < range.first &&
+		!domain.hasEnded(endingOf(event, held), range.first);
+	if (run !== undefined && !days.some(isHeld)) {
+		return days
+			.slice(0, 1)
+			.filter((each) => days.some(liesIn(range)) || waits(each, run.status))
+			.map((each) => wholeLine(event, run, each));
+	}
+	return days
+		.filter((each) => !isHeld(each))
+		.filter((each) => liesIn(range)(each) || waits(each, each.status))
+		.map((each) => lineOf(event, each));
 }
