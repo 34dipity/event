@@ -52,6 +52,7 @@ export {
 	permittedUses,
 } from "./image.ts";
 export type { Licence } from "./licence.ts";
+export { type MinuteOfDay, minuteOfDay } from "./minute-of-day.ts";
 export { type Names, names } from "./names.ts";
 export {
 	type Price,
@@ -72,10 +73,8 @@ export {
 	dated,
 	dayHours,
 	type Hours,
-	type MinuteOfDay,
 	type Moment,
 	meets,
-	minuteOfDay,
 	type Occurrence,
 	type OccurrenceFields,
 	type OpenDay,

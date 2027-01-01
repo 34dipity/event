@@ -365,6 +365,23 @@ test("spanning refuses a span that no schedule can hold", () => {
 	]);
 });
 
+function reasonOf(made: domain.Result<unknown, string>): string {
+	return made.ok ? "accepted" : made.reason;
+}
+
+test("spanning refuses a span of more than 3660 days", () => {
+	ok("spanning" in domain);
+	const cases: [string, domain.Span][] = [
+		["accepted", span(20_800, 24_459)],
+		["too-long", span(20_800, 24_460)],
+		["too-long", span(20_800, 60_800)],
+		["too-long", span(20_800, 24_460, [24_461])],
+	];
+	for (const [expected, fields] of cases) {
+		strictEqual(reasonOf(domain.spanning(fields)), expected);
+	}
+});
+
 test("spanning gives each day of a shorter span the hours of that day", () => {
 	ok("spanning" in domain);
 	const eve = { start: at(10), end: at(15), lastEntry: at(14, 30) };

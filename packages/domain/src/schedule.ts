@@ -1,25 +1,7 @@
 import { assume, type Brand } from "./brand.ts";
 import { type DayNumber, daysFrom } from "./calendar.ts";
+import { MINUTES_IN_A_DAY, type MinuteOfDay } from "./minute-of-day.ts";
 import { accept, type Result, refuse } from "./result.ts";
-
-export type MinuteOfDay = Brand<number, "MinuteOfDay">;
-
-const MINUTES_IN_A_DAY = 1440;
-const MINUTES_IN_TWO_DAYS = 2 * MINUTES_IN_A_DAY;
-
-function isMinuteOfDay(value: number): value is MinuteOfDay {
-	return Number.isInteger(value) && value >= 0 && value < MINUTES_IN_TWO_DAYS;
-}
-
-export function minuteOfDay(
-	hour: number,
-	minute: number,
-): MinuteOfDay | undefined {
-	const whole = Number.isInteger(hour) && Number.isInteger(minute);
-	const total = hour * 60 + minute + 0;
-	const known = whole && minute >= 0 && minute < 60 && isMinuteOfDay(total);
-	return known ? total : undefined;
-}
 
 export interface Moment {
 	readonly day: DayNumber;
@@ -175,6 +157,7 @@ export type Schedule = Dated | Run;
 export type SpanRefusal =
 	| TimeRefusal
 	| "last-before-first"
+	| "too-long"
 	| "closed-day-outside-span"
 	| "closed-day-repeated"
 	| "no-open-day"
@@ -198,18 +181,25 @@ function statedClosures(span: Span): readonly DayNumber[] {
 	return span.closedDays ?? [];
 }
 
-function periodRefusal(span: Span, days: number): SpanRefusal | undefined {
-	const closed = statedClosures(span);
+const LONGEST_SPAN_IN_DAYS = 3660;
+
+function lengthRefusal(span: Span): SpanRefusal | undefined {
+	const days = lengthOf(span);
 	if (days < 1) {
 		return "last-before-first";
 	}
+	return days > LONGEST_SPAN_IN_DAYS ? "too-long" : undefined;
+}
+
+function closureRefusal(span: Span): SpanRefusal | undefined {
+	const closed = statedClosures(span);
 	if (closed.some((day) => outside(span, day))) {
 		return "closed-day-outside-span";
 	}
 	if (new Set(closed).size < closed.length) {
 		return "closed-day-repeated";
 	}
-	return closed.length === days ? "no-open-day" : undefined;
+	return closed.length === lengthOf(span) ? "no-open-day" : undefined;
 }
 
 function specialRefusal(span: Span): SpanRefusal | undefined {
@@ -247,9 +237,14 @@ function startRefusal(span: Span): SpanRefusal | undefined {
 	return shared ? "start-repeated" : undefined;
 }
 
-function spanRefusal(span: Span, days: number): SpanRefusal | undefined {
-	const period = periodRefusal(span, days) ?? timeRefusal(span);
-	return period ?? specialRefusal(span) ?? startRefusal(span);
+function spanRefusal(span: Span): SpanRefusal | undefined {
+	return (
+		lengthRefusal(span) ??
+		closureRefusal(span) ??
+		timeRefusal(span) ??
+		specialRefusal(span) ??
+		startRefusal(span)
+	);
 }
 
 export interface OpenDay extends DayHoursFields {
@@ -296,12 +291,13 @@ function runOf(span: Span): Run {
 }
 
 export function spanning(span: Span): Result<Schedule, SpanRefusal> {
-	const days = lengthOf(span);
-	const refusal = spanRefusal(span, days);
+	const refusal = spanRefusal(span);
 	if (refusal !== undefined) {
 		return refuse(refusal);
 	}
-	return days < SHORTEST_RUN_IN_DAYS ? eachOpenDay(span) : accept(runOf(span));
+	return lengthOf(span) < SHORTEST_RUN_IN_DAYS
+		? eachOpenDay(span)
+		: accept(runOf(span));
 }
 
 export interface DayRange {
