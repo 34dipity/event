@@ -7,12 +7,14 @@ export type WebAddressRefusal =
 	"not-https" | "malformed-host" | "missing-path" | "forbidden-path-character";
 
 const SCHEME = "https://";
+const LONGEST_HOST = 253;
 const HOST =
-	/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z](?:[a-z0-9-]*[a-z0-9])?$/;
+	/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const FORBIDDEN_IN_PATH = /[^/]/;
 
 function hostRefusal(host: string): WebAddressRefusal | undefined {
-	return HOST.test(host) ? undefined : "malformed-host";
+	const known = host.length <= LONGEST_HOST && HOST.test(host);
+	return known ? undefined : "malformed-host";
 }
 
 function pathRefusal(path: string): WebAddressRefusal | undefined {

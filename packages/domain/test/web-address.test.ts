@@ -38,6 +38,19 @@ test("webAddress refuses a host that is no domain name", () => {
 	}
 });
 
+test("webAddress accepts labels of 63 characters and hosts of 253", () => {
+	ok("webAddress" in domain);
+	const label = "a".repeat(63);
+	const labels = `${label}.`.repeat(3);
+	const longest = `${labels}${"b".repeat(61)}`;
+	for (const host of [`${label}.example`, `market.${label}`, longest]) {
+		accepts(`https://${host}/`);
+	}
+	for (const host of [`a${label}.example`, `market.a${label}`, `${longest}b`]) {
+		refuses(`https://${host}/`, "malformed-host");
+	}
+});
+
 test("webAddress refuses an address without a path", () => {
 	ok("webAddress" in domain);
 	refuses("https://market.example", "missing-path");
