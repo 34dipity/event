@@ -32,7 +32,8 @@ export function occurrence(
 	fields: OccurrenceFields,
 ): Result<Occurrence, OccurrenceRefusal> {
 	const moments = fields.previous.map((each) => [each.day, each.start]);
-	const refusal = timeRefusal(fields) ?? previousRefusal(moments);
+	const current = [fields.day, fields.start];
+	const refusal = timeRefusal(fields) ?? previousRefusal(moments, current);
 	if (refusal !== undefined) {
 		return refuse(refusal);
 	}

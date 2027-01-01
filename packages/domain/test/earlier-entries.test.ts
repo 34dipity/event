@@ -54,6 +54,30 @@ test("occurrence refuses two equal neighbors among its earlier moments", () => {
 	strictEqual(reasonOf(domain.occurrence(late)), "end-not-after-start");
 });
 
+test("occurrence refuses a newest earlier moment that changes nothing", () => {
+	ok("occurrence" in domain);
+	const same = moment(20_834, 19);
+	const cases: [string, domain.Moment[]][] = [
+		["previous-unchanged", [same]],
+		["previous-unchanged", [moment(20_834)]],
+		["previous-unchanged", [moment(20_827, 19), same]],
+		["accepted", [moment(20_834, 18)]],
+		["accepted", [moment(20_833, 19)]],
+		["accepted", [moment(20_835)]],
+		["accepted", [same, moment(20_827, 19)]],
+		["previous-repeated", [same, same]],
+	];
+	for (const [expected, previous] of cases) {
+		const made = domain.occurrence({ ...evening, previous });
+		strictEqual(reasonOf(made), expected);
+	}
+	const untimed = { ...evening, start: undefined };
+	const stated = domain.occurrence({ ...untimed, previous: [same] });
+	strictEqual(reasonOf(stated), "accepted");
+	const unstated = { ...untimed, previous: [moment(20_834)] };
+	strictEqual(reasonOf(domain.occurrence(unstated)), "previous-unchanged");
+});
+
 const week = span(20_800, 20_806);
 
 test("spanning keeps its earlier periods in the given order", () => {

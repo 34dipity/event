@@ -13,12 +13,18 @@ export interface Period {
 
 type Parts = readonly (number | undefined)[];
 
-export type PreviousRefusal = "previous-repeated";
+export type PreviousRefusal = "previous-repeated" | "previous-unchanged";
 
 export function previousRefusal(
 	previous: readonly Parts[],
+	current: Parts,
 ): PreviousRefusal | undefined {
 	const entries = previous.map((parts) => parts.join());
-	const repeated = entries.slice(1).some((entry, at) => entry === entries[at]);
-	return repeated ? "previous-repeated" : undefined;
+	if (entries.slice(1).some((entry, at) => entry === entries[at])) {
+		return "previous-repeated";
+	}
+	const unchanged = previous
+		.at(-1)
+		?.every((part, at) => (part ?? current[at]) === current[at]);
+	return unchanged ? "previous-unchanged" : undefined;
 }
