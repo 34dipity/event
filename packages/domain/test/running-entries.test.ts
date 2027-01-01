@@ -1,7 +1,7 @@
-import { deepStrictEqual, ok } from "node:assert/strict";
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../src/index.ts";
-import { between, day, span } from "./schedule-values.ts";
+import { between, day, STATUSES, span } from "./schedule-values.ts";
 import { event, lasting, listed, once } from "./view-values.ts";
 
 test("runningEntries lists a run that opened before the range", () => {
@@ -46,4 +46,40 @@ test("runningEntries lists no occurrence and no shorter span", () => {
 		entries.map((each) => each.event),
 		events.slice(2),
 	);
+});
+
+test("runningEntries needs a day of the range on which the run takes place", () => {
+	ok("runningEntries" in domain);
+	const closed = [20_825, 20_822];
+	const cancelledDays = [20_827, 20_824].map(day);
+	const run = lasting(span(20_820, 20_827, closed), { cancelledDays });
+	const fair = event("a", run);
+	const cases: [first: number, last: number | undefined, count: number][] = [
+		[20_822, 20_822, 0],
+		[20_822, 20_823, 1],
+		[20_823, 20_823, 1],
+		[20_824, 20_825, 0],
+		[20_824, 20_826, 1],
+		[20_824, undefined, 1],
+		[20_826, undefined, 1],
+		[20_827, 20_830, 0],
+		[20_827, undefined, 0],
+	];
+	for (const [first, last, count] of cases) {
+		const range = {
+			first: day(first),
+			last: last === undefined ? undefined : day(last),
+		};
+		strictEqual(domain.runningEntries([fair], range).length, count);
+	}
+});
+
+test("runningEntries lists no run that is cancelled or postponed", () => {
+	ok("runningEntries" in domain);
+	const found = STATUSES.filter((status) => {
+		const fair = event("a", lasting(span(20_820, 20_827), { status }));
+		const range = between(20_821, 20_822);
+		return domain.runningEntries([fair], range).length === 1;
+	});
+	deepStrictEqual(found, ["scheduled", "rescheduled", "movedOnline"]);
 });

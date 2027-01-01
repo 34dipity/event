@@ -1,13 +1,22 @@
 import type { DayNumber } from "./calendar.ts";
 import type { OpenRange } from "./requested-days.ts";
 import type { Scheduled } from "./scheduled.ts";
-import { isRun } from "./spanned.ts";
-import { openingDay } from "./taking-place.ts";
+import { isRun, type Spanned } from "./spanned.ts";
+import { daysOffFrom, openingDay, takesPlace } from "./taking-place.ts";
 
 export interface RunEntry<Event extends Scheduled> {
 	readonly firstDay: DayNumber;
 	readonly lastDay: DayNumber;
 	readonly event: Event;
+}
+
+function isUnderWay(run: Spanned, { first, last }: OpenRange): boolean {
+	const next = first + daysOffFrom(run, first);
+	return (
+		takesPlace(run.status) &&
+		openingDay(run) < first &&
+		next <= Math.min(run.lastDay, last ?? run.lastDay)
+	);
 }
 
 export function runningEntries<Event extends Scheduled>(
@@ -16,13 +25,12 @@ export function runningEntries<Event extends Scheduled>(
 ): readonly RunEntry<Event>[] {
 	return events.flatMap((event) => {
 		const { schedule } = event;
-		if (schedule.kind === "dated" || !isRun(schedule)) {
-			return [];
-		}
-		const firstDay = openingDay(schedule);
-		const { lastDay } = schedule;
-		return firstDay < range.first && range.first <= lastDay
-			? [{ firstDay, lastDay, event }]
+		const isListed =
+			schedule.kind === "spanned" &&
+			isUnderWay(schedule, range) &&
+			isRun(schedule);
+		return isListed
+			? [{ firstDay: openingDay(schedule), lastDay: schedule.lastDay, event }]
 			: [];
 	});
 }
