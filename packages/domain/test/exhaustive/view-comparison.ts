@@ -1,6 +1,12 @@
 import { fail } from "node:assert/strict";
 import * as domain from "../../src/index.ts";
-import { dailyLines, dayLine, listedDays } from "./view-model.ts";
+import {
+	dailyLines,
+	dayLine,
+	listedDays,
+	runLine,
+	runningLines,
+} from "./view-model.ts";
 import type { Scope } from "./view-scope.ts";
 
 function agree(
@@ -24,6 +30,18 @@ export function compareDaily({ events, ranges }: Scope): number {
 		const found = domain.dailyEntries(events, range).map(dayLine);
 		const lines = listed.flatMap((each) => dailyLines(each, range));
 		agree(found, lines.sort(), range);
+	}
+	return events.length * ranges.length;
+}
+
+export function compareRunning({ events, ranges }: Scope): number {
+	const listed = events.map(listedDays);
+	const end = ranges.at(-1)?.last;
+	for (const range of ranges) {
+		const last = range.last === end ? undefined : range.last;
+		const found = domain.runningEntries(events, { ...range, last });
+		const lines = listed.flatMap((each) => runningLines(each, range));
+		agree(found.map(runLine), lines.sort(), range);
 	}
 	return events.length * ranges.length;
 }

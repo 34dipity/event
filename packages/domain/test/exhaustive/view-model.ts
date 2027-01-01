@@ -12,6 +12,11 @@ export function dayLine(entry: domain.DayEntry<domain.Scheduled>): string {
 	return [padded(day), place, event.id, end, lastDay, status].join(" ");
 }
 
+export function runLine(entry: domain.RunEntry<domain.Scheduled>): string {
+	const { firstDay, lastDay, event } = entry;
+	return [padded(lastDay), event.id, firstDay].join(" ");
+}
+
 export interface ListedDays {
 	readonly event: domain.Scheduled;
 	readonly days: readonly domain.OpenDay[];
@@ -66,4 +71,18 @@ export function dailyLines(
 		.filter((each) => each === opening)
 		.filter(liesIn(range))
 		.map((each) => wholeLine(event, run, each));
+}
+
+export function runningLines(
+	{ event, days, run }: ListedDays,
+	range: domain.DayRange,
+): string[] {
+	const held = run === undefined ? [] : days.filter(isHeld);
+	const last = days.at(-1);
+	return held
+		.slice(0, 1)
+		.filter(({ day }) => day < range.first && held.some(liesIn(range)))
+		.map(({ day }) =>
+			runLine({ firstDay: day, lastDay: last?.day ?? day, event }),
+		);
 }
