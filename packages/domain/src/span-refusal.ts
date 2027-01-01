@@ -1,6 +1,6 @@
 import type { DayNumber } from "./calendar.ts";
 import type { TimeRefusal } from "./hours.ts";
-import { type Span, statedClosures } from "./span.ts";
+import { lengthOf, type Span, statedClosures } from "./span.ts";
 
 export type SpanRefusal =
 	| "last-before-first"
@@ -17,15 +17,42 @@ export type SpanRefusal =
 	| "cancelled-day-outside-span"
 	| "cancelled-day-closed"
 	| "cancelled-day-repeated"
+	| "every-open-day-cancelled"
 	| "previous-unstated"
 	| "previous-reversed";
+
+const LONGEST_SPAN_IN_DAYS = 3660;
+
+export function lengthRefusal(span: Span): SpanRefusal | undefined {
+	const days = lengthOf(span);
+	if (days < 1) {
+		return "last-before-first";
+	}
+	if (days === 1) {
+		return "single-day";
+	}
+	return days > LONGEST_SPAN_IN_DAYS ? "too-long" : undefined;
+}
 
 export function outside(span: Span, day: number): boolean {
 	return day < span.firstDay || day > span.lastDay;
 }
 
-export function repeats(days: readonly DayNumber[]): boolean {
+function repeats(days: readonly DayNumber[]): boolean {
 	return new Set(days).size < days.length;
+}
+
+export function closureRefusal(span: Span): SpanRefusal | undefined {
+	const closed = statedClosures(span);
+	if (closed.some((day) => outside(span, day))) {
+		return "closed-day-outside-span";
+	}
+	if (repeats(closed)) {
+		return "closed-day-repeated";
+	}
+	const ends = [span.firstDay, span.lastDay];
+	const shut = ends.some((day) => closed.includes(day));
+	return shut ? "boundary-day-closed" : undefined;
 }
 
 export function listedRefusal(
@@ -40,4 +67,10 @@ export function listedRefusal(
 		return `${kind}-day-closed`;
 	}
 	return repeats(days) ? `${kind}-day-repeated` : undefined;
+}
+
+export function everyDayRefusal(span: Span): SpanRefusal | undefined {
+	const open = lengthOf(span) - statedClosures(span).length;
+	const every = span.cancelledDays.length === open;
+	return every ? "every-open-day-cancelled" : undefined;
 }

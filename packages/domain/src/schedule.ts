@@ -6,9 +6,11 @@ import { MINUTES_IN_A_DAY } from "./minute-of-day.ts";
 import { accept, type Result, refuse } from "./result.ts";
 import { hoursOn, lengthOf, type Span, statedClosures } from "./span.ts";
 import {
+	closureRefusal,
+	everyDayRefusal,
+	lengthRefusal,
 	listedRefusal,
 	outside,
-	repeats,
 	type SpanRefusal,
 } from "./span-refusal.ts";
 import type { Status } from "./status.ts";
@@ -16,32 +18,6 @@ import type { Status } from "./status.ts";
 export type Spanned = Brand<Span & { readonly kind: "spanned" }, "Spanned">;
 
 export type Schedule = Dated | Spanned;
-
-const LONGEST_SPAN_IN_DAYS = 3660;
-
-function lengthRefusal(span: Span): SpanRefusal | undefined {
-	const days = lengthOf(span);
-	if (days < 1) {
-		return "last-before-first";
-	}
-	if (days === 1) {
-		return "single-day";
-	}
-	return days > LONGEST_SPAN_IN_DAYS ? "too-long" : undefined;
-}
-
-function closureRefusal(span: Span): SpanRefusal | undefined {
-	const closed = statedClosures(span);
-	if (closed.some((day) => outside(span, day))) {
-		return "closed-day-outside-span";
-	}
-	if (repeats(closed)) {
-		return "closed-day-repeated";
-	}
-	const ends = [span.firstDay, span.lastDay];
-	const shut = ends.some((day) => closed.includes(day));
-	return shut ? "boundary-day-closed" : undefined;
-}
 
 function opensOn(span: Span, day: number): boolean {
 	const closed = statedClosures(span).some((each) => each === day);
@@ -81,6 +57,7 @@ function spanRefusal(span: Span): SpanRefusal | undefined {
 		listedRefusal(span, "special", specialDays) ??
 		startRefusal(span) ??
 		listedRefusal(span, "cancelled", span.cancelledDays) ??
+		everyDayRefusal(span) ??
 		periodRefusal(span)
 	);
 }

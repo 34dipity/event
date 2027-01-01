@@ -1,7 +1,15 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../src/index.ts";
-import { at, day, hours, period, reasonOf, span } from "./schedule-values.ts";
+import {
+	at,
+	day,
+	hours,
+	period,
+	reasonOf,
+	span,
+	unstatedSpan,
+} from "./schedule-values.ts";
 
 test("spanning keeps the cancelled days of a span in their order", () => {
 	ok("spanning" in domain);
@@ -58,4 +66,28 @@ test("spanning refuses a cancelled day that is closed or repeated", () => {
 	const twice = { ...wide, cancelledDays: [day(20_801), day(20_801)] };
 	const unstated = domain.spanning({ ...twice, previous: [period()] });
 	strictEqual(reasonOf(unstated), "cancelled-day-repeated");
+});
+
+test("spanning refuses a span whose open days are all cancelled", () => {
+	ok("spanning" in domain);
+	const cases: [string, number[], number[]][] = [
+		["every-open-day-cancelled", [], [20_800, 20_801, 20_802]],
+		["every-open-day-cancelled", [20_801], [20_802, 20_800]],
+		["accepted", [], [20_800, 20_802]],
+		["accepted", [20_801], [20_800]],
+		["accepted", [20_801], [20_802]],
+		["cancelled-day-repeated", [], [20_800, 20_801, 20_801]],
+		["cancelled-day-closed", [20_801], [20_801, 20_802]],
+	];
+	for (const [expected, closed, cancelled] of cases) {
+		const fields = span(20_800, 20_802, closed);
+		const cancelledDays = cancelled.map(day);
+		const made = domain.spanning({ ...fields, cancelledDays });
+		strictEqual(reasonOf(made), expected);
+	}
+	const unstated = unstatedSpan(20_800, 20_801);
+	const both = { ...unstated, cancelledDays: [day(20_800), day(20_801)] };
+	strictEqual(reasonOf(domain.spanning(both)), "every-open-day-cancelled");
+	const earlier = domain.spanning({ ...both, previous: [period()] });
+	strictEqual(reasonOf(earlier), "every-open-day-cancelled");
 });
