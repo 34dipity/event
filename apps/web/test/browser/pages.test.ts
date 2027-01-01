@@ -1,6 +1,6 @@
 import { deepStrictEqual } from "node:assert/strict";
 import { test } from "node:test";
-import type { Browser } from "playwright-core";
+import type { Browser, Page } from "playwright-core";
 import { serveBuiltSite } from "../build/built-site.ts";
 import { alike, byEngine, inEveryEngine } from "./browsers.ts";
 import { findings } from "./findings.ts";
@@ -309,6 +309,33 @@ test("the page about the coverage lists its platforms in a row on a wide window"
 			platforms: [
 				[0, 0, 0],
 				[-48, -48, -48],
+			],
+		}),
+	);
+});
+
+test("a rule and the title of a section stand close to its text", async () => {
+	const address = new URL("/about", origin).href;
+	const widths = [390, 1440];
+	const read = async (browser: Browser): Promise<unknown> => {
+		const visit = (page: Page): Promise<unknown> => page.goto(address);
+		const { light, dark } = await looks(browser, "h2", visit);
+		const titles = await places(browser, address, "h2", widths);
+		return {
+			looks: [light.rest, dark.rest],
+			heights: titles.map(([, top = 0, , bottom = 0]) => bottom - top),
+			gaps: await gaps(browser, address, "h2, h2 + p", widths),
+		};
+	};
+	const ruled = "ink text; ink border of 2px 0px 0px";
+	deepStrictEqual(
+		await inEveryEngine(read),
+		alike({
+			looks: [ruled, ruled],
+			heights: [52, 52],
+			gaps: [
+				[8, 48, 8, 48, 8, 48, 8],
+				[8, 64, 8, 64, 8, 64, 8],
 			],
 		}),
 	);

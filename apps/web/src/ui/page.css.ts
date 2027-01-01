@@ -17,6 +17,7 @@ export const page = style({
 
 export const columns = style({
 	display: "grid",
+	alignItems: "start",
 	gap: token("space-8"),
 	"@media": {
 		[WIDE]: {
@@ -26,11 +27,7 @@ export const columns = style({
 	},
 });
 
-export const titleColumn = style({
-	display: "grid",
-	alignContent: "start",
-	gap: token("space-4"),
-});
+export const titleColumn = style({ display: "grid", gap: token("space-4") });
 
 export const sections = style({
 	display: "grid",
@@ -41,4 +38,12 @@ export const sections = style({
 export const pageTitle = style({
 	font: token("text-heading-1-narrow"),
 	"@media": { [WIDE]: { font: token("text-heading-1") } },
+});
+
+export const section = style({ display: "grid", gap: token("space-2") });
+
+export const sectionTitle = style({
+	paddingBlockStart: token("space-4"),
+	borderBlockStart: `${token("border-thick")} solid`,
+	font: token("text-heading-2"),
 });

@@ -1,4 +1,5 @@
 import type { ReactElement, ReactNode } from "react";
+import { section, sectionTitle } from "./page.css.ts";
 
 export function PageSection({
 	title,
@@ -8,8 +9,8 @@ export function PageSection({
 	readonly children: ReactNode;
 }): ReactElement {
 	return (
-		<section>
-			<h2>{title}</h2>
+		<section className={section}>
+			<h2 className={sectionTitle}>{title}</h2>
 			{children}
 		</section>
 	);
