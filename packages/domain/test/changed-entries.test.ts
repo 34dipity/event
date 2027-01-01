@@ -1,8 +1,8 @@
 import { deepStrictEqual, ok } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../src/index.ts";
-import { at, between, day, STATUSES } from "./schedule-values.ts";
-import { event, listed, once, shown } from "./view-values.ts";
+import { at, between, day, STATUSES, span } from "./schedule-values.ts";
+import { event, lasting, listed, once, shown } from "./view-values.ts";
 
 test("changedEntries lists each cancelled or postponed occurrence", () => {
 	ok("changedEntries" in domain);
@@ -51,9 +51,11 @@ test("changedEntries keeps a postponed entry until it has ended", () => {
 	ok("changedEntries" in domain);
 	const status = "postponed";
 	const late = once(20_810, { status, start: at(25) });
+	const parts: Partial<domain.Span> = { status, cancelledDays: [day(20_811)] };
 	const cases: [schedule: domain.Schedule, entries: string[]][] = [
 		[listed(once(20_810, { status })), ["20810 unstated a"]],
 		[listed(late), ["20810 1500 a"]],
+		[lasting(span(20_810, 20_812), parts), ["20810 600 a", "20812 600 a"]],
 	];
 	const year = Array.from({ length: 366 }, (_, index) => 20_820 + index);
 	for (const [schedule, entries] of cases) {
@@ -80,4 +82,22 @@ test("changedEntries judges the end of each occurrence alone", () => {
 	const range = between(20_820, 20_830);
 	const entries = domain.changedEntries([event("a", whole)], range);
 	deepStrictEqual(shown(entries), ["20813 unstated a"]);
+});
+
+test("changedEntries lists each changed day of a shorter span", () => {
+	ok("changedEntries" in domain);
+	const week = span(20_820, 20_826, [20_822]);
+	const changed = (status: domain.Status): string[] => {
+		const cancelledDays = [20_820, 20_823].map(day);
+		const fair = event("a", lasting(week, { cancelledDays, status }));
+		const entries = domain.changedEntries([fair], between(20_822, 20_824));
+		return entries.map((each) => `${each.day} ${each.status}`);
+	};
+	deepStrictEqual(changed("scheduled"), ["20823 cancelled"]);
+	deepStrictEqual(changed("cancelled"), ["20823 cancelled", "20824 cancelled"]);
+	deepStrictEqual(changed("postponed"), [
+		"20821 postponed",
+		"20823 cancelled",
+		"20824 postponed",
+	]);
 });
