@@ -1,0 +1,39 @@
+{
+	"space": {
+		"$type": "dimension",
+		"1": { "$value": { "value": 0.25, "unit": "rem" } },
+		"2": { "$value": { "value": 0.5, "unit": "rem" } },
+		"3": { "$value": { "value": 0.75, "unit": "rem" } },
+		"4": { "$value": { "value": 1, "unit": "rem" } },
+		"6": { "$value": { "value": 1.5, "unit": "rem" } },
+		"8": { "$value": { "value": 2, "unit": "rem" } },
+		"12": { "$value": { "value": 3, "unit": "rem" } },
+		"16": { "$value": { "value": 4, "unit": "rem" } },
+		"24": { "$value": { "value": 6, "unit": "rem" } }
+	},
+	"radius": {
+		"$type": "dimension",
+		"none": { "$value": { "value": 0, "unit": "px" } },
+		"full": { "$value": { "value": 9999, "unit": "px" } }
+	},
+	"border": {
+		"$type": "dimension",
+		"thin": { "$value": { "value": 1, "unit": "px" } },
+		"thick": { "$value": { "value": 2, "unit": "px" } },
+		"focus": { "$value": { "value": 3, "unit": "px" } }
+	},
+	"target": {
+		"$type": "dimension",
+		"min": { "$value": { "value": 48, "unit": "px" } }
+	},
+	"measure": {
+		"$type": "dimension",
+		"reading": { "$value": { "value": 45, "unit": "rem" } }
+	},
+	"column": {
+		"$type": "dimension",
+		"spine": { "$value": { "value": 17.5, "unit": "rem" } },
+		"main": { "$value": { "value": 56.5, "unit": "rem" } },
+		"time": { "$value": { "value": 12, "unit": "rem" } }
+	}
+}
