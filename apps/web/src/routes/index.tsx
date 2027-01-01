@@ -3,7 +3,7 @@ import { today } from "@event/application";
 import { type CivilDate, civilDate } from "@event/domain";
 import { createFileRoute } from "@tanstack/react-router";
 import type { ReactElement } from "react";
-import { page } from "../ui/page.css.ts";
+import { page, pageTitle } from "../ui/page.css.ts";
 
 const title = "今日からのイベント";
 
@@ -23,7 +23,7 @@ function FirstPage(): ReactElement {
 	const date = Route.useLoaderData();
 	return (
 		<main className={page}>
-			<h1>{title}</h1>
+			<h1 className={pageTitle}>{title}</h1>
 			<p>
 				<time dateTime={isoDate(date)}>
 					{`${date.year}年${date.month}月${date.day}日`}
