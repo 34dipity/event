@@ -21,3 +21,8 @@ export function visitIn(
 	const fields = { name: lineOf("ソラホール"), ...plain, area: areaOf(area) };
 	return { mode, venue: accepted(domain.venue({ ...fields, ...facts })) };
 }
+
+export function finds(row: domain.Row, query: string): boolean {
+	const { text } = domain.searchable(row);
+	return domain.findsEvery(text, domain.keywords(query));
+}

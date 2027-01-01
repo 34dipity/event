@@ -3,7 +3,7 @@ import { test } from "node:test";
 import * as domain from "../src/index.ts";
 import { lineOf } from "./checked-values.ts";
 import { areaTableOf, readingOf } from "./event-values.ts";
-import { rowWith, visitIn } from "./row-values.ts";
+import { finds, rowWith, visitIn } from "./row-values.ts";
 
 test("searchable offers the names, the readings, and the organizers of an event", () => {
 	ok("searchable" in domain);
@@ -91,4 +91,25 @@ test("searchable offers an area from its prefecture, its city, and its ward", ()
 		strictEqual(domain.searchable(row).text.fromStart, expected.fromStart);
 	}
 	strictEqual(domain.searchable(rowWith({})).text.fromStart, "");
+});
+
+test("searchable keeps a word about Kyoto away from a venue in Tokyo", () => {
+	ok("searchable" in domain);
+	const table = areaTableOf(
+		["13", "東京都"],
+		["13101", "冬森区"],
+		["26", "京都府"],
+		["26201", "若葉野市"],
+	);
+	const queries = ["東京", "東京都", "冬森", "京都", "京都府", "若葉野"];
+	const venues: [area: string, address: string, found: string][] = [
+		["13101", "東京都冬森区星見町1-2", "東京 東京都 冬森"],
+		["13", "東京都冬森区星見町1-2 京都会館", "東京 東京都 冬森 京都"],
+		["26201", "京都府若葉野市星見町1-2", "京都 京都府 若葉野"],
+	];
+	for (const [area, text, found] of venues) {
+		const address = lineOf(text);
+		const row = rowWith({ attendance: visitIn(area, { address }) }, table);
+		strictEqual(queries.filter((query) => finds(row, query)).join(" "), found);
+	}
 });
