@@ -1,5 +1,6 @@
-import { ok, strictEqual } from "node:assert/strict";
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
+import { assert, integer, property } from "fast-check";
 import * as domain from "../src/index.ts";
 
 test("dayNumber accepts the whole days that Temporal.PlainDate represents", () => {
@@ -11,4 +12,22 @@ test("dayNumber accepts the whole days that Temporal.PlainDate represents", () =
 	strictEqual(domain.dayNumber(100_000_001), undefined);
 	strictEqual(domain.dayNumber(0.5), undefined);
 	strictEqual(domain.dayNumber(Number.NaN), undefined);
+});
+
+test("civilDate agrees with the ISO calendar for every day number", () => {
+	ok("civilDate" in domain);
+	const epoch = Temporal.PlainDate.from("1970-01-01");
+	assert(
+		property(integer({ min: -100_000_000, max: 100_000_000 }), (days) => {
+			const day = domain.dayNumber(days);
+			ok(day !== undefined);
+			const expected = epoch.add({ days });
+			deepStrictEqual(domain.civilDate(day), {
+				year: expected.year,
+				month: expected.month,
+				day: expected.day,
+			});
+		}),
+		{ numRuns: 2000 },
+	);
 });

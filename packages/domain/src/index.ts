@@ -1,1 +1,6 @@
-export { type DayNumber, dayNumber } from "./calendar.ts";
+export {
+	type CivilDate,
+	civilDate,
+	type DayNumber,
+	dayNumber,
+} from "./calendar.ts";

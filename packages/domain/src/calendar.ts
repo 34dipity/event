@@ -11,3 +11,35 @@ function isDayNumber(value: number): value is DayNumber {
 export function dayNumber(value: number): DayNumber | undefined {
 	return isDayNumber(value) ? value : undefined;
 }
+
+export interface CivilDate {
+	readonly year: number;
+	readonly month: number;
+	readonly day: number;
+}
+
+const DAYS_PER_ERA = 146_097;
+const DAYS_FROM_ERA_START_TO_EPOCH = 719_468;
+
+export function civilDate(day: DayNumber): CivilDate {
+	const shifted = day + DAYS_FROM_ERA_START_TO_EPOCH;
+	const era = Math.floor(shifted / DAYS_PER_ERA);
+	const dayOfEra = shifted - era * DAYS_PER_ERA;
+	const yearOfEra = Math.floor(
+		(dayOfEra -
+			Math.floor(dayOfEra / 1460) +
+			Math.floor(dayOfEra / 36_524) -
+			Math.floor(dayOfEra / 146_096)) /
+			365,
+	);
+	const dayOfYear =
+		dayOfEra -
+		(365 * yearOfEra + Math.floor(yearOfEra / 4) - Math.floor(yearOfEra / 100));
+	const monthFromMarch = Math.floor((5 * dayOfYear + 2) / 153);
+	const month = monthFromMarch < 10 ? monthFromMarch + 3 : monthFromMarch - 9;
+	return {
+		year: yearOfEra + era * 400 + (month <= 2 ? 1 : 0),
+		month,
+		day: dayOfYear - Math.floor((153 * monthFromMarch + 2) / 5) + 1,
+	};
+}
