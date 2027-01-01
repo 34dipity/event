@@ -70,6 +70,8 @@ test("searchable finds the postal code and the names behind it from their start"
 		["〒123-4567青葉市西区若月町1-2", "〒123-4567青葉市西区", "葉市 67青葉"],
 		["〒123-4567 若月町1-2", "123-4567 西区若月町1-2 月町", "67若月"],
 		["星見県青葉市西区若月町123-4567", "町123-4567 23-4567", "葉市"],
+		["〒123-4567　8番若月館", "123-4567 8番若月 番若", "67 78番"],
+		["1234-5678番若月館", "1234-5678 34-5678番", "78西区"],
 		["123-456若月館", "123-456 23-456若月", "56西区"],
 		["12-4567若月館", "12-4567 2-4567若月", "67西区"],
 	];
@@ -99,9 +101,16 @@ test("searchable finds a county and the town behind it from their start", () => 
 
 test("searchable keeps an address whole when neither a name nor a county starts it", () => {
 	ok("searchable" in domain);
-	for (const front of ["東", "郡", "大北月見野郡", "ソラの広場　月見郡"]) {
-		const row = rowAt("45301", `${front}冬森町若月1-2`);
-		const words = ["森町", `${front}冬森町若月1-2`];
+	const fronts = [
+		"東冬",
+		"郡冬",
+		"大北月見野郡冬",
+		"ソラの広場　月見郡冬",
+		"冬北月見野郡",
+	];
+	for (const front of fronts) {
+		const row = rowAt("45301", `${front}森町若月1-2`);
+		const words = ["森町", `${front}森町若月1-2`];
 		deepStrictEqual(
 			words.filter((word) => !finds(row, word)),
 			[],
