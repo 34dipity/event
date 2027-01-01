@@ -15,3 +15,17 @@ export function monthDay(month: number, day: number): MonthDay | undefined {
 		? undefined
 		: assume({ month, day });
 }
+
+function compareInYear(left: MonthDayFields, right: MonthDayFields): number {
+	return left.month - right.month || left.day - right.day;
+}
+
+export function isYearlyBetween(
+	date: MonthDayFields,
+	first: MonthDay,
+	last: MonthDay,
+): boolean {
+	const starts = compareInYear(first, date) <= 0;
+	const ends = compareInYear(date, last) <= 0;
+	return compareInYear(first, last) <= 0 ? starts && ends : starts || ends;
+}

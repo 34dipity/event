@@ -1,9 +1,16 @@
 import { civilDate, type DayNumber, daysBetween } from "./calendar.ts";
+import { isYearlyBetween, type MonthDay } from "./month-day.ts";
 import type { DayRange } from "./schedule.ts";
 import { fallsOn, type Weekday } from "./weekday.ts";
 
 interface RangeSelector extends DayRange {
 	readonly kind: "days";
+}
+
+interface YearlySelector {
+	readonly kind: "yearly";
+	readonly first: MonthDay;
+	readonly last: MonthDay;
 }
 
 interface WeekdaySelector {
@@ -16,7 +23,8 @@ interface PlainSelector {
 	readonly kind: "weekend" | "firstDay" | "lastDay";
 }
 
-export type DaySelector = RangeSelector | WeekdaySelector | PlainSelector;
+export type DaySelector =
+	RangeSelector | YearlySelector | WeekdaySelector | PlainSelector;
 
 function isWeekend(day: DayNumber): boolean {
 	return fallsOn(day, "saturday") || fallsOn(day, "sunday");
@@ -38,6 +46,10 @@ export function daysOf(
 	const inside = daysBetween(period.first, period.last);
 	if (selector.kind === "weekday") {
 		return inside.filter((day) => isNamed(selector, day));
+	}
+	if (selector.kind === "yearly") {
+		const { first, last } = selector;
+		return inside.filter((day) => isYearlyBetween(civilDate(day), first, last));
 	}
 	const days: Record<PlainSelector["kind"], readonly DayNumber[]> = {
 		weekend: inside.filter(isWeekend),

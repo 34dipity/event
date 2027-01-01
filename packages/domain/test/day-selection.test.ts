@@ -98,6 +98,29 @@ test("selectDays lists the weekdays with one ordinal in their month", () => {
 	}
 });
 
+test("selectDays lists the dates between two dates of every year", () => {
+	ok("selectDays" in domain);
+	const yearly = (from: [number, number], to: [number, number]) => {
+		const [first, last] = [domain.monthDay(...from), domain.monthDay(...to)];
+		ok(first !== undefined && last !== undefined);
+		return { kind: "yearly", first, last } as const;
+	};
+	const listed = [
+		[yearly([12, 31], [1, 2]), "2027-12-31 2028-01-01 2028-01-02"],
+		[yearly([2, 28], [2, 29]), "2027-02-28 2028-02-28 2028-02-29"],
+		[yearly([2, 2], [2, 2]), "2027-02-02 2028-02-02"],
+	] as const;
+	for (const [selector, expected] of listed) {
+		const found = selectedDates(selector, on(2027, 1, 3), on(2028, 12, 30));
+		strictEqual(found, expected);
+	}
+	const around = [on(2028, 2, 28), on(2028, 3, 3)] as const;
+	const almost = selectedDates(yearly([3, 2], [2, 29]), ...around);
+	strictEqual(almost, "2028-02-28 2028-02-29 2028-03-02 2028-03-03");
+	const whole = selectedDates(yearly([3, 2], [3, 1]), ...around);
+	strictEqual(whole, "2028-02-28 2028-02-29 2028-03-01 2028-03-02 2028-03-03");
+});
+
 test("selectDays lists the weekends and both ends of its period", () => {
 	ok("selectDays" in domain);
 	const listed = [
