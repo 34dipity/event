@@ -62,7 +62,7 @@ function periodOf(kinds: readonly Kind[]): domain.Span {
 	};
 }
 
-function everySpan(patterns: readonly Kind[][]): Scope {
+export function everySpan(patterns: readonly Kind[][]): Scope {
 	const made = patterns.map(periodOf).flatMap((each) =>
 		STATUSES.map((status) => {
 			const earlier = { firstDay: day(5), lastDay: undefined };
@@ -73,7 +73,7 @@ function everySpan(patterns: readonly Kind[][]): Scope {
 	return scopeOf(made, [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 400]);
 }
 
-function everyPattern(lengths: readonly number[]): Kind[][] {
+export function everyPattern(lengths: readonly number[]): Kind[][] {
 	return lengths.flatMap((length) => arrangements(KINDS, length));
 }
 
