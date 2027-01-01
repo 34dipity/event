@@ -64,10 +64,13 @@ test("areaTable refuses a ward without the city of its name", () => {
 	const other = namedAreaOf("45130", "月見市");
 	const town = namedAreaOf("45301", "星見町");
 	const refused = { ok: false, reason: "city-missing" };
+	const wide = namedAreaOf("45103", "星見市青葉区");
 	for (const others of [[], [other], [town], [shore, farCity]]) {
 		deepStrictEqual(domain.areaTable([stars, ward, ...others]), refused);
+		deepStrictEqual(domain.areaTable([stars, wide, ...others]), refused);
 	}
-	const value = [stars, city, ward, shore, special];
+	const district = namedAreaOf("45302", "花市東区町");
+	const value = [stars, city, ward, wide, district, shore, special];
 	deepStrictEqual(domain.areaTable(value), { ok: true, value });
 });
 
