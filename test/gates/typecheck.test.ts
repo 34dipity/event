@@ -28,3 +28,14 @@ test("the type check rejects a network call in the domain", () => {
 		/calls-fetch\.ts\(2,9\): error TS2304: Cannot find name 'fetch'/,
 	);
 });
+
+test("the type check rejects a domain file that reaches into the adapters", () => {
+	match(checkPlantedDefects(), /imports-adapters\.ts\(1,29\): error TS6307/);
+});
+
+test("the type check rejects a package the domain does not declare", () => {
+	match(
+		checkPlantedDefects(),
+		/imports-undeclared-package\.ts\(1,29\): error TS2307/,
+	);
+});
