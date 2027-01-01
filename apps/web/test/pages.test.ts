@@ -38,12 +38,23 @@ test("the name of the site never counts as the link of the open page", async () 
 	doesNotMatch(attributes, /aria-current/);
 });
 
+function plainText(markup = ""): string {
+	return markup.replaceAll(/<[^>]*>/g, "");
+}
+
 function linksIn(landmark: string, document: string): string[] {
 	const markup =
 		new RegExp(`<${landmark}[ >].*</${landmark}>`).exec(document)?.[0] ?? "";
 	return [...markup.matchAll(/<a [^>]*href="([^"]+)"[^>]*>(.*?)<\/a>/g)].map(
-		([, address, content = ""]) =>
-			`${content.replaceAll(/<[^>]*>/g, "")} ${address}`,
+		([, address, content]) => `${plainText(content)} ${address}`,
+	);
+}
+
+async function markedLinks(path: string): Promise<string[]> {
+	const document = await (await fetch(new URL(path, origin))).text();
+	const marked = /<a [^>]*aria-current="page"[^>]*>(.*?)<\/a>/g;
+	return [...document.matchAll(marked)].map(([, content]) =>
+		plainText(content),
 	);
 }
 
@@ -51,6 +62,10 @@ test("the header names its navigation and leads to each part of the site", async
 	const document = await (await fetch(origin)).text();
 	match(document, /<header.*<nav [^>]*aria-label="メイン".*<\/header>/);
 	deepStrictEqual(linksIn("header", document), ["event /", "イベント /"]);
+});
+
+test("the navigation marks the part of the site that holds the open page", async () => {
+	deepStrictEqual(await markedLinks("/"), ["イベント"]);
 });
 
 test("the server answers only GET and HEAD requests", async () => {

@@ -40,7 +40,7 @@ function Document({
 function Frame(): ReactElement {
 	return (
 		<>
-			<SiteHeader />
+			<SiteHeader openPart="events" />
 			<main>
 				<Outlet />
 			</main>
