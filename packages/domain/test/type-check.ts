@@ -46,3 +46,19 @@ export function withoutError(
 	const lines = refused.map((found) => Number(found[1]));
 	return functions.filter((_, place) => !lines.includes(place + 2));
 }
+
+export type Part = readonly [fact: string, part: string, ...plain: string[]];
+
+export function acceptedPlainValues(parts: readonly Part[]): string[] {
+	const functions = parts.flatMap(([fact, part, ...values]) =>
+		values.map((plain) => `(held: ${plain}): ${fact}["${part}"] => held`),
+	);
+	return withoutError(functions, "TS2322");
+}
+
+export function acceptedOmissions(parts: readonly Part[]): string[] {
+	const functions = parts.map(
+		([fact, part]) => `(held: Omit<${fact}, "${part}">): ${fact} => held`,
+	);
+	return withoutError(functions, "TS2741");
+}

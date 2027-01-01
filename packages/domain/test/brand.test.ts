@@ -1,6 +1,13 @@
 import { deepStrictEqual, match, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
-import { check, domain, withoutError } from "./type-check.ts";
+import {
+	acceptedOmissions,
+	acceptedPlainValues,
+	check,
+	domain,
+	type Part,
+	withoutError,
+} from "./type-check.ts";
 
 test("the type check refuses a changed copy of an occurrence as an occurrence", () => {
 	const result = check([
@@ -148,7 +155,6 @@ const CHECKED_FACTS: [plain: string, checked: string][] = [
 	["readonly [d.Category, ...d.Category[]]", "Categories"],
 	["{ kind: 'permission'; uses: readonly d.ImageUse[] }", "Permission"],
 	["readonly [d.Source, ...d.Source[]]", "Sources"],
-	["readonly d.NamedArea[]", "AreaTable"],
 ];
 
 test("the type check refuses a plain value as each checked fact", () => {
@@ -162,7 +168,7 @@ test("the type check refuses a plain value as each checked fact", () => {
 	]);
 	const lines = [...result.matchAll(/\((\d+),\d+\): error/g)];
 	const found = lines.map((line) => line[1]).join(" ");
-	strictEqual(found, "2 3 4 5 6 7 8 9 10 11 12 13 14");
+	strictEqual(found, "2 3 4 5 6 7 8 9 10 11 12 13");
 });
 
 test("the type check accepts each checked fact as its plain value", () => {
@@ -202,7 +208,7 @@ test("the type check refuses a fact beside a rule or a kind without it", () => {
 	deepStrictEqual(withoutError(EXCLUDED_FACTS, "TS2353"), []);
 });
 
-const PARTS: [fact: string, part: string, ...refused: string[]][] = [
+const PARTS: Part[] = [
 	["d.VenueFields", "name", "string", "undefined"],
 	["d.VenueFields", "space", "string"],
 	["d.VenueFields", "address", "string"],
@@ -233,8 +239,6 @@ const PARTS: [fact: string, part: string, ...refused: string[]][] = [
 	["d.Source", "attribution", "string", "undefined"],
 	["d.Source", "processed", "string", "undefined"],
 	["d.Source", "checkedAt", "number"],
-	["d.NamedArea", "area", "string", "undefined"],
-	["d.NamedArea", "name", "string", "undefined"],
 ];
 
 const COMPARED_AREAS = [
@@ -242,21 +246,13 @@ const COMPARED_AREAS = [
 	"(held: string): Parameters<typeof d.contains>[1] => held",
 	"(held: ReadonlyMap<string, d.Area>): Parameters<typeof d.contains>[2] => held",
 	"(held: ReadonlyMap<d.Area, string>): Parameters<typeof d.contains>[2] => held",
-	"(held: string): Parameters<typeof d.areaPath>[0] => held",
-	"(held: d.NamedArea[]): Parameters<typeof d.areaPath>[1] => held",
 ];
 
 test("the type check refuses a plain value in the place of a checked one", () => {
-	const parts = PARTS.flatMap(([fact, part, ...refused]) =>
-		refused.map((plain) => `(held: ${plain}): ${fact}["${part}"] => held`),
-	);
-	const functions = [...parts, ...COMPARED_AREAS];
-	deepStrictEqual(withoutError(functions, "TS2322"), []);
+	deepStrictEqual(acceptedPlainValues(PARTS), []);
+	deepStrictEqual(withoutError(COMPARED_AREAS, "TS2322"), []);
 });
 
 test("the type check refuses a fact without one of its parts", () => {
-	const functions = PARTS.map(
-		([fact, part]) => `(held: Omit<${fact}, "${part}">): ${fact} => held`,
-	);
-	deepStrictEqual(withoutError(functions, "TS2741"), []);
+	deepStrictEqual(acceptedOmissions(PARTS), []);
 });
