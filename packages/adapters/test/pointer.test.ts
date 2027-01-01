@@ -59,6 +59,8 @@ test("a pointer of another form is damaged", async () => {
 		`{"format":1,"manifest":"manifests/${digits.slice(1)}A.json"}`,
 		`{"format":1,"manifest":"manifests/${digits.slice(1)}/.json"}`,
 		`{"format":1,"manifest":"manifests/${digits.slice(1)}:.json"}`,
+		`{"format":1,"manifest":"manifests/${digits.slice(1)}\`.json"}`,
+		`{"format":1,"manifest":"manifest/${digits}.json"}`,
 		`{"format":1,"manifest":"/manifests/${digits}.json"}`,
 		`{"format":1,"manifest":"manifests${digits}.json"}`,
 		`{"format":1,"manifest":"shards/${digits}.json"}`,
