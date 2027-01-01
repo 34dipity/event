@@ -196,6 +196,9 @@ test("foldedText keeps one dash between two digits", () => {
 		["1- 2", "12"],
 		["A-1", "a1"],
 		["1-A", "1a"],
+		["①-②", "1-2"],
+		["❶-1-❷", "❶1❷"],
+		["\u0661-1-\u0662", "\u06611\u0662"],
 		["1〜2", "12"],
 	];
 	for (const [text, fold] of folds) {
@@ -217,6 +220,7 @@ test("foldedText keeps a plus and a number sign behind a Latin letter alone", ()
 		["#星の市", "星の市"],
 		["STAR ＃星の市", "star星の市"],
 		["星+ソラ#", "星そら"],
+		["\u03B1+", "\u03B1"],
 		["1+1", "11"],
 	];
 	for (const [text, fold] of folds) {
