@@ -70,6 +70,7 @@ export {
 } from "./occurrence.ts";
 export { type OccurrenceKey, occurrenceKey } from "./occurrence-key.ts";
 export { type OpenDay, openDays } from "./open-day.ts";
+export { type PeriodChange, periodChange } from "./period-change.ts";
 export type { Moment, Period } from "./previous.ts";
 export {
 	type Price,

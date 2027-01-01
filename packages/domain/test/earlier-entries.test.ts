@@ -11,6 +11,7 @@ import {
 	period,
 	reasonOf,
 	span,
+	spanned,
 } from "./schedule-values.ts";
 
 const evening = {
@@ -212,6 +213,31 @@ test("spanning refuses the status rescheduled without a moved first day", () => 
 	for (const status of others) {
 		strictEqual(reasonOf(domain.spanning({ ...week, status })), "accepted");
 	}
+});
+
+test("periodChange compares the last day with the newest stated one", () => {
+	ok("periodChange" in domain);
+	const cases: [domain.PeriodChange | undefined, domain.Period[]][] = [
+		[undefined, []],
+		["extended", [period(20_800, 20_805)]],
+		["extended", [period(undefined, 20_805)]],
+		["shortened", [period(20_800, 20_807)]],
+		["shortened", [period(undefined, 20_807)]],
+		[undefined, [period(20_799, 20_806)]],
+		[undefined, [period(20_799)]],
+		["extended", [period(20_800, 20_805), period(20_799)]],
+		["extended", [period(20_800, 20_807), period(20_800, 20_805)]],
+		["shortened", [period(20_800, 20_805), period(20_800, 20_807)]],
+		[undefined, [period(20_800, 20_805), period(20_799, 20_806)]],
+	];
+	for (const [expected, previous] of cases) {
+		const made = spanned({ ...week, previous });
+		strictEqual(domain.periodChange(made), expected);
+	}
+	const early = spanned({ ...span(-3, 0), previous: [period(-3, -1)] });
+	strictEqual(domain.periodChange(early), "extended");
+	const first = spanned({ ...span(-3, 1), previous: [period(-3, 0)] });
+	strictEqual(domain.periodChange(first), "extended");
 });
 
 test("a schedule keeps its earlier entries when its input changes later", () => {
