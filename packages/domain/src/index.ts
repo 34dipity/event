@@ -1,4 +1,15 @@
 export { type AddressKey, addressKey } from "./address-key.ts";
+export { type Area, area, contains } from "./area.ts";
+export type { Attendance } from "./attendance.ts";
+export {
+	type Booking,
+	type BookingDays,
+	type BookingFields,
+	type BookingMarker,
+	type BookingRefusal,
+	booking,
+	bookingMarker,
+} from "./booking.ts";
 export {
 	type CivilDate,
 	civilDate,
@@ -10,6 +21,19 @@ export {
 	instant,
 } from "./calendar.ts";
 export {
+	type Categories,
+	type CategoriesRefusal,
+	type Category,
+	categories,
+} from "./category.ts";
+export {
+	type AdvanceSale,
+	type Charge,
+	type ChargeFields,
+	charge,
+} from "./charge.ts";
+export type { Description } from "./description.ts";
+export {
 	type EventId,
 	eventId,
 	eventIdFrom,
@@ -18,6 +42,26 @@ export {
 	seriesKey,
 	sourceId,
 } from "./identifier.ts";
+export {
+	type ImageBasis,
+	type ImageReference,
+	type ImageUse,
+	type Permission,
+	type PermissionRefusal,
+	permission,
+	permittedUses,
+} from "./image.ts";
+export type { Licence } from "./licence.ts";
+export { type Names, names } from "./names.ts";
+export {
+	type Price,
+	type PriceFields,
+	type PriceRefusal,
+	type PriceSummary,
+	price,
+	priceSummary,
+} from "./price.ts";
+export { type Reading, reading } from "./reading.ts";
 export type { Result } from "./result.ts";
 export {
 	type Dated,
@@ -43,9 +87,23 @@ export {
 	spanning,
 	type TimeRefusal,
 } from "./schedule.ts";
+export {
+	type DisplayBasis,
+	type Source,
+	type Sources,
+	type SourcesRefusal,
+	sources,
+} from "./source.ts";
 export { type Line, type LineRefusal, line } from "./text.ts";
+export {
+	type Venue,
+	type VenueFields,
+	type VenueRefusal,
+	venue,
+} from "./venue.ts";
 export {
 	type WebAddress,
 	type WebAddressRefusal,
 	webAddress,
 } from "./web-address.ts";
+export { type Yen, yen } from "./yen.ts";
