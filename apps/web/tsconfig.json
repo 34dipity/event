@@ -1,0 +1,14 @@
+{
+	"extends": "../../tsconfig.base.json",
+	"compilerOptions": {
+		"lib": ["ES2024", "DOM", "DOM.Iterable"],
+		"jsx": "react-jsx",
+		"types": ["vite/client"]
+	},
+	"include": ["src", "*.ts"],
+	"references": [
+		{ "path": "../../packages/adapters" },
+		{ "path": "../../packages/application" },
+		{ "path": "../../packages/domain" }
+	]
+}

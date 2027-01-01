@@ -1,0 +1,12 @@
+name = "event"
+summary = "An ad-free event listing for Japan that links every event to its official page"
+install = """
+git clone https://github.com/34dipity/event.git
+cd event
+mise trust
+mise install
+mise x -- pnpm install"""
+usage = "mise x -- just check"
+documentation_index = true
+copyright = "Yasunobu"
+license = "MIT OR Apache-2.0"

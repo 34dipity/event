@@ -1,0 +1,11 @@
+version = 1
+
+[policy]
+mode = "none"
+
+[style]
+wrap = "sentence"
+
+[[overrides]]
+paths = ["justfile"]
+language = "shell"

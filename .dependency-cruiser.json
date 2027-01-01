@@ -1,0 +1,61 @@
+{
+	"$schema": "./node_modules/dependency-cruiser/src/schema/configuration.schema.json",
+	"forbidden": [
+		{
+			"name": "domain-depends-on-nothing",
+			"comment": "The domain holds rules that depend only on values, so it imports nothing outside itself.",
+			"severity": "error",
+			"from": { "path": "^packages/domain/src/" },
+			"to": { "pathNot": "^packages/domain/src/" }
+		},
+		{
+			"name": "use-cases-depend-on-the-domain-only",
+			"comment": "Use cases reach the outside world through ports that adapters implement.",
+			"severity": "error",
+			"from": { "path": "^packages/application/src/" },
+			"to": { "pathNot": "^packages/(application|domain)/src/" }
+		},
+		{
+			"name": "packages-do-not-depend-on-apps",
+			"comment": "Apps are composition roots, so nothing below them imports them.",
+			"severity": "error",
+			"from": { "path": "^packages/" },
+			"to": { "path": "^apps/" }
+		},
+		{
+			"name": "packages-are-entered-through-their-index",
+			"comment": "Another package sees only what a package exports from its index.",
+			"severity": "error",
+			"from": { "path": "^(?:packages|apps)/([^/]+)/" },
+			"to": {
+				"path": "^packages/[^/]+/",
+				"pathNot": ["^packages/$1/", "^packages/[^/]+/src/index\\.ts$"]
+			}
+		},
+		{
+			"name": "no-circular-dependencies",
+			"comment": "A cycle hides which module owns a decision.",
+			"severity": "error",
+			"from": {},
+			"to": { "circular": true }
+		},
+		{
+			"name": "no-unresolvable-imports",
+			"comment": "An import that does not resolve names a package its importer does not declare.",
+			"severity": "error",
+			"from": {},
+			"to": { "couldNotResolve": true }
+		}
+	],
+	"options": {
+		"doNotFollow": { "path": "node_modules" },
+		"exclude": { "path": "(^|/)\\.cloudflare/|/routeTree\\.gen\\.ts$" },
+		"parser": "tsc",
+		"tsPreCompilationDeps": true,
+		"enhancedResolveOptions": {
+			"exportsFields": ["exports"],
+			"conditionNames": ["import", "default"],
+			"extensions": [".ts", ".tsx", ".js", ".json"]
+		}
+	}
+}

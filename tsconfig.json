@@ -1,0 +1,14 @@
+{
+	"files": [],
+	"references": [
+		{ "path": "./packages/domain" },
+		{ "path": "./packages/domain/test" },
+		{ "path": "./packages/application" },
+		{ "path": "./packages/application/test" },
+		{ "path": "./packages/adapters" },
+		{ "path": "./packages/adapters/test" },
+		{ "path": "./apps/web" },
+		{ "path": "./apps/web/test" },
+		{ "path": "./test" }
+	]
+}
