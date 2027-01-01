@@ -103,10 +103,12 @@ A rule about a sign looks at its direct neighbors alone for that reason, and nev
 The law about parts fails for two scripts, because two of their letters merge when the sign between them disappears.
 The Hangul letters U+1100 and U+1161 with a star between them fold to the syllable U+AC00.
 The vowels U+16D68 to U+16D6A of the script Kirat Rai arise in the same way.
+The separate Hangul letters U+3131 and U+314F merge even without a sign, because the decomposition turns them into joining letters.
 
 ## Limits
 
 The fold compares forms and not meanings, so an event needs an entry in its `aliases` for the following cases.
+A Latin word and its spelling in kana stay different, so `ポップアップ` doesn't find `POP-UP`.
 A visitor can type `x` for `×`, `and` for `&`, or `3` for `三`.
 `ヴァ` and `バ`, `々` and the repeated kanji, and `ヶ` and the `が` of its reading stay different.
 The numeral `〇` stays, and the circle `○` disappears.
@@ -126,4 +128,4 @@ The rule about `京都` reads kanji alone, so `きょうと` finds `とうきょ
 The notice of 1994 joins many more rare forms, such as `夛` with `多`.
 The table leaves them out, because the names of the 106 researched events need none of them.
 The notice of 1990 joins `濤` with U+6D9B, and the language check of the commits refuses U+6D9B as simplified Chinese.
-The table leaves that pair out for this reason.
+The table leaves that pair out for this reason, so a typed U+6D9B doesn't find `濤`.
