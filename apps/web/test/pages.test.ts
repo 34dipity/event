@@ -2,6 +2,7 @@ import {
 	deepStrictEqual,
 	doesNotMatch,
 	match,
+	notStrictEqual,
 	ok,
 	strictEqual,
 } from "node:assert/strict";
@@ -124,6 +125,13 @@ test("an unknown address answers 404 with a page that leads to the events", asyn
 		"イベントを探す",
 	]);
 	deepStrictEqual(linksIn("main", document), ["イベントを探す /"]);
+});
+
+test("no cache keeps the answer for an unknown address", async () => {
+	const missing = await fetch(new URL("/nowhere", origin));
+	strictEqual(missing.headers.get("cache-control"), "no-store");
+	const found = await fetch(origin);
+	notStrictEqual(found.headers.get("cache-control"), "no-store");
 });
 
 async function markedLinks(path: string): Promise<string[]> {
