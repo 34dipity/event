@@ -77,25 +77,38 @@ test("occurrence refuses a newest earlier moment that changes nothing", () => {
 	strictEqual(reasonOf(domain.occurrence(unstated)), "previous-unchanged");
 });
 
-test("occurrence refuses the status rescheduled without an earlier moment", () => {
+test("occurrence refuses the status scheduled after a move", () => {
 	ok("occurrence" in domain);
-	const statuses: [domain.Status, string][] = [
-		["scheduled", "accepted"],
-		["cancelled", "accepted"],
-		["postponed", "accepted"],
-		["rescheduled", "rescheduled-without-move"],
-		["movedOnline", "accepted"],
+	const statuses: [domain.Status, string, string][] = [
+		["scheduled", "accepted", "scheduled-after-move"],
+		["cancelled", "accepted", "accepted"],
+		["postponed", "accepted", "accepted"],
+		["rescheduled", "rescheduled-without-move", "accepted"],
+		["movedOnline", "accepted", "accepted"],
 	];
-	const moved = [moment(20_827, 19)];
-	for (const [status, expected] of statuses) {
-		const made = domain.occurrence({ ...evening(), status });
-		strictEqual(reasonOf(made), expected);
-		const after = domain.occurrence({ ...evening(), status, previous: moved });
-		strictEqual(reasonOf(after), "accepted");
+	const previous = [moment(20_827, 19)];
+	for (const [status, unmoved, moved] of statuses) {
+		const first = domain.occurrence({ ...evening(), status });
+		strictEqual(reasonOf(first), unmoved);
+		const second = domain.occurrence({ ...evening(), status, previous });
+		strictEqual(reasonOf(second), moved);
 	}
-	const fields = { ...evening(), previous: [moment(20_834, 19)] };
-	const made = domain.occurrence({ ...fields, status: "rescheduled" });
-	strictEqual(reasonOf(made), "previous-unchanged");
+});
+
+test("occurrence judges its earlier moments before its status", () => {
+	ok("occurrence" in domain);
+	const first = moment(20_827, 19);
+	const same = moment(20_834, 19);
+	const cases: [string, domain.Status, domain.Moment[]][] = [
+		["previous-repeated", "scheduled", [first, first]],
+		["previous-unchanged", "scheduled", [first, same]],
+		["previous-repeated", "rescheduled", [same, same]],
+		["previous-unchanged", "rescheduled", [same]],
+	];
+	for (const [expected, status, previous] of cases) {
+		const made = domain.occurrence({ ...evening(), status, previous });
+		strictEqual(reasonOf(made), expected);
+	}
 });
 
 test("occurrence refuses the status rescheduled without another known start", () => {

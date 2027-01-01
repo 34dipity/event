@@ -1,5 +1,6 @@
 import type { DayNumber } from "./calendar.ts";
 import type { MinuteOfDay } from "./minute-of-day.ts";
+import type { Status } from "./status.ts";
 
 export interface Moment {
 	readonly day: DayNumber;
@@ -39,4 +40,16 @@ export function hasMoved(
 			return part !== undefined && now !== undefined && part !== now;
 		}),
 	);
+}
+
+export type StatusRefusal = "rescheduled-without-move" | "scheduled-after-move";
+
+export function statusRefusal(
+	status: Status,
+	moved: boolean,
+): StatusRefusal | undefined {
+	if (moved) {
+		return status === "scheduled" ? "scheduled-after-move" : undefined;
+	}
+	return status === "rescheduled" ? "rescheduled-without-move" : undefined;
 }

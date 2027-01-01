@@ -40,9 +40,10 @@ function reasonFor(fields: domain.OccurrenceFields): string {
 	if (newest.some((each) => !changed(each, fields))) {
 		return "previous-unchanged";
 	}
-	return status === "rescheduled" && !moved(fields)
-		? "rescheduled-without-move"
-		: "accepted";
+	if (moved(fields)) {
+		return status === "scheduled" ? "scheduled-after-move" : "accepted";
+	}
+	return status === "rescheduled" ? "rescheduled-without-move" : "accepted";
 }
 
 function judged(fields: domain.OccurrenceFields): string {
@@ -75,6 +76,7 @@ test("occurrence agrees with the rules for every list of up to three moments", (
 		"previous-repeated": 1_080,
 		"previous-unchanged": 775,
 		"rescheduled-without-move": 17,
-		accepted: 2_013,
+		"scheduled-after-move": 389,
+		accepted: 1_624,
 	});
 });

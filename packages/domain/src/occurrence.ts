@@ -6,6 +6,8 @@ import {
 	type Moment,
 	type PreviousRefusal,
 	previousRefusal,
+	type StatusRefusal,
+	statusRefusal,
 } from "./previous.ts";
 import { accept, type Result, refuse } from "./result.ts";
 import type { Status } from "./status.ts";
@@ -18,8 +20,7 @@ export interface OccurrenceFields extends DayHoursFields {
 
 export type Occurrence = Brand<OccurrenceFields, "Occurrence">;
 
-export type OccurrenceRefusal =
-	TimeRefusal | PreviousRefusal | "rescheduled-without-move";
+export type OccurrenceRefusal = TimeRefusal | PreviousRefusal | StatusRefusal;
 
 function momentRefusal(
 	fields: OccurrenceFields,
@@ -27,9 +28,10 @@ function momentRefusal(
 	const { day, start, status, previous } = fields;
 	const moments = previous.map((each) => [each.day, each.start]);
 	const current = [day, start];
-	const refusal = previousRefusal(moments, current);
-	const unmoved = status === "rescheduled" && !hasMoved(moments, current);
-	return refusal ?? (unmoved ? "rescheduled-without-move" : undefined);
+	return (
+		previousRefusal(moments, current) ??
+		statusRefusal(status, hasMoved(moments, current))
+	);
 }
 
 export function occurrence(
