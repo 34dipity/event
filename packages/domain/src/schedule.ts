@@ -150,9 +150,9 @@ export interface Span extends Hours {
 	readonly status: Status;
 }
 
-export type Run = Brand<Span & { readonly kind: "run" }, "Run">;
+export type Spanned = Brand<Span & { readonly kind: "spanned" }, "Spanned">;
 
-export type Schedule = Dated | Run;
+export type Schedule = Dated | Spanned;
 
 export type SpanRefusal =
 	| TimeRefusal
@@ -267,8 +267,8 @@ function openDaysOf(span: Span): OpenDay[] {
 		});
 }
 
-export function openDays(run: Run): OpenDay[] {
-	return openDaysOf(run);
+export function openDays(span: Spanned): OpenDay[] {
+	return openDaysOf(span);
 }
 
 function sessions(span: Span): Occurrence[] {
@@ -282,7 +282,7 @@ function eachOpenDay(span: Span): Result<Schedule, SpanRefusal> {
 		: accept(gather(sessions(span)));
 }
 
-function runOf(span: Span): Run {
+function kept(span: Span): Spanned {
 	const { firstDay, lastDay, start, end, lastEntry } = span;
 	const ascending = (left: number, right: number): number => left - right;
 	const closedDays = span.closedDays?.slice().sort(ascending);
@@ -292,8 +292,7 @@ function runOf(span: Span): Run {
 	const period = { firstDay, lastDay, closedDays };
 	const hours = { start, end, lastEntry, specialHours };
 	const status = copied(span.status);
-	const kind = "run";
-	return assume({ kind, ...period, ...hours, status });
+	return assume({ kind: "spanned", ...period, ...hours, status });
 }
 
 export function spanning(span: Span): Result<Schedule, SpanRefusal> {
@@ -303,7 +302,7 @@ export function spanning(span: Span): Result<Schedule, SpanRefusal> {
 	}
 	return lengthOf(span) < SHORTEST_RUN_IN_DAYS
 		? eachOpenDay(span)
-		: accept(runOf(span));
+		: accept(kept(span));
 }
 
 export interface DayRange {
