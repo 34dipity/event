@@ -1,0 +1,9 @@
+{
+	"extends": "../../../../../../../apps/web/worker/tsconfig.json",
+	"compilerOptions": { "rootDir": "../../../../../../.." },
+	"include": [
+		"*.ts",
+		"../../../../../../../apps/web/.cloudflare/types/index.d.ts",
+		"../../../../../../../apps/web/cloudflare.config.ts"
+	]
+}
