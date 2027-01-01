@@ -246,6 +246,31 @@ test("the link that skips the header moves the focus and the view to the title",
 	);
 });
 
+test("the keyboard reaches each control in the order of the document", async () => {
+	const order = [
+		"本文へ移動",
+		"event",
+		"イベント",
+		"収録範囲",
+		"サイトについて",
+		"connpass",
+		"Doorkeeper",
+		"TECH PLAY",
+		"Peatix",
+		"イベント",
+		"収録範囲",
+		"サイトについて",
+	];
+	const walk = async (browser: Browser): Promise<readonly string[]> => {
+		const address = new URL("/coverage", origin).href;
+		await using page = await visitPage(browser, address);
+		const reached: string[] = [];
+		for (const _ of order) reached.push(await tab(page));
+		return reached;
+	};
+	deepStrictEqual(await inEveryEngine(walk), alike(order));
+});
+
 test("the header puts the navigation below the name of the site or beside it", async () => {
 	const widths = [390, 700, 960, 1440];
 	const read = async (browser: Browser): Promise<unknown> => {
