@@ -28,5 +28,5 @@ Each decision record stays proposed until the project accepts it.
 [Target baseline browsers and require JavaScript](adr/target-baseline-browsers-with-javascript.md) sets the supported browsers and the transfer budget.
 [Style with typed tokens from Figma](adr/style-with-typed-tokens-from-figma.md) names the token format and the style compiler.
 [Test with the Node test runner](adr/test-with-the-node-test-runner.md) explains the choice of test runner.
-[Detect every mutant of the domain](adr/detect-every-mutant-of-the-domain.md) describes the check on the domain tests themselves.
+[Detect every mutant of the packages](adr/detect-every-mutant-of-the-packages.md) describes the check on the tests themselves.
 [Generate the route tree instead of versioning it](adr/generate-the-route-tree-instead-of-versioning-it.md) explains why a fresh checkout lacks one generated file.
