@@ -21,5 +21,8 @@ test("check runs every fast gate", () => {
 		"lint",
 		"architecture",
 		"unused",
+		"test",
+		"audit",
+		"secrets",
 	]);
 });
