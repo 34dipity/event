@@ -23,3 +23,11 @@ export async function namedFile<Content>(
 	const digits = await digitsOf(new TextEncoder().encode(text));
 	return { path: `${start}${digits}.json` as FilePath<Content>, text };
 }
+
+async function jsonIn(bytes: ArrayBuffer): Promise<unknown> {
+	return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+export function parsed(bytes: ArrayBuffer): Promise<unknown> {
+	return jsonIn(bytes).catch(() => undefined);
+}

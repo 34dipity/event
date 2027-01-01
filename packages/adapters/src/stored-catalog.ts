@@ -1,12 +1,21 @@
-import type { Catalog } from "@event/application";
-import { POINTER_PATH } from "./pointer.ts";
+import type { Catalog, CatalogFailure, Edition } from "@event/application";
+import type { Result } from "@event/domain";
+import { POINTER_PATH, pointedManifest } from "./pointer.ts";
 import { failed, type ReadFile, storedBytes } from "./stored-file.ts";
 
+async function pointedEdition(
+	read: ReadFile,
+): Promise<Result<Edition, CatalogFailure>> {
+	const bytes = await storedBytes(read, POINTER_PATH);
+	if (!bytes.ok) {
+		return bytes;
+	}
+	const pointed = await pointedManifest(bytes.value);
+	return pointed.ok
+		? failed("file-damaged", pointed.value)
+		: failed(pointed.reason, POINTER_PATH);
+}
+
 export function storedCatalog(read: ReadFile): Catalog {
-	return {
-		edition: async () => {
-			const bytes = await storedBytes(read, POINTER_PATH);
-			return bytes.ok ? failed("file-damaged", POINTER_PATH) : bytes;
-		},
-	};
+	return { edition: () => pointedEdition(read) };
 }
