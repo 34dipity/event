@@ -2,41 +2,22 @@ import { assume, type Brand } from "./brand.ts";
 import { type DayNumber, daysFrom } from "./calendar.ts";
 import type { Dated } from "./dated.ts";
 import { type DayHoursFields, timeRefusal } from "./hours.ts";
-import { MINUTES_IN_A_DAY } from "./minute-of-day.ts";
 import { accept, type Result, refuse } from "./result.ts";
 import { hoursOn, lengthOf, type Span, statedClosures } from "./span.ts";
 import {
+	changeRefusal,
 	closureRefusal,
 	everyDayRefusal,
 	lengthRefusal,
 	listedRefusal,
-	outside,
 	type SpanRefusal,
+	startRefusal,
 } from "./span-refusal.ts";
 import type { Status } from "./status.ts";
 
 export type Spanned = Brand<Span & { readonly kind: "spanned" }, "Spanned">;
 
 export type Schedule = Dated | Spanned;
-
-function opensOn(span: Span, day: number): boolean {
-	const closed = statedClosures(span).some((each) => each === day);
-	return !(closed || outside(span, day));
-}
-
-function startsWithTheNextDay(span: Span, day: number): boolean {
-	const next = hoursOn(span, day + 1).start ?? Number.NaN;
-	const both = opensOn(span, day) && opensOn(span, day + 1);
-	return both && hoursOn(span, day).start === next + MINUTES_IN_A_DAY;
-}
-
-function startRefusal(span: Span): SpanRefusal | undefined {
-	const shared = span.specialHours.some(
-		({ day }) =>
-			startsWithTheNextDay(span, day - 1) || startsWithTheNextDay(span, day),
-	);
-	return shared ? "start-repeated" : undefined;
-}
 
 function periodRefusal({ previous }: Span): SpanRefusal | undefined {
 	if (previous.some((each) => (each.firstDay ?? each.lastDay) === undefined)) {
@@ -58,7 +39,8 @@ function spanRefusal(span: Span): SpanRefusal | undefined {
 		startRefusal(span) ??
 		listedRefusal(span, "cancelled", span.cancelledDays) ??
 		everyDayRefusal(span) ??
-		periodRefusal(span)
+		periodRefusal(span) ??
+		changeRefusal(span)
 	);
 }
 

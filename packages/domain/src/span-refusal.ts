@@ -1,6 +1,8 @@
 import type { DayNumber } from "./calendar.ts";
 import type { TimeRefusal } from "./hours.ts";
-import { lengthOf, type Span, statedClosures } from "./span.ts";
+import { MINUTES_IN_A_DAY } from "./minute-of-day.ts";
+import { type PreviousRefusal, previousRefusal } from "./previous.ts";
+import { hoursOn, lengthOf, type Span, statedClosures } from "./span.ts";
 
 export type SpanRefusal =
 	| "last-before-first"
@@ -19,7 +21,8 @@ export type SpanRefusal =
 	| "cancelled-day-repeated"
 	| "every-open-day-cancelled"
 	| "previous-unstated"
-	| "previous-reversed";
+	| "previous-reversed"
+	| PreviousRefusal;
 
 const LONGEST_SPAN_IN_DAYS = 3660;
 
@@ -34,7 +37,7 @@ export function lengthRefusal(span: Span): SpanRefusal | undefined {
 	return days > LONGEST_SPAN_IN_DAYS ? "too-long" : undefined;
 }
 
-export function outside(span: Span, day: number): boolean {
+function outside(span: Span, day: number): boolean {
 	return day < span.firstDay || day > span.lastDay;
 }
 
@@ -69,8 +72,33 @@ export function listedRefusal(
 	return repeats(days) ? `${kind}-day-repeated` : undefined;
 }
 
+function opensOn(span: Span, day: number): boolean {
+	const closed = statedClosures(span).some((each) => each === day);
+	return !(closed || outside(span, day));
+}
+
+function startsWithTheNextDay(span: Span, day: number): boolean {
+	const next = hoursOn(span, day + 1).start ?? Number.NaN;
+	const both = opensOn(span, day) && opensOn(span, day + 1);
+	return both && hoursOn(span, day).start === next + MINUTES_IN_A_DAY;
+}
+
+export function startRefusal(span: Span): SpanRefusal | undefined {
+	const shared = span.specialHours.some(
+		({ day }) =>
+			startsWithTheNextDay(span, day - 1) || startsWithTheNextDay(span, day),
+	);
+	return shared ? "start-repeated" : undefined;
+}
+
 export function everyDayRefusal(span: Span): SpanRefusal | undefined {
 	const open = lengthOf(span) - statedClosures(span).length;
 	const every = span.cancelledDays.length === open;
 	return every ? "every-open-day-cancelled" : undefined;
+}
+
+export function changeRefusal(span: Span): SpanRefusal | undefined {
+	const { firstDay, lastDay, previous } = span;
+	const periods = previous.map((each) => [each.firstDay, each.lastDay]);
+	return previousRefusal(periods, [firstDay, lastDay]);
 }
