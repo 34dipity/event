@@ -7,16 +7,22 @@ interface Input {
 	readonly usual: number | undefined;
 	readonly on: number;
 	readonly own: number | undefined;
+	readonly shut: number | undefined;
 }
 
 const MINUTES = [undefined, 0, 1, 1439, 1440, 1441, 2879];
+const DAYS = [0, 1, 2];
 
-const INPUTS: Input[] = [0, 1, 2].flatMap((last) =>
-	MINUTES.flatMap((usual) =>
-		MINUTES.flatMap((own) =>
-			Array.from({ length: last + 1 }, (_, on) => ({ last, usual, on, own })),
+const INPUTS: Input[] = MINUTES.flatMap((usual) =>
+	MINUTES.flatMap((own) =>
+		DAYS.flatMap((last) =>
+			DAYS.flatMap((on) =>
+				[undefined, ...DAYS].map((shut) => ({ last, usual, on, own, shut })),
+			),
 		),
 	),
+).filter(
+	({ last, on, shut }) => on <= last && (shut ?? 0) <= last && shut !== on,
 );
 
 function dayAt(value: number): domain.DayNumber {
@@ -35,13 +41,13 @@ function follows(early: number | undefined, late: number | undefined): boolean {
 	return early !== undefined && late !== undefined && early === late + 1440;
 }
 
-function expected({ last, usual, on, own }: Input): string {
-	const next = on < last && follows(own, usual);
-	const previous = on > 0 && follows(usual, own);
+function expected({ last, usual, on, own, shut }: Input): string {
+	const next = on < last && shut !== on + 1 && follows(own, usual);
+	const previous = on > 0 && shut !== on - 1 && follows(usual, own);
 	return next || previous ? "start-repeated" : "accepted";
 }
 
-function found({ last, usual, on, own }: Input): string {
+function found({ last, usual, on, own, shut }: Input): string {
 	const open = { end: undefined, lastEntry: undefined };
 	const fields = { day: dayAt(on), start: timeAt(own), ...open };
 	const special = domain.dayHours(fields);
@@ -51,7 +57,7 @@ function found({ last, usual, on, own }: Input): string {
 		start: timeAt(usual),
 		firstDay: dayAt(0),
 		lastDay: dayAt(last),
-		closedDays: undefined,
+		closedDays: shut === undefined ? undefined : [dayAt(shut)],
 		specialHours: [special.value],
 		status: { kind: "scheduled" },
 	});
@@ -64,9 +70,9 @@ function found({ last, usual, on, own }: Input): string {
 }
 
 test("dated accepts every list of occurrences that spanning builds", () => {
-	strictEqual(INPUTS.length, 294);
+	strictEqual(INPUTS.length, 686);
 	const results = INPUTS.map(found);
 	deepStrictEqual(results, INPUTS.map(expected));
 	const shared = results.filter((each) => each === "start-repeated");
-	strictEqual(shared.length, 18);
+	strictEqual(shared.length, 30);
 });
