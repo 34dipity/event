@@ -9,12 +9,12 @@
 		"node": ">=26.15.1"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "catalog:",
-		"@types/node": "catalog:",
-		"dependency-cruiser": "catalog:",
-		"knip": "catalog:",
-		"oxlint": "catalog:",
-		"oxlint-tsgolint": "catalog:",
-		"typescript": "catalog:"
+		"@biomejs/biome": "2.6.12",
+		"@types/node": "26.6.12",
+		"dependency-cruiser": "18.9.1",
+		"knip": "6.59.0",
+		"oxlint": "1.100.0",
+		"oxlint-tsgolint": "7.1.2000",
+		"typescript": "7.1.2"
 	}
 }

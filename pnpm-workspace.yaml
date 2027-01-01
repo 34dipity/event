@@ -2,31 +2,11 @@ packages:
   - apps/*
   - packages/*
 
-catalogMode: strict
+saveExact: true
 trustPolicy: no-downgrade
 
 catalog:
-  "@biomejs/biome": 2.6.12
-  "@cloudflare/vite-plugin": 2.2.3
-  "@tanstack/react-router": 1.172.1
-  "@tanstack/react-start": 1.170.3
-  "@types/node": 26.6.12
-  "@types/react": 19.3.4
-  "@types/react-dom": 19.3.0
-  "@vanilla-extract/css": 1.21.3
-  "@vanilla-extract/vite-plugin": 5.2.6
-  "@vitejs/plugin-react": 6.4.0
-  cf: 1.4.0
-  dependency-cruiser: 18.9.1
   fast-check: 5.0.1
-  knip: 6.59.0
-  oxc-transform-react: 0.164.0
-  oxlint: 1.100.0
-  oxlint-tsgolint: 7.1.2000
-  react: 19.3.1
-  react-dom: 19.3.1
-  typescript: 7.1.2
-  vite: 8.4.6
 
 overrides:
   "css-what@<8.1.0": 8.1.0
