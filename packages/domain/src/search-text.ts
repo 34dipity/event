@@ -7,7 +7,8 @@ export type SearchText = Brand<
 >;
 
 function joined(texts: readonly string[]): string {
-	return texts.map(foldedText).join("\n");
+	const folds = texts.map(foldedText);
+	return folds.filter((fold) => fold !== "").join("\n");
 }
 
 export function searchText(

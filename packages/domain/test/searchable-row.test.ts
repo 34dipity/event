@@ -51,12 +51,13 @@ test("searchable offers every text of the venue and none for an online event", (
 	const address = lineOf("星見県青葉野市若葉町1-2-3");
 	const aliases = [lineOf("Winter Hall"), lineOf("冬森会館")];
 	const hall = { name: lineOf("冬森ホール"), space, address, aliases };
-	const all = [hall.name, space, ...aliases, address];
+	const rest = "青葉野市若葉町1-2-3";
+	const all = [hall.name, space, ...aliases, rest];
 	const visits: [attendance: domain.Attendance, texts: string[]][] = [
 		[visitIn("45", hall), all],
 		[visitIn("45", hall, "mixed"), all],
 		[visitIn("45", { space }), ["ソラホール", "第二会議室"]],
-		[visitIn("45", { address }), ["ソラホール", address]],
+		[visitIn("45", { address }), ["ソラホール", rest]],
 		[visitIn("45"), ["ソラホール"]],
 		[{ mode: "online" }, []],
 	];
