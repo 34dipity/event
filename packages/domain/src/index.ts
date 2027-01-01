@@ -31,7 +31,9 @@ export {
 	type Price,
 	type PriceFields,
 	type PriceRefusal,
+	type PriceSummary,
 	price,
+	priceSummary,
 } from "./price.ts";
 export { type Reading, reading } from "./reading.ts";
 export type { Result } from "./result.ts";
