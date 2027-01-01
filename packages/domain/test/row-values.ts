@@ -30,6 +30,24 @@ export function finds(row: domain.Row, query: string): boolean {
 export function wanting(
 	conditions: Partial<domain.Conditions>,
 ): domain.Conditions {
-	const none = { words: [], categories: [], modes: [], isFree: false };
-	return { ...none, ...conditions };
+	return {
+		words: [],
+		areas: [],
+		categories: [],
+		modes: [],
+		isFree: false,
+		...conditions,
+	};
+}
+
+export function smallCountry(): domain.AreaTable {
+	return areaTableOf(
+		["45", "星見県"],
+		["45100", "青葉市"],
+		["45102", "青葉市西区"],
+		["45103", "青葉市東区"],
+		["45301", "冬森町"],
+		["46", "海辺都"],
+		["46101", "若葉区"],
+	);
 }

@@ -1,9 +1,9 @@
 import { ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../src/index.ts";
-import { chargeOf, lineOf } from "./checked-values.ts";
+import { areaOf, chargeOf, lineOf } from "./checked-values.ts";
 import { areaTableOf } from "./event-values.ts";
-import { rowWith, visitIn, wanting } from "./row-values.ts";
+import { rowWith, smallCountry, visitIn, wanting } from "./row-values.ts";
 import { accepted } from "./schedule-values.ts";
 
 test("satisfies finds a row that holds every wanted word", () => {
@@ -85,5 +85,35 @@ test("satisfies finds the free events alone when the entry must be free", () => 
 		const fits = fields?.kind === "free";
 		strictEqual(domain.satisfies(searched, wanting({ isFree: true })), fits);
 		strictEqual(domain.satisfies(searched, wanting({ isFree: false })), true);
+	}
+});
+
+function placesOf(conditions: Partial<domain.Conditions>): string {
+	const country = smallCountry();
+	const places = [...country.map(({ area }) => area), "online"];
+	const fitting = places.filter((place) => {
+		const attendance =
+			place === "online" ? ({ mode: place } as const) : visitIn(place);
+		const searched = domain.searchable(rowWith({ attendance }, country));
+		return domain.satisfies(searched, wanting(conditions));
+	});
+	return fitting.join(" ");
+}
+
+test("satisfies finds an event whose path holds one of the wanted areas", () => {
+	ok("satisfies" in domain);
+	const lists: [wanted: string[], found: string][] = [
+		[[], "45 45100 45102 45103 45301 46 46101 online"],
+		[["45"], "45 45100 45102 45103 45301"],
+		[["45100"], "45100 45102 45103"],
+		[["45102"], "45102"],
+		[["45301"], "45301"],
+		[["46101"], "46101"],
+		[["46", "45103"], "45103 46 46101"],
+		[["45103", "47"], "45103"],
+		[["47"], ""],
+	];
+	for (const [wanted, found] of lists) {
+		strictEqual(placesOf({ areas: wanted.map(areaOf) }), found);
 	}
 });
