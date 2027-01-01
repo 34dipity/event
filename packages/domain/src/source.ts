@@ -22,10 +22,22 @@ export type Sources = Brand<readonly [Source, ...Source[]], "Sources">;
 
 export type SourcesRefusal = "no-source" | "source-repeated";
 
+function copiedBasis(basis: DisplayBasis): DisplayBasis {
+	return basis.kind === "facts"
+		? { kind: basis.kind }
+		: { kind: basis.kind, name: basis.name, terms: basis.terms };
+}
+
+function copied(source: Source): Source {
+	const { id, key, address, attribution, processed, checkedAt } = source;
+	const basis = copiedBasis(source.basis);
+	return { id, key, address, basis, attribution, processed, checkedAt };
+}
+
 export function sources(
 	list: readonly Source[],
 ): Result<Sources, SourcesRefusal> {
-	const [first, ...others] = list;
+	const [first, ...others] = list.map(copied);
 	if (first === undefined) {
 		return refuse("no-source");
 	}

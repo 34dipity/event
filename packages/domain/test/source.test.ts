@@ -1,7 +1,7 @@
 import { deepStrictEqual, ok } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../src/index.ts";
-import { addressOf, sourceOf } from "./checked-values.ts";
+import { addressOf, lineOf, sourceOf } from "./checked-values.ts";
 
 test("sources keeps its list in the order of the priority", () => {
 	ok("sources" in domain);
@@ -39,5 +39,23 @@ test("sources tells two pairs apart whose joined texts are alike", () => {
 	for (const [leftId, leftKey, rightId, rightKey] of apart) {
 		const list = [sourceOf(leftId, leftKey), sourceOf(rightId, rightKey)];
 		deepStrictEqual(domain.sources(list), { ok: true, value: list });
+	}
+});
+
+test("sources copies the known fields of a source and of its basis", () => {
+	ok("sources" in domain);
+	const checkedAt = domain.instant(1_798_761_600_000);
+	const city = sourceOf("hoshimi-city", "31");
+	const plain = { ...city, processed: false, checkedAt };
+	const name = lineOf("CC BY 4.0");
+	const terms = addressOf("https://data.example/terms");
+	const licence = { kind: "licence", name, terms } as const;
+	for (const basis of [licence, { kind: "facts" } as const]) {
+		const noisy = { ...plain, basis: { ...basis, rows: 7 }, rows: 7 };
+		const list = [noisy, sourceOf("files", "31")];
+		const made = domain.sources(list);
+		list.pop();
+		const value = [{ ...plain, basis }, sourceOf("files", "31")];
+		deepStrictEqual(made, { ok: true, value });
 	}
 });
