@@ -1,10 +1,11 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../src/index.ts";
-import { lineOf } from "./checked-values.ts";
+import { lineOf, sourceOf } from "./checked-values.ts";
 import {
 	bookingOn,
 	fullEvent,
+	licence,
 	plainEvent,
 	readingOf,
 	venueIn,
@@ -98,6 +99,16 @@ test("eventRecord copies the known fields of each attendance", () => {
 	}
 });
 
+test("eventRecord copies the known fields of a description", () => {
+	ok("eventRecord" in domain);
+	const text = lineOf("星の下で開く市。");
+	for (const origin of ["written", "licensed"] as const) {
+		const noisy = { origin, text, rank: 7 };
+		const made = domain.eventRecord({ ...fullEvent(), description: noisy });
+		deepStrictEqual(made.ok && made.value.description, { origin, text });
+	}
+});
+
 test("eventRecord refuses a move online of an event without an online part", () => {
 	ok("eventRecord" in domain);
 	const venue = venueIn("45");
@@ -125,6 +136,29 @@ test("eventRecord refuses a move online of an event without an online part", () 
 					: "accepted",
 			);
 		}
+	}
+});
+
+test("eventRecord refuses a licensed text without a licensed source", () => {
+	ok("eventRecord" in domain);
+	const files = sourceOf("files", "market");
+	const hall = sourceOf("hoshimi-hall", "31");
+	const city = { ...sourceOf("hoshimi-city", "31"), basis: licence() };
+	const refused = "licensed-text-without-licence";
+	const rows: ["written" | "licensed", domain.Source[], string][] = [
+		["written", [files], "accepted"],
+		["written", [files, city], "accepted"],
+		["licensed", [city], "accepted"],
+		["licensed", [files, city], "accepted"],
+		["licensed", [city, files], "accepted"],
+		["licensed", [files], refused],
+		["licensed", [files, hall], refused],
+	];
+	for (const [origin, list, reason] of rows) {
+		const description = { origin, text: lineOf("星の下で開く市。") };
+		const sources = accepted(domain.sources(list));
+		const event = { ...fullEvent(), description, sources };
+		strictEqual(reasonOf(domain.eventRecord(event)), reason);
 	}
 });
 

@@ -3,6 +3,7 @@ import type { Booking } from "./booking.ts";
 import { assume, type Brand } from "./brand.ts";
 import type { DayNumber } from "./calendar.ts";
 import type { Categories } from "./category.ts";
+import type { Description } from "./description.ts";
 import type { EventId, SeriesKey } from "./identifier.ts";
 import { names } from "./names.ts";
 import type { Price } from "./price.ts";
@@ -27,6 +28,7 @@ export interface EventFields {
 	readonly booking: Booking | undefined;
 	readonly organizers: readonly Line[];
 	readonly officialPage: WebAddress;
+	readonly description: Description | undefined;
 	readonly series: SeriesKey | undefined;
 	readonly sources: Sources;
 }
@@ -39,7 +41,8 @@ export type EventRefusal =
 	| "reading-repeated"
 	| "organizer-repeated"
 	| "booking-day-outside-schedule"
-	| "moved-online-without-online-mode";
+	| "moved-online-without-online-mode"
+	| "licensed-text-without-licence";
 
 function nameRefusal(fields: EventFields): EventRefusal | undefined {
 	const { name, aliases, readings, organizers } = fields;
@@ -70,15 +73,19 @@ function statusesOf(schedule: Schedule): readonly Status[] {
 }
 
 function contradiction(fields: EventFields): EventRefusal | undefined {
-	const { schedule, attendance, booking } = fields;
+	const { schedule, attendance, booking, description, sources } = fields;
 	const isOpen = (day: DayNumber): boolean =>
 		meets(schedule, { first: day, last: day });
 	if (!listedDays(booking).every(isOpen)) {
 		return "booking-day-outside-schedule";
 	}
 	const moved = statusesOf(schedule).includes("movedOnline");
-	return moved && attendance.mode === "onsite"
-		? "moved-online-without-online-mode"
+	if (moved && attendance.mode === "onsite") {
+		return "moved-online-without-online-mode";
+	}
+	const licensed = sources.some(({ basis }) => basis.kind === "licence");
+	return description?.origin === "licensed" && !licensed
+		? "licensed-text-without-licence"
 		: undefined;
 }
 
@@ -88,9 +95,13 @@ function copiedAttendance(attendance: Attendance): Attendance {
 		: { mode: attendance.mode, venue: attendance.venue };
 }
 
+function copiedDescription({ origin, text }: Description): Description {
+	return { origin, text };
+}
+
 function kept(fields: EventFields): EventRecord {
 	const { id, name, categories, schedule, hoursNote, price, booking } = fields;
-	const { officialPage, series, sources } = fields;
+	const { officialPage, description, series, sources } = fields;
 	return assume({
 		id,
 		name,
@@ -104,6 +115,7 @@ function kept(fields: EventFields): EventRecord {
 		booking,
 		organizers: [...fields.organizers],
 		officialPage,
+		description: description && copiedDescription(description),
 		series,
 		sources,
 	});

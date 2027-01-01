@@ -28,6 +28,11 @@ export function bookingOn(
 	return accepted(domain.booking({ rule, days: listed, note }));
 }
 
+export function licence(): domain.Licence {
+	const terms = addressOf("https://data.example/terms");
+	return { kind: "licence", name: lineOf("CC BY 4.0"), terms };
+}
+
 export function venueIn(area: string): domain.Venue {
 	const fields = {
 		name: lineOf("星見台文化会館"),
@@ -53,6 +58,7 @@ export function plainEvent(): domain.EventFields {
 		booking: undefined,
 		organizers: [],
 		officialPage: addressOf("https://hoshimi.example/market"),
+		description: undefined,
 		series: undefined,
 		sources: accepted(domain.sources([sourceOf("files", "market")])),
 	};
@@ -60,6 +66,7 @@ export function plainEvent(): domain.EventFields {
 
 export function fullEvent(): domain.EventFields {
 	const charges = [chargeOf("一般", 1500), chargeOf("子ども", 0)];
+	const city = { ...sourceOf("hoshimi-city", "31"), basis: licence() };
 	return {
 		...plainEvent(),
 		aliases: [lineOf("ほしのいち"), lineOf("Hoshi Market")],
@@ -70,6 +77,8 @@ export function fullEvent(): domain.EventFields {
 		price: accepted(domain.price({ kind: "paid", charges })),
 		booking: bookingOn("required", [10, 12]),
 		organizers: [lineOf("星見台文化財団"), lineOf("あおぞら市実行委員会")],
+		description: { origin: "licensed", text: lineOf("星の下で開く市。") },
 		series: known(domain.seriesKey("hoshimi-market")),
+		sources: accepted(domain.sources([sourceOf("files", "market"), city])),
 	};
 }
