@@ -23,7 +23,7 @@ install-browsers *arguments="chromium firefox webkit":
 check-sweeps:
     node test/gates/deadline.ts 300 node --test "packages/*/test/**/*.sweep.ts"
 
-# Require the tests to kill every mutant of the domain, or of the named files.
+# Require the tests to kill every mutant of the packages, or of the named files.
 mutation *files:
     stryker run {{ if files == "" { "" } else { "--mutate " + replace(files, " ", ",") } }}
     node test/gates/mutation-report.ts reports/mutation/mutation.json {{ files }}
