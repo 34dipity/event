@@ -1,10 +1,12 @@
 import {
 	type DayNumber,
 	type DayRange,
+	type DaysDescription,
 	describeDays,
 	lastDayOfMonth,
 } from "@event/domain";
-import { dayParts, dayText, withWeekday } from "./day-text.ts";
+import { dayParts, dayText, withoutWeekday, withWeekday } from "./day-text.ts";
+import { weekdayName } from "./weekday-text.ts";
 
 function rangeText({ first, last }: DayRange): string {
 	const opening = dayText(first, first);
@@ -19,6 +21,18 @@ function rangeText({ first, last }: DayRange): string {
 	return `${opening}・${withWeekday({ ...closing, month })}`;
 }
 
+function weekdayText({
+	weekday,
+	exceptions,
+}: DaysDescription["weekdays"][number]): string {
+	const name = weekdayName(weekday);
+	const others = exceptions
+		.map((day) => withoutWeekday(dayParts(day, day)))
+		.join("、");
+	return others === "" ? name : `${name}（${others}を除く）`;
+}
+
 export function daysText(days: readonly DayNumber[], period: DayRange): string {
-	return describeDays(days, period).ranges.map(rangeText).join("、");
+	const { weekdays, ranges } = describeDays(days, period);
+	return [...weekdays.map(weekdayText), ...ranges.map(rangeText)].join("、");
 }

@@ -17,3 +17,7 @@ export function weekdayLetter(day: DayNumber): string {
 		(day - FIRST_MONDAY - place) % 7 === 0 ? letter : found,
 	);
 }
+
+export function weekdayName(weekday: Weekday): string {
+	return `${LETTERS[weekday]}曜日`;
+}
