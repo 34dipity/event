@@ -9,7 +9,7 @@ import {
 	tuple,
 } from "fast-check";
 
-const SIGNS = ["/", ".", "..", "?", "#", "&", "=", "!"];
+const SIGNS = ["/", ".", "..", "?", "#", "&", "=", "!", "_ga", "utm%5Fid"];
 const DIGITS = Array.from("0123456789abcdefABCDEF");
 
 const hosts = oneof(

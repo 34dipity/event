@@ -1,6 +1,8 @@
 import { ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
+import { assert, property } from "fast-check";
 import * as domain from "../src/index.ts";
+import { serializedAddresses } from "./arbitrary-address.ts";
 
 const TRACKING = [
 	"utm_source utm_medium utm_campaign utm_term utm_content utm_id",
@@ -113,4 +115,15 @@ test("addressKey compares the name of a parameter after it decodes the name", ()
 	for (const member of ["_ga%3D1", "_ga%26=1", "c=1%26_ga=1", "%20_ga"]) {
 		strictEqual(keyOf(`https://a.b/?${member}`), `https://a.b/?${member}`);
 	}
+});
+
+test("addressKey returns an accepted address that is its own key", async () => {
+	ok("addressKey" in domain);
+	const check = (text: string): void => {
+		if (domain.webAddress(text).ok) {
+			const key = keyOf(text);
+			strictEqual(keyOf(key), key);
+		}
+	};
+	await assert(property(serializedAddresses, check));
 });
