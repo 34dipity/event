@@ -1,6 +1,7 @@
 [env]
 CF_SEND_TELEMETRY = "false"
 DO_NOT_TRACK = "1"
+_.path = ["{{config_root}}/node_modules/.bin"]
 
 [tools]
 node = "26.15.1"
