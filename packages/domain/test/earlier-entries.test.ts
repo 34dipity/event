@@ -189,6 +189,31 @@ test("spanning refuses an earlier period that repeats or changes nothing", () =>
 	}
 });
 
+test("spanning refuses the status rescheduled without a moved first day", () => {
+	ok("spanning" in domain);
+	const moved = period(20_790, 20_796);
+	const cases: [string, domain.Period[]][] = [
+		["rescheduled-without-move", []],
+		["rescheduled-without-move", [period(20_800, 20_805)]],
+		["rescheduled-without-move", [period(undefined, 20_805)]],
+		["rescheduled-without-move", [moved, period(20_800, 20_805)]],
+		["previous-unchanged", [period(20_800)]],
+		["accepted", [moved]],
+		["accepted", [period(20_801)]],
+		["accepted", [period(20_799, 20_806)]],
+		["accepted", [period(20_800, 20_805), moved]],
+	];
+	for (const [expected, previous] of cases) {
+		const fields = { ...week, previous };
+		const made = domain.spanning({ ...fields, status: "rescheduled" });
+		strictEqual(reasonOf(made), expected);
+	}
+	const others: domain.Status[] = ["cancelled", "postponed", "movedOnline"];
+	for (const status of others) {
+		strictEqual(reasonOf(domain.spanning({ ...week, status })), "accepted");
+	}
+});
+
 test("a schedule keeps its earlier entries when its input changes later", () => {
 	ok("spanning" in domain);
 	const once = { day: day(20_790), start: at(10) };

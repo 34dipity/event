@@ -1,48 +1,15 @@
 import { assume, type Brand } from "./brand.ts";
 import { type DayNumber, daysFrom } from "./calendar.ts";
 import type { Dated } from "./dated.ts";
-import { type DayHoursFields, timeRefusal } from "./hours.ts";
+import type { DayHoursFields } from "./hours.ts";
 import { accept, type Result, refuse } from "./result.ts";
 import { hoursOn, lengthOf, type Span, statedClosures } from "./span.ts";
-import {
-	changeRefusal,
-	closureRefusal,
-	everyDayRefusal,
-	lengthRefusal,
-	listedRefusal,
-	type SpanRefusal,
-	startRefusal,
-} from "./span-refusal.ts";
+import { type SpanRefusal, spanRefusal } from "./span-refusal.ts";
 import type { Status } from "./status.ts";
 
 export type Spanned = Brand<Span & { readonly kind: "spanned" }, "Spanned">;
 
 export type Schedule = Dated | Spanned;
-
-function periodRefusal({ previous }: Span): SpanRefusal | undefined {
-	if (previous.some((each) => (each.firstDay ?? each.lastDay) === undefined)) {
-		return "previous-unstated";
-	}
-	const reversed = previous.some(
-		({ firstDay = -Infinity, lastDay = Infinity }) => lastDay < firstDay,
-	);
-	return reversed ? "previous-reversed" : undefined;
-}
-
-function spanRefusal(span: Span): SpanRefusal | undefined {
-	const specialDays = span.specialHours.map((each) => each.day);
-	return (
-		lengthRefusal(span) ??
-		closureRefusal(span) ??
-		timeRefusal(span) ??
-		listedRefusal(span, "special", specialDays) ??
-		startRefusal(span) ??
-		listedRefusal(span, "cancelled", span.cancelledDays) ??
-		everyDayRefusal(span) ??
-		periodRefusal(span) ??
-		changeRefusal(span)
-	);
-}
 
 export interface OpenDay extends DayHoursFields {
 	readonly status: Status;
