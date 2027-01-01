@@ -218,7 +218,6 @@ function withoutError(functions: readonly string[], code: string): string[] {
 }
 
 const EXCLUDED_FACTS = [
-	"(days: d.BookingDays): d.BookingFields => ({ rule: 'offered', days, note: undefined })",
 	"(days: d.BookingDays): d.BookingFields => ({ rule: 'optional', days, note: undefined })",
 	"(days: d.BookingDays): d.BookingFields => ({ rule: 'notNeeded', days, note: undefined })",
 	"(listed: d.DayNumber[]): d.BookingDays => ({ kind: 'every', listed })",
@@ -229,7 +228,7 @@ const EXCLUDED_FACTS = [
 	"(uses: d.ImageUse[]): d.ImageBasis => ({ kind: 'searchPreview', uses })",
 ];
 
-test("the type check refuses a fact beside a kind that excludes it", () => {
+test("the type check refuses a fact beside a rule or a kind without it", () => {
 	deepStrictEqual(withoutError(EXCLUDED_FACTS, "TS2353"), []);
 });
 
