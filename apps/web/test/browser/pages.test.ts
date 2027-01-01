@@ -88,6 +88,20 @@ test("a link of the navigation shows each state of the design", async () => {
 	);
 });
 
+test("a thick rule marks the open part of the site in each state", async () => {
+	const mark = "ink border of 0px 0px 3px";
+	const states = {
+		rest: `ink text; ${mark}`,
+		focus: `ink text; ${mark}; ${RING}`,
+		hover: `ink text; ${mark}; ink rule of 2px`,
+		pressed: `paper text; paper border of 0px 0px 3px; ${INVERTED}`,
+	};
+	deepStrictEqual(
+		await looksOn("/coverage", 'header a[href="/coverage"]'),
+		alike({ light: states, dark: states }),
+	);
+});
+
 test("a standalone link shows each state of the design", async () => {
 	const states = {
 		rest: "ink text; underline",

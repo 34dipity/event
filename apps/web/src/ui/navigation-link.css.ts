@@ -16,5 +16,11 @@ export const navigationLink = style([
 		"@media": {
 			[WIDE]: { gap: token("space-2"), font: token("text-body") },
 		},
+		selectors: {
+			'&[aria-current="page"]': {
+				borderBlockEnd: `${token("border-focus")} solid`,
+				paddingBlockEnd: `calc(${token("space-2")} - ${token("border-focus")})`,
+			},
+		},
 	},
 ]);

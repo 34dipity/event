@@ -8,9 +8,9 @@ const LOOK = `(control) => {
 	const parts = [
 		style.color + " text",
 		style.textDecorationLine === "underline" && "underline",
-		style.backgroundColor !== "rgba(0, 0, 0, 0)" && style.backgroundColor + " surface",
 		style.borderWidth !== "0px" && style.borderColor + " border of " + style.borderWidth,
 		rule.content !== "none" && rule.borderBottomColor + " rule of " + rule.borderBottomWidth,
+		style.backgroundColor !== "rgba(0, 0, 0, 0)" && style.backgroundColor + " surface",
 		style.outlineStyle !== "none" && style.outlineColor + " outline of " + style.outlineWidth + " at " + style.outlineOffset,
 		style.boxShadow !== "none" && "shadow of " + style.boxShadow,
 	];
