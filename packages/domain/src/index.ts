@@ -27,6 +27,7 @@ export {
 	type Instant,
 	instant,
 } from "./calendar.ts";
+export { type CalendarEntry, calendarEntries } from "./calendar-entry.ts";
 export {
 	type Categories,
 	type CategoriesRefusal,
@@ -39,7 +40,15 @@ export {
 	type ChargeFields,
 	charge,
 } from "./charge.ts";
+export { type Dated, type DatedRefusal, dated } from "./dated.ts";
 export type { Description } from "./description.ts";
+export {
+	type DayHours,
+	type DayHoursFields,
+	dayHours,
+	type Hours,
+	type TimeRefusal,
+} from "./hours.ts";
 export {
 	type EventId,
 	eventId,
@@ -59,7 +68,18 @@ export {
 	permittedUses,
 } from "./image.ts";
 export type { Licence } from "./licence.ts";
+export { type MinuteOfDay, minuteOfDay } from "./minute-of-day.ts";
 export { type Names, names } from "./names.ts";
+export {
+	type Occurrence,
+	type OccurrenceFields,
+	type OccurrenceRefusal,
+	occurrence,
+} from "./occurrence.ts";
+export { type OccurrenceKey, occurrenceKey } from "./occurrence-key.ts";
+export { type OpenDay, openDays } from "./open-day.ts";
+export { type PeriodChange, periodChange } from "./period-change.ts";
+export type { Moment, Period } from "./previous.ts";
 export {
 	type Price,
 	type PriceFields,
@@ -71,28 +91,10 @@ export {
 export { type Reading, reading } from "./reading.ts";
 export type { Result } from "./result.ts";
 export {
-	type Dated,
-	type DatedRefusal,
-	type DayHours,
-	type DayHoursFields,
 	type DayRange,
-	dated,
-	dayHours,
-	type Hours,
-	type MinuteOfDay,
-	type Moment,
+	hasEnded,
 	meets,
-	minuteOfDay,
-	type Occurrence,
-	type OccurrenceFields,
-	occurrence,
-	type Run,
 	type Schedule,
-	type Span,
-	type SpanRefusal,
-	type Status,
-	spanning,
-	type TimeRefusal,
 } from "./schedule.ts";
 export {
 	type DisplayBasis,
@@ -101,6 +103,10 @@ export {
 	type SourcesRefusal,
 	sources,
 } from "./source.ts";
+export type { Span } from "./span.ts";
+export type { SpanRefusal } from "./span-refusal.ts";
+export { isRun, type Spanned, spanning } from "./spanned.ts";
+export type { Status } from "./status.ts";
 export { type Line, type LineRefusal, line } from "./text.ts";
 export {
 	type Venue,

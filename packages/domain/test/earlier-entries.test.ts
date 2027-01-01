@@ -1,0 +1,279 @@
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { test } from "node:test";
+import * as domain from "../src/index.ts";
+import {
+	at,
+	basic,
+	day,
+	hours,
+	key,
+	moment,
+	period,
+	reasonOf,
+	span,
+	spanned,
+} from "./schedule-values.ts";
+
+function evening(): domain.OccurrenceFields {
+	return { ...basic, key: key("evening"), day: day(20_834), start: at(19) };
+}
+
+test("occurrence keeps its earlier moments in the given order", () => {
+	ok("occurrence" in domain);
+	const previous = [moment(20_841, 19), moment(20_827), moment(20_855, 10)];
+	const noted = previous.map((each) => ({ ...each, note: "left out" }));
+	const made = domain.occurrence({ ...evening(), previous: noted });
+	deepStrictEqual(made, { ok: true, value: { ...evening(), previous } });
+	const none = domain.occurrence(evening());
+	deepStrictEqual(none, { ok: true, value: { ...evening(), previous: [] } });
+});
+
+test("occurrence refuses two equal neighbors among its earlier moments", () => {
+	ok("occurrence" in domain);
+	const first = moment(20_827, 19);
+	const second = moment(20_828, 19);
+	const cases: [string, domain.Moment[]][] = [
+		["accepted", [first]],
+		["accepted", [first, second]],
+		["accepted", [first, second, first]],
+		["accepted", [first, moment(20_827, 18), moment(20_827)]],
+		["accepted", [moment(20_827), first]],
+		["accepted", [moment(1, 1), moment(16, 0)]],
+		["previous-repeated", [first, first]],
+		["previous-repeated", [first, first, second]],
+		["previous-repeated", [second, first, first]],
+		["previous-repeated", [moment(20_827), moment(20_827)]],
+	];
+	for (const [expected, previous] of cases) {
+		const made = domain.occurrence({ ...evening(), previous });
+		strictEqual(reasonOf(made), expected);
+	}
+	const late = { ...evening(), end: at(18), previous: [first, first] };
+	strictEqual(reasonOf(domain.occurrence(late)), "end-not-after-start");
+});
+
+test("occurrence refuses a newest earlier moment that changes nothing", () => {
+	ok("occurrence" in domain);
+	const same = moment(20_834, 19);
+	const cases: [string, domain.Moment[]][] = [
+		["previous-unchanged", [same]],
+		["previous-unchanged", [moment(20_834)]],
+		["previous-unchanged", [moment(20_827, 19), same]],
+		["accepted", [moment(20_834, 18)]],
+		["accepted", [moment(20_833, 19)]],
+		["accepted", [moment(20_835)]],
+		["accepted", [same, moment(20_827, 19)]],
+		["previous-repeated", [same, same]],
+	];
+	for (const [expected, previous] of cases) {
+		const made = domain.occurrence({ ...evening(), previous });
+		strictEqual(reasonOf(made), expected);
+	}
+	const untimed = { ...evening(), start: undefined };
+	const stated = domain.occurrence({ ...untimed, previous: [same] });
+	strictEqual(reasonOf(stated), "accepted");
+	const unstated = { ...untimed, previous: [moment(20_834)] };
+	strictEqual(reasonOf(domain.occurrence(unstated)), "previous-unchanged");
+});
+
+test("occurrence refuses the status rescheduled without an earlier moment", () => {
+	ok("occurrence" in domain);
+	const statuses: [domain.Status, string][] = [
+		["scheduled", "accepted"],
+		["cancelled", "accepted"],
+		["postponed", "accepted"],
+		["rescheduled", "rescheduled-without-move"],
+		["movedOnline", "accepted"],
+	];
+	const moved = [moment(20_827, 19)];
+	for (const [status, expected] of statuses) {
+		const made = domain.occurrence({ ...evening(), status });
+		strictEqual(reasonOf(made), expected);
+		const after = domain.occurrence({ ...evening(), status, previous: moved });
+		strictEqual(reasonOf(after), "accepted");
+	}
+	const fields = { ...evening(), previous: [moment(20_834, 19)] };
+	const made = domain.occurrence({ ...fields, status: "rescheduled" });
+	strictEqual(reasonOf(made), "previous-unchanged");
+});
+
+function week(): domain.Span {
+	return span(20_800, 20_806);
+}
+
+test("spanning keeps its earlier periods in the given order", () => {
+	ok("spanning" in domain);
+	const previous = [
+		period(20_810, 20_816),
+		period(undefined, 20_799),
+		period(20_790),
+		period(20_795, 20_795),
+	];
+	const noted = previous.map((each) => ({ ...each, note: "left out" }));
+	const made = domain.spanning({ ...week(), previous: noted });
+	const value = { kind: "spanned", ...week(), previous };
+	deepStrictEqual(made, { ok: true, value });
+});
+
+test("spanning refuses an earlier period that states no day", () => {
+	ok("spanning" in domain);
+	const stated = period(20_790, 20_796);
+	const cases: [string, domain.Period[]][] = [
+		["previous-unstated", [period()]],
+		["previous-unstated", [period(), stated]],
+		["previous-unstated", [stated, period()]],
+		["accepted", [stated]],
+		["accepted", [period(20_790)]],
+		["accepted", [period(undefined, 20_790)]],
+	];
+	for (const [expected, previous] of cases) {
+		const made = domain.spanning({ ...week(), previous });
+		strictEqual(reasonOf(made), expected);
+	}
+	const midnight = { start: at(0), end: undefined };
+	const shared = { ...week(), ...midnight, specialHours: [hours(20_800, 24)] };
+	const both = domain.spanning({ ...shared, previous: [period()] });
+	strictEqual(reasonOf(both), "start-repeated");
+});
+
+test("spanning refuses an earlier period that ends before it starts", () => {
+	ok("spanning" in domain);
+	const stated = period(20_790, 20_796);
+	const reversed = period(20_796, 20_790);
+	const cases: [string, domain.Period[]][] = [
+		["previous-reversed", [period(20_791, 20_790)]],
+		["previous-reversed", [reversed, stated]],
+		["previous-reversed", [stated, reversed]],
+		["previous-reversed", [stated, period(20_790), reversed]],
+		["previous-reversed", [period(1, 0)]],
+		["previous-reversed", [period(0, -1)]],
+		["previous-unstated", [reversed, period()]],
+		["accepted", [period(20_790, 20_790)]],
+		["accepted", [period(20_790, 20_791)]],
+		["accepted", [period(undefined, -1)]],
+	];
+	for (const [expected, previous] of cases) {
+		const made = domain.spanning({ ...week(), previous });
+		strictEqual(reasonOf(made), expected);
+	}
+});
+
+test("spanning refuses an earlier period that repeats or changes nothing", () => {
+	ok("spanning" in domain);
+	const first = period(20_790, 20_796);
+	const same = period(20_800, 20_806);
+	const reversed = period(20_796, 20_790);
+	const cases: [string, domain.Period[]][] = [
+		["previous-reversed", [reversed, reversed]],
+		["previous-repeated", [first, first]],
+		["previous-repeated", [first, first, period(20_790)]],
+		["previous-repeated", [period(20_790), first, first]],
+		["previous-repeated", [period(20_790), period(20_790)]],
+		["previous-repeated", [same, same]],
+		["accepted", [first, period(20_791, 20_796), first]],
+		["accepted", [first, period(20_790), period(undefined, 20_796)]],
+		["accepted", [period(1, 112), period(11, 12)]],
+		["previous-unchanged", [same]],
+		["previous-unchanged", [period(20_800)]],
+		["previous-unchanged", [period(undefined, 20_806)]],
+		["previous-unchanged", [first, same]],
+		["accepted", [same, first]],
+		["accepted", [period(20_800, 20_805)]],
+		["accepted", [period(20_799, 20_806)]],
+		["accepted", [period(undefined, 20_805)]],
+		["accepted", [period(20_801)]],
+	];
+	for (const [expected, previous] of cases) {
+		const made = domain.spanning({ ...week(), previous });
+		strictEqual(reasonOf(made), expected);
+	}
+});
+
+test("spanning refuses the status rescheduled without a moved first day", () => {
+	ok("spanning" in domain);
+	const moved = period(20_790, 20_796);
+	const cases: [string, domain.Period[]][] = [
+		["rescheduled-without-move", []],
+		["rescheduled-without-move", [period(20_800, 20_805)]],
+		["rescheduled-without-move", [period(undefined, 20_805)]],
+		["rescheduled-without-move", [moved, period(20_800, 20_805)]],
+		["previous-unchanged", [period(20_800)]],
+		["accepted", [moved]],
+		["accepted", [period(20_801)]],
+		["accepted", [period(20_799, 20_806)]],
+		["accepted", [period(20_800, 20_805), moved]],
+	];
+	for (const [expected, previous] of cases) {
+		const fields = { ...week(), previous };
+		const made = domain.spanning({ ...fields, status: "rescheduled" });
+		strictEqual(reasonOf(made), expected);
+	}
+	const others: domain.Status[] = ["cancelled", "postponed", "movedOnline"];
+	for (const status of others) {
+		strictEqual(reasonOf(domain.spanning({ ...week(), status })), "accepted");
+	}
+});
+
+test("periodChange compares the last day with the newest stated one", () => {
+	ok("periodChange" in domain);
+	const cases: [domain.PeriodChange | undefined, domain.Period[]][] = [
+		[undefined, []],
+		["extended", [period(20_800, 20_805)]],
+		["extended", [period(undefined, 20_805)]],
+		["shortened", [period(20_800, 20_807)]],
+		["shortened", [period(undefined, 20_807)]],
+		[undefined, [period(20_799, 20_806)]],
+		[undefined, [period(20_799)]],
+		["extended", [period(20_800, 20_805), period(20_799)]],
+		["extended", [period(20_800, 20_807), period(20_800, 20_805)]],
+		["shortened", [period(20_800, 20_805), period(20_800, 20_807)]],
+		[undefined, [period(20_800, 20_805), period(20_799, 20_806)]],
+	];
+	for (const [expected, previous] of cases) {
+		const made = spanned({ ...week(), previous });
+		strictEqual(domain.periodChange(made), expected);
+	}
+	const early = spanned({ ...span(-3, 0), previous: [period(-3, -1)] });
+	strictEqual(domain.periodChange(early), "extended");
+	const first = spanned({ ...span(-3, 1), previous: [period(-3, 0)] });
+	strictEqual(domain.periodChange(first), "extended");
+});
+
+test("periodChange names no change when the first day moved too", () => {
+	ok("periodChange" in domain);
+	const cases: [domain.PeriodChange | undefined, domain.Period[]][] = [
+		[undefined, [period(20_790, 20_796)]],
+		[undefined, [period(20_810, 20_816)]],
+		[undefined, [period(20_799, 20_805)]],
+		[undefined, [period(20_799, 20_807)]],
+		[undefined, [period(20_801, 20_805)]],
+		[undefined, [period(20_801, 20_807)]],
+		[undefined, [period(20_790, 20_796), period(20_799)]],
+		[undefined, [period(20_800, 20_805), period(20_790, 20_796)]],
+		["extended", [period(20_790, 20_796), period(20_800, 20_805)]],
+		["shortened", [period(20_790, 20_796), period(20_800, 20_807)]],
+	];
+	for (const [expected, previous] of cases) {
+		const made = spanned({ ...week(), previous });
+		strictEqual(domain.periodChange(made), expected);
+	}
+	const first = spanned({ ...span(1, 9), previous: [period(0, 8)] });
+	strictEqual(domain.periodChange(first), undefined);
+});
+
+test("a schedule keeps its earlier entries when its input changes later", () => {
+	ok("spanning" in domain);
+	const once = { day: day(20_790), start: at(10) };
+	const before = { firstDay: day(20_790), lastDay: day(20_796) };
+	const moments = [once];
+	const periods = [before];
+	const one = domain.occurrence({ ...evening(), previous: moments });
+	const all = domain.spanning({ ...week(), previous: periods });
+	Object.assign(once, { day: day(20_000) });
+	Object.assign(before, { firstDay: day(20_000) });
+	moments.length = 0;
+	periods.length = 0;
+	ok(one.ok && all.ok);
+	deepStrictEqual(one.value.previous, [moment(20_790, 10)]);
+	deepStrictEqual(all.value.previous, [period(20_790, 20_796)]);
+});

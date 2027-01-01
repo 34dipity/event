@@ -1,6 +1,7 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../../src/index.ts";
+import { basic, day, key, span } from "../schedule-values.ts";
 
 interface Input {
 	readonly last: number;
@@ -25,12 +26,6 @@ const INPUTS: Input[] = MINUTES.flatMap((usual) =>
 	({ last, on, shut }) => on <= last && (shut ?? 0) <= last && shut !== on,
 );
 
-function dayAt(value: number): domain.DayNumber {
-	const day = domain.dayNumber(value);
-	ok(day !== undefined);
-	return day;
-}
-
 function timeAt(total: number | undefined): domain.MinuteOfDay | undefined {
 	return total === undefined
 		? undefined
@@ -42,6 +37,12 @@ function follows(early: number | undefined, late: number | undefined): boolean {
 }
 
 function expected({ last, usual, on, own, shut }: Input): string {
+	if (last === 0) {
+		return "single-day";
+	}
+	if (shut === 0 || shut === last) {
+		return "boundary-day-closed";
+	}
 	const next = on < last && shut !== on + 1 && follows(own, usual);
 	const previous = on > 0 && shut !== on - 1 && follows(usual, own);
 	return next || previous ? "start-repeated" : "accepted";
@@ -49,30 +50,33 @@ function expected({ last, usual, on, own, shut }: Input): string {
 
 function found({ last, usual, on, own, shut }: Input): string {
 	const open = { end: undefined, lastEntry: undefined };
-	const fields = { day: dayAt(on), start: timeAt(own), ...open };
+	const fields = { day: day(on), start: timeAt(own), ...open };
 	const special = domain.dayHours(fields);
 	ok(special.ok);
 	const made = domain.spanning({
+		...span(0, last),
 		...open,
 		start: timeAt(usual),
-		firstDay: dayAt(0),
-		lastDay: dayAt(last),
-		closedDays: shut === undefined ? undefined : [dayAt(shut)],
+		closedDays: shut === undefined ? undefined : [day(shut)],
 		specialHours: [special.value],
-		status: { kind: "scheduled" },
 	});
 	if (!made.ok) {
 		return made.reason;
 	}
-	ok(made.value.kind === "dated");
-	const again = domain.dated(made.value.occurrences);
+	const listed = domain.openDays(made.value).map((each) => {
+		const name = key(`day-${each.day}`);
+		const one = domain.occurrence({ ...basic, ...each, key: name });
+		ok(one.ok);
+		return one.value;
+	});
+	const again = domain.dated(listed);
 	return again.ok ? "accepted" : `dated: ${again.reason}`;
 }
 
-test("dated accepts every list of occurrences that spanning builds", () => {
+test("dated accepts the open days of every span that spanning accepts", () => {
 	strictEqual(INPUTS.length, 686);
 	const results = INPUTS.map(found);
 	deepStrictEqual(results, INPUTS.map(expected));
 	const shared = results.filter((each) => each === "start-repeated");
-	strictEqual(shared.length, 30);
+	strictEqual(shared.length, 18);
 });
