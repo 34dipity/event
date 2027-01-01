@@ -1,0 +1,51 @@
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { test } from "node:test";
+import { type EventRecord, instant, type NamedArea } from "@event/domain";
+import { sampleAreas, sampleEvents } from "@event/samples";
+import * as application from "../src/index.ts";
+
+function contentOf(
+	records: readonly EventRecord[],
+): application.EditionContent {
+	const nineOnNewYearsDay = instant(1_798_761_600_000);
+	ok(nineOnNewYearsDay !== undefined);
+	const made = application.editionContent(
+		records,
+		sampleAreas(),
+		nineOnNewYearsDay,
+	);
+	ok(made.ok);
+	return made.value;
+}
+
+function codesOf(areas: readonly NamedArea[]): string {
+	return areas.map(({ area }) => area).join(" ");
+}
+
+test("an edition holds one document for each event in the order of the IDs", () => {
+	ok("editionContent" in application);
+	const events = sampleEvents();
+	const { publishedAt, documents } = contentOf(events);
+	strictEqual(publishedAt, 1_798_761_600_000);
+	deepStrictEqual(
+		documents.map(({ record, areas }) => `${record.id} ${codesOf(areas)}`),
+		[
+			"2h7zv3c8qmxt 14 14100 14103",
+			"4tq8b1wz6hnc 13 13116",
+			"7j3mq0a5vhzc 13 13101",
+			"9c0r7mxe2gva 11 11201",
+			"b9e4k6r1x2gd 14 14130",
+			"e6w1n4p9z0rk 14 14100",
+			"g2p7d9z4m1sv ",
+			"k3v9x0m2p7qd 13 13113",
+			"k8d2y5jq1stb 14 14100",
+			"n0y8t5h3wcq7 12 12204",
+			"r5b0g9k4ydwj 13 13108",
+			"w1x6s2t7n8ep 12 12204",
+		],
+	);
+	const given = new Map(events.map((event) => [event.id, event]));
+	for (const { record } of documents) {
+		strictEqual(record, given.get(record.id));
+	}
+});
