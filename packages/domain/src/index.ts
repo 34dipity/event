@@ -69,6 +69,7 @@ export {
 	occurrence,
 } from "./occurrence.ts";
 export { type OccurrenceKey, occurrenceKey } from "./occurrence-key.ts";
+export { type OpenDay, openDays } from "./open-day.ts";
 export type { Moment, Period } from "./previous.ts";
 export {
 	type Price,
@@ -84,8 +85,6 @@ export {
 	type DayRange,
 	hasEnded,
 	meets,
-	type OpenDay,
-	openDays,
 	type Schedule,
 } from "./schedule.ts";
 export {

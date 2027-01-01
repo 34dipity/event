@@ -1,25 +1,10 @@
-import { type DayNumber, daysFrom } from "./calendar.ts";
+import type { DayNumber } from "./calendar.ts";
 import type { Dated } from "./dated.ts";
-import type { DayHoursFields } from "./hours.ts";
-import { hoursOn, lengthOf, statedClosures } from "./span.ts";
+import { statedClosures } from "./span.ts";
 import type { Spanned } from "./spanned.ts";
 import type { Status } from "./status.ts";
 
 export type Schedule = Dated | Spanned;
-
-export interface OpenDay extends DayHoursFields {
-	readonly status: Status;
-}
-
-export function openDays(span: Spanned): OpenDay[] {
-	const closed = statedClosures(span);
-	return daysFrom(span.firstDay, lengthOf(span))
-		.filter((day) => !closed.includes(day))
-		.map((day) => {
-			const { start, end, lastEntry } = hoursOn(span, day);
-			return { day, start, end, lastEntry, status: span.status };
-		});
-}
 
 export interface DayRange {
 	readonly first: DayNumber;
@@ -41,8 +26,23 @@ export function meets(schedule: Schedule, range: DayRange): boolean {
 	return last - first + 1 > shut.length;
 }
 
+const DAYS_THAT_A_POSTPONED_ENTRY_STAYS = 90;
+
+function isOver(
+	first: DayNumber,
+	last: DayNumber,
+	status: Status,
+	today: DayNumber,
+): boolean {
+	return status === "postponed"
+		? today - first >= DAYS_THAT_A_POSTPONED_ENTRY_STAYS
+		: last < today;
+}
+
 export function hasEnded(schedule: Schedule, today: DayNumber): boolean {
 	return schedule.kind === "dated"
-		? schedule.occurrences.every((each) => each.day < today)
-		: schedule.lastDay < today;
+		? schedule.occurrences.every(({ day, status }) =>
+				isOver(day, day, status, today),
+			)
+		: isOver(schedule.firstDay, schedule.lastDay, schedule.status, today);
 }
