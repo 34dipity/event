@@ -156,19 +156,31 @@ test("selectDays lists weekends, working days, holidays, and both ends", () => {
 	}
 });
 
-test("selectDays skips a weekday on a holiday", () => {
+test("selectDays skips a weekday on a holiday or moves it to a working day", () => {
 	ok("selectDays" in domain);
-	const closures = [
-		["monday", [11], "4 18"],
-		["monday", [4, 18], "11"],
-		["monday", [12], "4 11 18"],
-		["friday", [8], "15 22"],
-	] as const;
-	for (const [weekday, holidays, expected] of closures) {
-		const rule = { ...EVERY, weekday, onHoliday: "skipped" } as const;
+	const closures: [
+		domain.Weekday,
+		domain.DayRange,
+		number[],
+		string,
+		string,
+	][] = [
+		["monday", between(4, 25), [11], "4 18 25", "4 12 18 25"],
+		["monday", between(4, 24), [11, 12], "4 18", "4 13 18"],
+		["monday", between(5, 17), [4], "11", "5 11"],
+		["monday", between(5, 17), [4, 5, 6], "11", "7 11"],
+		["monday", between(4, 11), [11], "4", "4"],
+		["friday", between(4, 21), [8], "15", "11 15"],
+		["friday", between(4, 21), [8, 11], "15", "12 15"],
+		["sunday", between(4, 17), [10], "17", "11 17"],
+		["monday", between(4, 17), [12], "4 11", "4 11"],
+	];
+	for (const [weekday, period, holidays, skipped, moved] of closures) {
 		const stated = table(between(0, 31), ...holidays);
-		const found = selected([rule], between(4, 24), stated);
-		strictEqual(found.join(" "), expected);
+		const found = (["skipped", "moved"] as const).map((onHoliday) =>
+			selected([{ ...EVERY, weekday, onHoliday }], period, stated).join(" "),
+		);
+		deepStrictEqual(found, [skipped, moved]);
 	}
 });
 
@@ -189,6 +201,16 @@ test("selectDays refuses a table that leaves a needed day open", () => {
 			{ kind: "publicHolidayEve" },
 			[table(between(11, 18))],
 			[exact, table(between(12, 18))],
+		],
+		[
+			{ ...monday, onHoliday: "moved" },
+			[table(between(8, 17)), table(between(7, 17), 8)],
+			[
+				exact,
+				table(between(9, 17)),
+				table(between(8, 16)),
+				table(between(8, 17), 8),
+			],
 		],
 	];
 	for (const [selector, enough, missing] of open) {

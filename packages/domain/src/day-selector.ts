@@ -18,7 +18,7 @@ interface WeekdaySelector {
 	readonly kind: "weekday";
 	readonly weekday: Weekday;
 	readonly ordinalInMonth: 1 | 2 | 3 | 4 | 5 | undefined;
-	readonly onHoliday: "kept" | "skipped";
+	readonly onHoliday: "kept" | "skipped" | "moved";
 }
 
 interface PlainSelector {
@@ -38,7 +38,10 @@ function isWeekend(day: DayNumber): boolean {
 	return fallsOn(day, "saturday") || fallsOn(day, "sunday");
 }
 
-function isWorkingDay(day: DayNumber, holidays: PublicHolidays): boolean {
+export function isWorkingDay(
+	day: DayNumber,
+	holidays: PublicHolidays,
+): boolean {
 	return !(isWeekend(day) || holidays.days.includes(day));
 }
 
@@ -48,20 +51,38 @@ function isNamed(selector: WeekdaySelector, day: DayNumber): boolean {
 	return fallsOn(day, selector.weekday) && ordinal === wanted;
 }
 
+function weekdayDays(
+	selector: WeekdaySelector,
+	period: DayRange,
+	holidays: PublicHolidays,
+): readonly (DayNumber | undefined)[] {
+	const named = daysBetween(period.first, period.last).filter((day) =>
+		isNamed(selector, day),
+	);
+	const held = named.filter((day) => !holidays.days.includes(day));
+	const moved = holidays.days
+		.filter((day) => isNamed(selector, day))
+		.map((holiday) =>
+			daysBetween(holiday, period.last).find((day) =>
+				isWorkingDay(day, holidays),
+			),
+		);
+	const days = { kept: named, skipped: held, moved: [...held, ...moved] };
+	return days[selector.onHoliday];
+}
+
 export function daysOf(
 	selector: DaySelector,
 	period: DayRange,
 	holidays: PublicHolidays,
-): readonly number[] {
+): readonly (number | undefined)[] {
 	if (selector.kind === "days") {
 		return daysBetween(selector.first, selector.last);
 	}
-	const inside = daysBetween(period.first, period.last);
 	if (selector.kind === "weekday") {
-		const named = inside.filter((day) => isNamed(selector, day));
-		const held = named.filter((day) => !holidays.days.includes(day));
-		return { kept: named, skipped: held }[selector.onHoliday];
+		return weekdayDays(selector, period, holidays);
 	}
+	const inside = daysBetween(period.first, period.last);
 	if (selector.kind === "yearly") {
 		const { first, last } = selector;
 		return inside.filter((day) => isYearlyBetween(civilDate(day), first, last));

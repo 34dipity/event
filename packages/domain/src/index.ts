@@ -128,4 +128,5 @@ export {
 	type WebAddressRefusal,
 	webAddress,
 } from "./web-address.ts";
+export type { Weekday } from "./weekday.ts";
 export { type Yen, yen } from "./yen.ts";
