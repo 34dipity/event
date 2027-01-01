@@ -6,6 +6,7 @@ import {
 	catalogOver,
 	clockFrom,
 	failureOf,
+	KEEP_FOR,
 	pathsIn,
 	publish,
 	storeWith,
@@ -81,4 +82,26 @@ test("a catalog without a kept edition reports a silent store", async () => {
 	strictEqual(await failureOf(catalog.edition("newest")), failure);
 	store.silent.clear();
 	strictEqual(await failureOf(catalog.edition("kept")), "no failure");
+});
+
+test("a late silence serves the edition that another request kept meanwhile", async () => {
+	ok("storedCatalog" in adapters);
+	const store = await storeWith(contentOf([], 1));
+	const clock = clockFrom(0);
+	const slow: Promise<undefined>[] = [];
+	const catalog = adapters.storedCatalog(
+		(path) => slow.shift() ?? store.read(path),
+		clock,
+		KEEP_FOR,
+	);
+	await catalog.edition("kept");
+	await publish(store, contentOf([], 2));
+	clock.time = 60_000;
+	const { promise, reject } = Promise.withResolvers<undefined>();
+	slow.push(promise);
+	const late = catalog.edition("kept");
+	const quick = accepted(await catalog.edition("kept"));
+	strictEqual(quick.publishedAt, 2);
+	reject(SILENCE);
+	ok(accepted(await late) === quick);
 });

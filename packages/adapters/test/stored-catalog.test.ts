@@ -3,8 +3,10 @@ import { test } from "node:test";
 import * as adapters from "../src/index.ts";
 import { accepted, contentOf } from "./contents.ts";
 import {
+	bytesOf,
 	catalogOver,
 	clockFrom,
+	failureOf,
 	KEEP_FOR,
 	publish,
 	storeWith,
@@ -76,6 +78,42 @@ test("the newest edition always costs a read of the pointer", async () => {
 		const edition = accepted(await catalog.edition(wanted));
 		strictEqual(edition.publishedAt, expected);
 		strictEqual(store.readsSinceLastTime(), reads);
+	}
+});
+
+test("two requests at one time both read the store and both succeed", async () => {
+	ok("storedCatalog" in adapters);
+	const store = await storeWith(contentOf([]));
+	const catalog = catalogOver(store);
+	const answers = [catalog.edition("kept"), catalog.edition("kept")];
+	for (const answer of await Promise.all(answers)) {
+		strictEqual(accepted(answer).publishedAt, 1_798_761_600_000);
+	}
+	const reads = "current current manifests manifests";
+	strictEqual(store.readsSinceLastTime(), reads);
+});
+
+test("a kept edition hides no failure that the store states", async () => {
+	ok("storedCatalog" in adapters);
+	const manifest = `manifests/${"0".repeat(64)}.json`;
+	const pointers = [
+		[undefined, "file-missing current.json"],
+		["{}", "file-damaged current.json"],
+		['{"format":2}', "format-unknown current.json"],
+		[JSON.stringify({ format: 1, manifest }), `file-missing ${manifest}`],
+	] as const;
+	for (const [pointer, expected] of pointers) {
+		const store = await storeWith(contentOf([]));
+		const clock = clockFrom(START);
+		const catalog = catalogOver(store, clock);
+		await catalog.edition("kept");
+		store.files.delete("current.json");
+		if (pointer !== undefined) {
+			store.files.set("current.json", bytesOf(pointer));
+		}
+		clock.time = START + 60_000;
+		strictEqual(await failureOf(catalog.edition("kept")), expected);
+		strictEqual(await failureOf(catalog.edition("newest")), expected);
 	}
 });
 
