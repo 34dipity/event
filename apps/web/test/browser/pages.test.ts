@@ -50,17 +50,23 @@ test("the page for an unknown address has no finding but the report of its statu
 	);
 });
 
-test("a ring of ink outside a gap of paper surrounds a focused link", async () => {
-	const focused =
-		"ink text; underline; ink outline of 3px at 3px; shadow of paper 0px 0px 0px 3px";
+const RING = "ink outline of 3px at 3px; shadow of paper 0px 0px 0px 3px";
+
+const INVERTED =
+	"ink surface; shadow of ink -8px 0px 0px 0px, ink 8px 0px 0px 0px";
+
+test("a standalone link shows each state of the design", async () => {
+	const states = {
+		rest: "ink text; underline",
+		focus: `ink text; underline; ${RING}`,
+		hover: "ink text; underline; ink rule of 3px",
+		pressed: `paper text; underline; ${INVERTED}`,
+	};
 	deepStrictEqual(
-		await inEveryEngine(async (browser) => {
-			const { light, dark } = await looks(browser, "footer a", (page) =>
-				page.goto(origin),
-			);
-			return [light.focus, dark.focus];
-		}),
-		alike([focused, focused]),
+		await inEveryEngine((browser) =>
+			looks(browser, "footer a", (page) => page.goto(origin)),
+		),
+		alike({ light: states, dark: states }),
 	);
 });
 

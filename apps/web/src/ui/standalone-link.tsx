@@ -1,7 +1,9 @@
 import type { ComponentProps, ReactElement } from "react";
+import { label } from "./control.css.ts";
 import { Icon } from "./icon.tsx";
 import { SiteLink } from "./site-link.tsx";
 import type { SITE_PARTS } from "./site-parts.ts";
+import { standaloneLink } from "./standalone-link.css.ts";
 
 /** A link that stands outside a sentence and leads with an icon. */
 export function StandaloneLink({
@@ -14,9 +16,9 @@ export function StandaloneLink({
 	readonly children: string;
 }): ReactElement {
 	return (
-		<SiteLink current={false} to={address}>
+		<SiteLink className={standaloneLink} current={false} to={address}>
 			<Icon name={icon} />
-			{children}
+			<span className={label}>{children}</span>
 		</SiteLink>
 	);
 }
