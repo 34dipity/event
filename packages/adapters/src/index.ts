@@ -1,5 +1,6 @@
 export { bookingMarkerText, bookingText } from "./booking-text.ts";
 export { type CategoryLabels, categoryLabels } from "./category-labels.ts";
+export { changeText } from "./change-text.ts";
 export { chargeText } from "./charge-text.ts";
 export { type DayParts, dayParts, dayText } from "./day-text.ts";
 export { daysText, daysTextWithoutWeekdays } from "./days-text.ts";
