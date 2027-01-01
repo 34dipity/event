@@ -9,6 +9,14 @@ test("line accepts one line of text and returns the same text", () => {
 		"冬のクラフトマルシェ",
 		"Web標準カンファレンス 2027",
 		"𠮷".repeat(200),
+		"あ".repeat(200),
+		"①㈱Ａｶﾞ",
+		"葛\u{E0100}城市",
+		"\u{1F468}\u200D\u{1F469}\u200D\u{1F467} \u2764\uFE0F",
+		"Café Ōsaka",
+		"東京\u3000冬",
+		"\uFA11",
+		"\uE000",
 	];
 	for (const text of texts) {
 		deepStrictEqual(domain.line(text), { ok: true, value: text });
@@ -20,15 +28,47 @@ test("line refuses a text that is no single checked line", () => {
 	const refused: [string, domain.LineRefusal][] = [
 		["", "empty"],
 		["𠮷".repeat(201), "too-long"],
+		["あ".repeat(201), "too-long"],
+		["葛\u{E0100}".repeat(101), "too-long"],
 		["か\u3099", "not-normalized"],
+		["\uFA19社", "not-normalized"],
 		["\u3000名前", "outer-space"],
 		["名前 ", "outer-space"],
+		["\u3000", "outer-space"],
+		["\u00A0a", "outer-space"],
+		["a\u3000", "outer-space"],
 		["\uFEFF名前", "outer-space"],
 		["上\n下", "forbidden-character"],
 		["上\u2028下", "forbidden-character"],
 		["上\t下", "forbidden-character"],
 		["上\u202E下", "forbidden-character"],
 		["上\uD800下", "forbidden-character"],
+	];
+	for (const [text, reason] of refused) {
+		deepStrictEqual(domain.line(text), { ok: false, reason });
+	}
+});
+
+test("line refuses every class of forbidden character inside a text", () => {
+	ok("line" in domain);
+	const points = [
+		0x00, 0x0d, 0x1f, 0x7f, 0x85, 0x9f, 0x2029, 0xdc00, 0x61c, 0x200e, 0x200f,
+		0x202a, 0x202d, 0x2066, 0x2069,
+	];
+	for (const point of points) {
+		const text = `上${String.fromCharCode(point)}下`;
+		const refused = { ok: false, reason: "forbidden-character" };
+		deepStrictEqual(domain.line(text), refused);
+	}
+});
+
+test("line names the first reason in its stated order", () => {
+	ok("line" in domain);
+	const refused: [string, domain.LineRefusal][] = [
+		[`${"a".repeat(200)}\n`, "too-long"],
+		["か\u3099\n", "forbidden-character"],
+		[" a\nb", "forbidden-character"],
+		[" か\u3099", "outer-space"],
 	];
 	for (const [text, reason] of refused) {
 		deepStrictEqual(domain.line(text), { ok: false, reason });
