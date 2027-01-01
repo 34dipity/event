@@ -29,6 +29,14 @@ function starts(span: domain.Span): number[] {
 	);
 }
 
+function named({ firstDay, lastDay }: domain.Period): string {
+	return `${firstDay ?? "unstated"} to ${lastDay ?? "unstated"}`;
+}
+
+function agrees(stated: number | undefined, current: number): boolean {
+	return stated === undefined || stated === current;
+}
+
 const RULES: readonly Rule[] = [
 	["last-before-first", (_, days) => days.length === 0],
 	["single-day", (_, days) => days.length === 1],
@@ -68,6 +76,42 @@ const RULES: readonly Rule[] = [
 		"every-open-day-cancelled",
 		(span) =>
 			openDaysOf(span).every((each) => span.cancelledDays.includes(each.day)),
+	],
+	[
+		"previous-unstated",
+		({ previous }) => previous.map(named).includes("unstated to unstated"),
+	],
+	[
+		"previous-reversed",
+		({ previous }) =>
+			previous.some(
+				({ firstDay, lastDay }) =>
+					firstDay !== undefined &&
+					lastDay !== undefined &&
+					daysOf({ firstDay, lastDay }).length === 0,
+			),
+	],
+	[
+		"previous-repeated",
+		({ previous }) => {
+			const names = previous.map(named);
+			return names.some((each, index) => names[index + 1] === each);
+		},
+	],
+	[
+		"previous-unchanged",
+		({ previous, firstDay, lastDay }) =>
+			previous
+				.slice(-1)
+				.some(
+					(each) =>
+						agrees(each.firstDay, firstDay) && agrees(each.lastDay, lastDay),
+				),
+	],
+	[
+		"rescheduled-without-move",
+		({ previous, firstDay, status }) =>
+			status === "rescheduled" && agrees(previous.at(-1)?.firstDay, firstDay),
 	],
 ];
 

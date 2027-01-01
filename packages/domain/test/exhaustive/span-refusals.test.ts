@@ -1,7 +1,7 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../../src/index.ts";
-import { at, day, hours, reasonOf, span } from "../schedule-values.ts";
+import { at, day, hours, period, reasonOf, span } from "../schedule-values.ts";
 import { countsOf } from "./enumeration.ts";
 import { reasonFor } from "./span-rules.ts";
 
@@ -53,6 +53,17 @@ const CANCELLED: Part = [
 	[11, 14],
 	[10, 12, 13, 13],
 ].map((days) => ({ cancelledDays: days.map(day) }));
+const EARLIER: Part = [
+	[],
+	[period(8, 11)],
+	[period(10, 12)],
+	[period(), period(15, 14), period(10, 13)],
+	[period(15, 14), period(10, 13), period(10, 13)],
+	[period(10, 13), period(10, 13)],
+	[period(10, 13)],
+	[period(undefined, 12)],
+].map((previous) => ({ previous }));
+const STATUSES: Part = [{ status: "scheduled" }, { status: "rescheduled" }];
 
 function judged(fields: domain.Span): string {
 	const reason = reasonOf(domain.spanning(fields));
@@ -62,33 +73,46 @@ function judged(fields: domain.Span): string {
 
 test("spanning names the first broken rule of every combination of faults", () => {
 	ok("spanning" in domain);
-	const parts = [LENGTHS, CLOSURES, HOURS, SPECIAL, CANCELLED];
+	const parts = [
+		LENGTHS,
+		CLOSURES,
+		HOURS,
+		SPECIAL,
+		CANCELLED,
+		EARLIER,
+		STATUSES,
+	];
 	const spans = parts.reduce<domain.Span[]>(
 		(all, part) =>
 			all.flatMap((each) => part.map((stated) => ({ ...each, ...stated }))),
 		[span(10, 13)],
 	);
-	strictEqual(spans.length, 39_204);
+	strictEqual(spans.length, 627_264);
 	deepStrictEqual(countsOf(spans, judged), {
-		"last-before-first": 9_801,
-		"single-day": 9_801,
-		"too-long": 9_801,
-		"closed-day-outside-span": 3_267,
-		"closed-day-repeated": 2_178,
-		"boundary-day-closed": 2_178,
-		"end-without-start": 484,
-		"end-not-after-start": 726,
-		"last-entry-without-start": 242,
-		"last-entry-not-after-start": 242,
-		"last-entry-after-end": 242,
-		"special-day-outside-span": 88,
-		"special-day-closed": 22,
-		"special-day-repeated": 55,
-		"start-repeated": 22,
-		"cancelled-day-outside-span": 15,
-		"cancelled-day-closed": 6,
-		"cancelled-day-repeated": 13,
-		"every-open-day-cancelled": 5,
-		accepted: 16,
+		"last-before-first": 156_816,
+		"single-day": 156_816,
+		"too-long": 156_816,
+		"closed-day-outside-span": 52_272,
+		"closed-day-repeated": 34_848,
+		"boundary-day-closed": 34_848,
+		"end-without-start": 7_744,
+		"end-not-after-start": 11_616,
+		"last-entry-without-start": 3_872,
+		"last-entry-not-after-start": 3_872,
+		"last-entry-after-end": 3_872,
+		"special-day-outside-span": 1_408,
+		"special-day-closed": 352,
+		"special-day-repeated": 880,
+		"start-repeated": 352,
+		"cancelled-day-outside-span": 240,
+		"cancelled-day-closed": 96,
+		"cancelled-day-repeated": 208,
+		"every-open-day-cancelled": 80,
+		"previous-unstated": 32,
+		"previous-reversed": 32,
+		"previous-repeated": 32,
+		"previous-unchanged": 32,
+		"rescheduled-without-move": 48,
+		accepted: 80,
 	});
 });
