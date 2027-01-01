@@ -21,9 +21,51 @@ async function serve(t: TestContext, body: string): Promise<string> {
 
 test("a document without a defect causes no finding", async (t) => {
 	const origin = await serve(t, "<h1>Plain text</h1>");
+	const clean = { foreign: [], errors: [], violations: [], undecided: [] };
 	deepStrictEqual(
-		await inEveryEngine((browser) => findings(browser, origin)),
-		alike({ foreign: [], errors: [] }),
+		await inEveryEngine(async (browser) => [
+			await findings(browser, origin, "light"),
+			await findings(browser, origin, "dark"),
+		]),
+		alike([clean, clean]),
+	);
+});
+
+test("pale text in the dark scheme alone violates the contrast rule", async (t) => {
+	const origin = await serve(
+		t,
+		"<style>@media (prefers-color-scheme: dark) { p { color: #ccc } }</style><p>Pale text</p>",
+	);
+	deepStrictEqual(
+		await inEveryEngine(async (browser) => [
+			(await findings(browser, origin, "light")).violations,
+			(await findings(browser, origin, "dark")).violations,
+		]),
+		alike([[], ["color-contrast"]]),
+	);
+});
+
+test("adjacent targets of nine pixels violate the target size rule", async (t) => {
+	const target = `<button style="all: unset; display: block; width: 9px; height: 9px" aria-label="Small"></button>`;
+	const origin = await serve(t, target + target);
+	deepStrictEqual(
+		await inEveryEngine(
+			async (browser) => (await findings(browser, origin)).violations,
+		),
+		alike(["target-size"]),
+	);
+});
+
+test("text on a gradient leaves the contrast rule undecided", async (t) => {
+	const origin = await serve(
+		t,
+		`<p style="background: linear-gradient(#fff, #000)">Text</p>`,
+	);
+	deepStrictEqual(
+		await inEveryEngine(
+			async (browser) => (await findings(browser, origin)).undecided,
+		),
+		alike(["color-contrast"]),
 	);
 });
 
