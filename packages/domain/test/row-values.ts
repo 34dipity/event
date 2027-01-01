@@ -33,6 +33,7 @@ export function wanting(
 	return {
 		words: [],
 		areas: [],
+		admitsPrefectureAlone: false,
 		categories: [],
 		modes: [],
 		isFree: false,

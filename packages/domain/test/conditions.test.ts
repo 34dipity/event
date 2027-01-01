@@ -117,3 +117,21 @@ test("satisfies finds an event whose path holds one of the wanted areas", () => 
 		strictEqual(placesOf({ areas: wanted.map(areaOf) }), found);
 	}
 });
+
+test("satisfies admits an event that names the prefecture of a wanted city alone", () => {
+	ok("satisfies" in domain);
+	const lists: [wanted: string[], found: string][] = [
+		[[], "45 45100 45102 45103 45301 46 46101 online"],
+		[["45"], "45 45100 45102 45103 45301"],
+		[["45100"], "45 45100 45102 45103"],
+		[["45102"], "45 45102"],
+		[["45301"], "45 45301"],
+		[["46101"], "46 46101"],
+		[["46101", "45103"], "45 45103 46 46101"],
+		[["47201"], ""],
+	];
+	for (const [wanted, found] of lists) {
+		const areas = wanted.map(areaOf);
+		strictEqual(placesOf({ areas, admitsPrefectureAlone: true }), found);
+	}
+});

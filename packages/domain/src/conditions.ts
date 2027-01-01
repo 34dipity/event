@@ -9,6 +9,7 @@ import type { SearchableRow } from "./searchable-row.ts";
 export interface Conditions {
 	readonly words: readonly FoldedText[];
 	readonly areas: readonly Area[];
+	readonly admitsPrefectureAlone: boolean;
 	readonly categories: readonly Category[];
 	readonly modes: readonly Attendance["mode"][];
 	readonly isFree: boolean;
@@ -25,15 +26,24 @@ function liesIn(wanted: Area, path: readonly NamedArea[]): boolean {
 	return path.some(({ area }) => area === wanted);
 }
 
+function mayLieIn(wanted: Area, path: readonly NamedArea[]): boolean {
+	const last = path.at(-1);
+	return last !== undefined && wanted.startsWith(last.area);
+}
+
 export function satisfies(
 	searched: SearchableRow,
 	conditions: Conditions,
 ): boolean {
 	const { row, text } = searched;
 	const { words, areas, categories, modes, isFree } = conditions;
+	const { admitsPrefectureAlone } = conditions;
+	const fits = (wanted: Area): boolean =>
+		liesIn(wanted, row.areas) ||
+		(admitsPrefectureAlone && mayLieIn(wanted, row.areas));
 	return (
 		findsEvery(text, words) &&
-		holds(areas, (wanted) => liesIn(wanted, row.areas)) &&
+		holds(areas, fits) &&
 		holds(categories, (wanted) => row.categories.includes(wanted)) &&
 		holds(modes, (wanted) => row.attendance.mode === wanted) &&
 		(!isFree || row.price?.kind === "free")
