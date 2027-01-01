@@ -291,6 +291,31 @@ test("a click on a link of the site moves the focus to the title of its page", a
 	);
 });
 
+test("a step back to an unknown address shows its page in the same document", async () => {
+	const read = async (browser: Browser): Promise<unknown> => {
+		const address = new URL("/nowhere", origin).href;
+		await using page = await visitPage(browser, address);
+		await page.click("main a");
+		const { focused } = await arrival(page, "イベントを探す | event");
+		await page.goBack();
+		const back = await arrival(page, "ページが見つかりません | event");
+		return { focused, back };
+	};
+	deepStrictEqual(
+		await inEveryEngine(read),
+		alike({
+			focused: "h1 イベントを探す",
+			back: {
+				title: "ページが見つかりません | event",
+				marked: [],
+				focused: "h1 ページが見つかりません",
+				scrolled: 0,
+				kept: true,
+			},
+		}),
+	);
+});
+
 test("the header puts the navigation below the name of the site or beside it", async () => {
 	const widths = [390, 700, 960, 1440];
 	const read = async (browser: Browser): Promise<unknown> => {
