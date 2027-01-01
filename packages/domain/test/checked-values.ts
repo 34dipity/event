@@ -1,6 +1,12 @@
 import { ok } from "node:assert/strict";
 import * as domain from "../src/index.ts";
 
+export function addressOf(text: string): domain.WebAddress {
+	const made = domain.webAddress(text);
+	ok(made.ok);
+	return made.value;
+}
+
 export function areaOf(text: string): domain.Area {
 	const made = domain.area(text);
 	ok(made !== undefined);
@@ -31,6 +37,20 @@ export function lineOf(text: string): domain.Line {
 	const made = domain.line(text);
 	ok(made.ok);
 	return made.value;
+}
+
+export function sourceOf(idText: string, key: string): domain.Source {
+	const id = domain.sourceId(idText);
+	ok(id !== undefined);
+	return {
+		id,
+		key: lineOf(key),
+		address: addressOf("https://data.example/events.csv"),
+		basis: { kind: "facts" },
+		attribution: lineOf("星見台市 催しの一覧"),
+		processed: true,
+		checkedAt: undefined,
+	};
 }
 
 export function yenOf(value: number): domain.Yen {

@@ -87,6 +87,13 @@ export {
 	spanning,
 	type TimeRefusal,
 } from "./schedule.ts";
+export {
+	type DisplayBasis,
+	type Source,
+	type Sources,
+	type SourcesRefusal,
+	sources,
+} from "./source.ts";
 export { type Line, type LineRefusal, line } from "./text.ts";
 export {
 	type Venue,
