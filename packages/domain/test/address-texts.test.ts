@@ -1,4 +1,4 @@
-import { deepStrictEqual, ok } from "node:assert/strict";
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../src/index.ts";
 import { lineOf } from "./checked-values.ts";
@@ -55,5 +55,27 @@ test("searchable finds an event by the names that its address leaves out", () =>
 		const row = rowAt(area, address);
 		const lost = words.split(" ").filter((word) => !finds(row, word));
 		deepStrictEqual(lost, []);
+	}
+});
+
+test("searchable finds the postal code and the names behind it from their start", () => {
+	ok("searchable" in domain);
+	const visits: [address: string, found: string, unfound: string][] = [
+		[
+			"〒123-4567　星見県青葉市西区若月町1-2",
+			"〒123-4567 123 西区若月 月町",
+			"葉市",
+		],
+		["1234567 青葉市西区若月町1-2", "1234567 星見県青葉市西区 月町", "葉市"],
+		["〒123-4567青葉市西区若月町1-2", "〒123-4567青葉市西区", "葉市 67青葉"],
+		["〒123-4567 若月町1-2", "123-4567 西区若月町1-2 月町", "67若月"],
+		["星見県青葉市西区若月町123-4567", "町123-4567 23-4567", "葉市"],
+		["123-456若月館", "123-456 23-456若月", "56西区"],
+		["12-4567若月館", "12-4567 2-4567若月", "67西区"],
+	];
+	for (const [address, found, unfound] of visits) {
+		const row = rowAt("45102", address);
+		const words = `${found} ${unfound}`.split(" ");
+		strictEqual(words.filter((word) => finds(row, word)).join(" "), found);
 	}
 });
