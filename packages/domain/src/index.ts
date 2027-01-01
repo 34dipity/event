@@ -42,6 +42,12 @@ export {
 	seriesKey,
 	sourceId,
 } from "./identifier.ts";
+export {
+	type ImageUse,
+	type Permission,
+	type PermissionRefusal,
+	permission,
+} from "./image.ts";
 export { type Names, names } from "./names.ts";
 export {
 	type Price,
