@@ -1,5 +1,10 @@
 import type { EventRecord } from "@event/domain";
-import { glassForestExhibition, moonlightCafe } from "./periods.ts";
+import {
+	glassForestExhibition,
+	moonlightCafe,
+	nightDeskShop,
+} from "./periods.ts";
+import { lighthouseReadings } from "./repeated-days.ts";
 import {
 	childrensFair,
 	craftMarket,
@@ -23,5 +28,7 @@ export function sampleEvents(): readonly EventRecord[] {
 		webStandardsConference(),
 		craftTradeFair(),
 		starPhotographyCourse(),
+		nightDeskShop(),
+		lighthouseReadings(),
 	];
 }

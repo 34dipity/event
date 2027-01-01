@@ -47,3 +47,17 @@ export function moonlightCafe(): EventRecord {
 		organizers: [text("喫茶ほしあかり")],
 	});
 }
+
+export function nightDeskShop(): EventRecord {
+	return record("2h7zv3c8qmxt", {
+		name: text("文具の小さな店「つきよの机」"),
+		categories: kinds("shop"),
+		schedule: period(on(1, 22), on(1, 24), {
+			closedDays: [],
+			start: at(10),
+			end: at(20),
+		}),
+		attendance: onsite("14103", "みなと駅ビル"),
+		organizers: [text("つきよの机")],
+	});
+}

@@ -89,3 +89,26 @@ test("the samples cover every status and every form of attendance", () => {
 		Object.keys(modes).sort(),
 	);
 });
+
+function formOf({ schedule }: domain.EventRecord): string {
+	if (schedule.kind === "dated") {
+		return schedule.occurrences.length > 1 ? "repeated day" : "single day";
+	}
+	const length = domain.isRun(schedule) ? "run" : "shorter period";
+	const closed = schedule.closedDays?.length ?? "unstated";
+	return `${length}, closed ${closed}, special ${schedule.specialHours.length}`;
+}
+
+test("the samples cover single and repeated days, periods, and runs", () => {
+	ok("sampleEvents" in samples);
+	deepStrictEqual(
+		kindsOf((event) => [formOf(event)]),
+		[
+			"repeated day",
+			"run, closed 8, special 1",
+			"run, closed unstated, special 0",
+			"shorter period, closed 0, special 0",
+			"single day",
+		],
+	);
+});
