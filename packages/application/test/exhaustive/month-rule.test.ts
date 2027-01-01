@@ -35,13 +35,6 @@ test("the scope of the month rule holds lists, shorter spans, and runs", () => {
 	);
 });
 
-test("the last month of each event holds an entry of a view", () => {
-	ok("editionContent" in application);
-	for (const schedule of everySchedule()) {
-		fillTheLastMonth([eventOf("a", schedule)]);
-	}
-});
-
 test("each view of an edition needs the months of its range alone", async () => {
 	ok("rowsWithin" in application);
 	const events = everySchedule().map((each, at) => eventOf(String(at), each));
@@ -49,16 +42,12 @@ test("each view of an edition needs the months of its range alone", async () => 
 	await agreeInEachRange([...events, later], DATES);
 });
 
-test("each view of one event needs the months of its range alone", async () => {
+test("the month rule holds for an edition of each event alone", async () => {
 	ok("rowsWithin" in application);
 	for (const schedule of everySchedule()) {
-		await agreeInEachRange([eventOf("a", schedule)], DATES);
-	}
-});
-
-test("no view holds an entry of one event after its last month", () => {
-	ok("editionContent" in application);
-	for (const schedule of everySchedule()) {
-		endWithTheMonths([eventOf("a", schedule)], DATES);
+		const events = [eventOf("a", schedule)];
+		fillTheLastMonth(events);
+		endWithTheMonths(events, DATES);
+		await agreeInEachRange(events, DATES);
 	}
 });
