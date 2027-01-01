@@ -1,4 +1,4 @@
-import { ok, strictEqual } from "node:assert/strict";
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../src/index.ts";
 
@@ -82,4 +82,17 @@ test("foldedText keeps a kanji that no table joins with another one", () => {
 	for (const text of ["土士", "未末", "己已巳", "濤"]) {
 		strictEqual(domain.foldedText(text), text);
 	}
+});
+
+test("foldedText changes no kanji of Unicode beyond the forms in these rows", () => {
+	ok("foldedText" in domain);
+	const rows = `${COMMON_USE}${GIVEN_NAMES}${PRINT_FORMS}${FAMILY_NAMES}${JUDGED}`;
+	const groups = rows.trim().split(/\s+/);
+	const forms = groups.flatMap((group) => Array.from(group).slice(1));
+	const kanji = Array.from({ length: 0x11_0000 }, (_, point) =>
+		String.fromCodePoint(point),
+	).filter((sign) => /^\p{Unified_Ideograph}$/u.test(sign));
+	ok(kanji.length > 90_000);
+	const changed = kanji.filter((sign) => domain.foldedText(sign) !== sign);
+	deepStrictEqual(new Set(changed), new Set(forms));
 });
