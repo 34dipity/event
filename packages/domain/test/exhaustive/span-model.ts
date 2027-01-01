@@ -56,7 +56,7 @@ function continues(
 	begun: readonly domain.DayNumber[],
 ): boolean {
 	const begins = begun.every((each, at) => each === days[at]);
-	return begins && days.length > begun.length;
+	return begins && begun.length > 0 && days.length > begun.length;
 }
 
 export function changeOf(span: domain.Span): domain.PeriodChange | undefined {

@@ -30,6 +30,14 @@ export function previousRefusal(
 	return unchanged ? "previous-unchanged" : undefined;
 }
 
+export function periodProvesAnotherStart(
+	earlier: Period,
+	current: DayNumber,
+): boolean {
+	const { firstDay = current, lastDay = current } = earlier;
+	return firstDay !== current || lastDay < current;
+}
+
 export function hasMoved(
 	earlierStarts: readonly Parts[],
 	currentStart: Parts,

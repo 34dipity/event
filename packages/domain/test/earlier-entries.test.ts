@@ -332,14 +332,20 @@ test("periodChange names no change when the first day moved too", () => {
 		[undefined, [period(20_800, 20_805), period(20_790, 20_796)]],
 		["extended", [period(20_790, 20_796), period(20_800, 20_805)]],
 		["shortened", [period(20_790, 20_796), period(20_800, 20_807)]],
+		[undefined, [period(undefined, 20_799)]],
+		["extended", [period(undefined, 20_800)]],
+		[undefined, [period(20_800, 20_805), period(undefined, 20_799)]],
+		["extended", [period(undefined, 20_799), period(undefined, 20_805)]],
 	];
 	for (const [expected, previous] of cases) {
 		const made = spanned({ ...week(), previous });
 		strictEqual(domain.periodChange(made), expected);
 	}
-	const first = { ...span(1, 9), previous: [period(0, 8)] };
-	const moved = spanned({ ...first, status: "rescheduled" });
-	strictEqual(domain.periodChange(moved), undefined);
+	for (const earlier of [period(0, 8), period(undefined, 0)]) {
+		const fields = { ...span(1, 9), previous: [earlier] };
+		const moved = spanned({ ...fields, status: "cancelled" });
+		strictEqual(domain.periodChange(moved), undefined);
+	}
 });
 
 test("a schedule keeps its earlier entries when its input changes later", () => {
