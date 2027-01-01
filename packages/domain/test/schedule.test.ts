@@ -1,6 +1,14 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
-import { assert, integer, pre, property, tuple, uniqueArray } from "fast-check";
+import {
+	assert,
+	integer,
+	oneof,
+	pre,
+	property,
+	subarray,
+	tuple,
+} from "fast-check";
 import * as domain from "../src/index.ts";
 
 test("minuteOfDay counts minutes from midnight into the next morning", () => {
@@ -58,6 +66,7 @@ test("occurrence keeps its day, its times, and its status", () => {
 	const untimed = { ...fields, start: undefined, end: undefined };
 	deepStrictEqual(domain.occurrence(untimed), { ok: true, value: untimed });
 	ok(domain.occurrence({ ...fields, start: at(22), end: at(29) }).ok);
+	ok(domain.occurrence({ ...fields, start: at(0), end: at(1) }).ok);
 });
 
 test("occurrence refuses an end that is not after its start", () => {
@@ -67,9 +76,13 @@ test("occurrence refuses an end that is not after its start", () => {
 		domain.occurrence({ ...base, start: at(17), end: at(17) }),
 		domain.occurrence({ ...base, start: at(17), end: at(10) }),
 		domain.occurrence({ ...base, start: undefined, end: at(17) }),
+		domain.occurrence({ ...base, start: at(0), end: at(0) }),
+		domain.occurrence({ ...base, start: undefined, end: at(0) }),
 	].map((result) => (result.ok ? "accepted" : result.reason));
 	deepStrictEqual(reasons, [
 		"end-not-after-start",
+		"end-not-after-start",
+		"end-without-start",
 		"end-not-after-start",
 		"end-without-start",
 	]);
@@ -92,6 +105,10 @@ test("dated orders its occurrences by day and start", () => {
 	ok(made.ok);
 	strictEqual(made.value.kind, "dated");
 	deepStrictEqual(made.value.occurrences, [first, untimed, early, late]);
+	const night = held(20_827, at(25, 30));
+	const turned = domain.dated(Object.freeze([early, untimed, night]));
+	ok(turned.ok);
+	deepStrictEqual(turned.value.occurrences, [night, untimed, early]);
 });
 
 test("dated refuses an empty list and a repeated occurrence", () => {
@@ -140,6 +157,11 @@ test("spanning keeps a span of eight days or more as one run", () => {
 	const made = domain.spanning(span(20_800, 20_807, [20_805, 20_803]));
 	const ordered = span(20_800, 20_807, [20_803, 20_805]);
 	deepStrictEqual(made, { ok: true, value: { kind: "run", ...ordered } });
+	const frozen = Object.freeze([day(20_805), day(20_803)]);
+	ok(domain.spanning({ ...span(20_800, 20_807), closed: frozen }).ok);
+	const early = domain.spanning(span(0, 10, [10, 9]));
+	const sorted = span(0, 10, [9, 10]);
+	deepStrictEqual(early, { ok: true, value: { kind: "run", ...sorted } });
 });
 
 test("spanning copies only the fields of a span into a run", () => {
@@ -242,6 +264,10 @@ test("meets skips the closed days of a run and an empty range", () => {
 	strictEqual(domain.meets(run.value, between(20_700, 20_800)), true);
 	strictEqual(domain.meets(run.value, between(20_811, 20_900)), false);
 	strictEqual(domain.meets(run.value, between(20_805, 20_801)), false);
+	const night = domain.dated([held(20_827, at(25, 30))]);
+	ok(night.ok);
+	strictEqual(domain.meets(night.value, between(20_827, 20_827)), true);
+	strictEqual(domain.meets(night.value, between(20_828, 20_828)), false);
 });
 
 test("meets agrees with a day-by-day enumeration of the range", async () => {
@@ -250,17 +276,23 @@ test("meets agrees with a day-by-day enumeration of the range", async () => {
 		integer({ min: 20_000, max: 20_040 }),
 		integer({ min: -3, max: 20 }),
 	);
-	const offsets = uniqueArray(integer({ min: 0, max: 20 }), { maxLength: 6 });
+	const offsets = subarray(Array.from({ length: 21 }, (_, index) => index));
+	const widths = oneof(
+		integer({ min: -1, max: 2 }),
+		integer({ min: -2, max: 30 }),
+	);
+	const ranges = tuple(integer({ min: 0, max: 24 }), widths);
 	const check = (
 		[first, days]: [number, number],
 		shut: number[],
-		[from, width]: [number, number],
+		[shift, width]: [number, number],
 	): void => {
 		const closed = shut
 			.filter((each) => each <= days)
 			.map((each) => first + each);
 		const made = domain.spanning(span(first, first + days, closed));
 		pre(made.ok);
+		const from = first - 2 + (shift % (days + 5));
 		let expected = false;
 		for (let on = from; on <= from + width; on += 1) {
 			expected ||= opens(made.value, on);
@@ -268,5 +300,5 @@ test("meets agrees with a day-by-day enumeration of the range", async () => {
 		const range = between(from, from + width);
 		strictEqual(domain.meets(made.value, range), expected);
 	};
-	await assert(property(spans, offsets, spans, check), { numRuns: 4000 });
+	await assert(property(spans, offsets, ranges, check), { numRuns: 4000 });
 });

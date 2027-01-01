@@ -102,4 +102,16 @@ test("dayOf refuses a date that is not a whole calendar date", () => {
 	strictEqual(domain.dayOf({ year: 2027, month: 1, day: 1 }), 20_819);
 	strictEqual(domain.dayOf({ year: 2027, month: 1.5, day: 1 }), undefined);
 	strictEqual(domain.dayOf({ year: Number.NaN, month: 1, day: 1 }), undefined);
+	const part = Number.EPSILON;
+	const refused = [
+		{ year: 2027, month: 1.01, day: 1 },
+		{ year: 2027, month: 2.999, day: 1 },
+		{ year: 2027, month: 1, day: 1 + part },
+		{ year: 2027, month: 1, day: 1 - part },
+		{ year: 1 + part, month: 3, day: 1 },
+		{ year: 1 - part / 2, month: 3, day: 1 },
+	];
+	for (const date of refused) {
+		strictEqual(domain.dayOf(date), undefined);
+	}
 });
