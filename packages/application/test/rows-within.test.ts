@@ -1,16 +1,16 @@
 import { ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
-import { type DayRange, instant } from "@event/domain";
+import type { DayRange } from "@event/domain";
 import * as application from "../src/index.ts";
-import { known } from "./checked.ts";
-import { dateOf, on } from "./schedules.ts";
+import { accepted } from "./checked.ts";
+import { contentOf, editionOf, eventOf, nameOf } from "./editions.ts";
+import { dateOf, lasting, listed, on, once } from "./schedules.ts";
 
 function editionWith(
 	months: readonly string[],
 	rows: application.Edition["rows"],
 ): application.Edition {
-	const publishedAt = known(instant(0));
-	return { publishedAt, months: months.map(on), areas: [], rows };
+	return { ...editionOf(contentOf([])), months: months.map(on), rows };
 }
 
 function between(first: string, last: string): DayRange {
@@ -41,4 +41,24 @@ test("a range reads each listed month that it touches and no other one", async (
 		await application.rowsWithin(edition, between(first, last));
 		strictEqual(asked.join(" "), expected);
 	}
+});
+
+test("a range holds each event of its months once", async () => {
+	ok("rowsWithin" in application);
+	const edition = editionOf(
+		contentOf([
+			eventOf("a", lasting("2027-01-30", "2027-03-02")),
+			eventOf("b", listed(once("2027-01-31"), once("2027-02-03"))),
+			eventOf("c", listed(once("2027-02-28"))),
+			eventOf("d", listed(once("2027-03-01"))),
+		]),
+	);
+	const namesIn = async (first: string, last: string): Promise<string> => {
+		const range = between(first, last);
+		const rows = accepted(await application.rowsWithin(edition, range));
+		return rows.map(nameOf).join(" ");
+	};
+	strictEqual(await namesIn("2027-01-01", "2027-02-28"), "a b c");
+	strictEqual(await namesIn("2027-02-01", "2027-03-01"), "a b c d");
+	strictEqual(await namesIn("2026-12-01", "2026-12-31"), "");
 });

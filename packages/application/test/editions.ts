@@ -25,3 +25,15 @@ export function contentOf(
 		application.editionContent(records, sampleAreas(), nineOnNewYearsDay),
 	);
 }
+
+export function editionOf(
+	content: application.EditionContent,
+): application.Edition {
+	const rows = new Map(content.months.map((each) => [each.first, each.rows]));
+	return {
+		publishedAt: content.publishedAt,
+		months: content.months.map(({ first }) => first),
+		areas: content.areas,
+		rows: async (month) => ({ ok: true, value: known(rows.get(month)) }),
+	};
+}

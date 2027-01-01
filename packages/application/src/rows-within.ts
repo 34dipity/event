@@ -1,5 +1,6 @@
 import {
 	type DayRange,
+	type EventId,
 	lastDayOfMonth,
 	type Result,
 	type Row,
@@ -19,12 +20,14 @@ export async function rowsWithin(
 	const answers = await Promise.all(
 		touched.map((month) => edition.rows(month)),
 	);
-	const rows: Row[] = [];
+	const rows = new Map<EventId, Row>();
 	for (const answer of answers) {
 		if (!answer.ok) {
 			return answer;
 		}
-		rows.push(...answer.value);
+		for (const row of answer.value) {
+			rows.set(row.id, row);
+		}
 	}
-	return { ok: true, value: rows };
+	return { ok: true, value: [...rows.values()] };
 }
