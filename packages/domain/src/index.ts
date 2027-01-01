@@ -32,6 +32,7 @@ export {
 	type ChargeFields,
 	charge,
 } from "./charge.ts";
+export type { Description } from "./description.ts";
 export {
 	type EventId,
 	eventId,

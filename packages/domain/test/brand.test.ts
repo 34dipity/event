@@ -116,3 +116,24 @@ test("the type check refuses a visit without a venue and an online event with on
 	]);
 	match(result, /^2 .*\(2,14\): error.*\(3,51\): error.*\(5,27\): error/s);
 });
+
+test("the type check accepts a written and a licensed description", () => {
+	const result = check([
+		`import type { Description, Line } from ${JSON.stringify(domain)};`,
+		"export function each(text: Line): Description[] {",
+		'\treturn [{ origin: "written", text }, { origin: "licensed", text }];',
+		"}",
+	]);
+	strictEqual(result, "0 ");
+});
+
+test("the type check refuses a description of plain text or without its origin", () => {
+	const result = check([
+		`import type { Description, Line } from ${JSON.stringify(domain)};`,
+		'export const plain: Description = { origin: "written", text: "星の市" };',
+		"export function bare(text: Line): Description {",
+		"\treturn { text };",
+		"}",
+	]);
+	match(result, /^2 .*\(2,56\): error.*\(4,2\): error/s);
+});
