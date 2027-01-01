@@ -34,3 +34,19 @@ test("areaTable refuses a municipality without its prefecture", () => {
 		deepStrictEqual(domain.areaTable(list), refused);
 	}
 });
+
+test("areaTable refuses a ward without the city of its name", () => {
+	ok("areaTable" in domain);
+	const ward = namedAreaOf("45102", "星見市南区");
+	const other = namedAreaOf("45130", "月見市");
+	const town = namedAreaOf("45301", "星見町");
+	const far = namedAreaOf("46100", "星見市");
+	const refused = { ok: false, reason: "city-missing" };
+	for (const others of [[], [other], [town], [SHORE, far]]) {
+		deepStrictEqual(domain.areaTable([STARS, ward, ...others]), refused);
+	}
+	const city = namedAreaOf("45100", "星見市");
+	const special = namedAreaOf("46101", "港区");
+	const value = [STARS, city, ward, SHORE, special];
+	deepStrictEqual(domain.areaTable(value), { ok: true, value });
+});

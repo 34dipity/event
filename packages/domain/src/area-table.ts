@@ -10,7 +10,8 @@ export interface NamedArea {
 
 export type AreaTable = Brand<readonly NamedArea[], "AreaTable">;
 
-export type AreaTableRefusal = "area-repeated" | "prefecture-missing";
+export type AreaTableRefusal =
+	"area-repeated" | "prefecture-missing" | "city-missing";
 
 const DIGITS_OF_A_MUNICIPALITY = 5;
 
@@ -20,12 +21,28 @@ function placeOf({ area }: NamedArea): number {
 
 const DIGITS_OF_A_PREFECTURE = 2;
 
+const WARD_OF_A_CITY = /市.+区$/;
+
+function prefectureCode({ area }: NamedArea): string {
+	return area.slice(0, DIGITS_OF_A_PREFECTURE);
+}
+
 function prefectureOf(
-	{ area }: NamedArea,
+	held: NamedArea,
 	list: readonly NamedArea[],
 ): NamedArea | undefined {
-	const code = area.slice(0, DIGITS_OF_A_PREFECTURE);
-	return list.find((each) => each.area === code);
+	const code = prefectureCode(held);
+	return list.find(({ area }) => area === code);
+}
+
+function cityOf(
+	ward: NamedArea,
+	list: readonly NamedArea[],
+): NamedArea | undefined {
+	const code = prefectureCode(ward);
+	return list
+		.filter(({ name }) => name.endsWith("市") && ward.name.startsWith(name))
+		.find(({ area }) => area.startsWith(code));
 }
 
 function tableRefusal(
@@ -35,9 +52,13 @@ function tableRefusal(
 	if (codes.size < list.length) {
 		return "area-repeated";
 	}
-	return list.every((each) => prefectureOf(each, list) !== undefined)
-		? undefined
-		: "prefecture-missing";
+	if (list.some((each) => prefectureOf(each, list) === undefined)) {
+		return "prefecture-missing";
+	}
+	const wards = list.filter(({ name }) => WARD_OF_A_CITY.test(name));
+	return wards.some((each) => cityOf(each, list) === undefined)
+		? "city-missing"
+		: undefined;
 }
 
 export function areaTable(
