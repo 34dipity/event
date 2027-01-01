@@ -7,12 +7,14 @@ trustPolicy: no-downgrade
 
 catalog:
   "@biomejs/biome": 2.6.12
+  "@cloudflare/vite-plugin": 2.2.3
   "@tanstack/react-router": 1.172.1
   "@tanstack/react-start": 1.170.3
   "@types/node": 26.6.12
   "@types/react": 19.3.4
   "@types/react-dom": 19.3.0
   "@vitejs/plugin-react": 6.4.0
+  cf: 1.4.0
   dependency-cruiser: 18.9.1
   fast-check: 5.0.1
   knip: 6.59.0
@@ -29,3 +31,5 @@ permissions:
     skills: false
   "@tanstack/react-start":
     skills: false
+  workerd:
+    build: false

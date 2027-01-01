@@ -1,2 +1,3 @@
 node_modules/
+.cloudflare/
 apps/web/src/routeTree.gen.ts
