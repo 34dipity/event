@@ -1,5 +1,13 @@
-import { deepStrictEqual, ok } from "node:assert/strict";
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
+import {
+	array,
+	assert,
+	constantFrom,
+	property,
+	string,
+	tuple,
+} from "fast-check";
 import * as domain from "../src/index.ts";
 import { addressOf, lineOf, sourceOf } from "./checked-values.ts";
 
@@ -40,6 +48,23 @@ test("sources tells two pairs apart whose joined texts are alike", () => {
 		const list = [sourceOf(leftId, leftKey), sourceOf(rightId, rightKey)];
 		deepStrictEqual(domain.sources(list), { ok: true, value: list });
 	}
+});
+
+test("sources refuses a list exactly when two of its pairs are equal", async () => {
+	ok("sources" in domain);
+	const check = (pairs: [string, string][]): void => {
+		const repeats = pairs.some(([id, key], place) =>
+			pairs
+				.slice(place + 1)
+				.some(([otherId, otherKey]) => otherId === id && otherKey === key),
+		);
+		const made = domain.sources(pairs.map((pair) => sourceOf(...pair)));
+		strictEqual(made.ok, !repeats);
+	};
+	const id = constantFrom("a", "b", "a-b", "b-a");
+	const signs = { unit: constantFrom("a", "b", "-", "/"), minLength: 1 };
+	const pair = tuple(id, string({ ...signs, maxLength: 3 }));
+	await assert(property(array(pair, { minLength: 1 }), check));
 });
 
 test("sources copies the known fields of a source and of its basis", () => {
