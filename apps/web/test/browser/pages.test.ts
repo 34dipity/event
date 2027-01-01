@@ -75,6 +75,19 @@ test("the name of the site shows each state of the design", async () => {
 	);
 });
 
+test("a link of the navigation shows each state of the design", async () => {
+	const states = {
+		rest: "ink text",
+		focus: `ink text; ${RING}`,
+		hover: "ink text; ink rule of 2px",
+		pressed: `paper text; ${INVERTED}`,
+	};
+	deepStrictEqual(
+		await looksOn("/", 'header a[href="/coverage"]'),
+		alike({ light: states, dark: states }),
+	);
+});
+
 test("a standalone link shows each state of the design", async () => {
 	const states = {
 		rest: "ink text; underline",

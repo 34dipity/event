@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 import { label } from "./control.css.ts";
-import { Icon } from "./icon.tsx";
+import { NavigationLink } from "./navigation-link.tsx";
 import { wordmark } from "./site-header.css.ts";
 import { SiteLink } from "./site-link.tsx";
 import { SITE_NAME } from "./site-name.ts";
@@ -21,10 +21,13 @@ export function SiteHeader({
 				<ul>
 					{SITE_PARTS.map(({ part, address, icon, label: text }) => (
 						<li key={part}>
-							<SiteLink current={part === openPart} to={address}>
-								<Icon name={icon} />
+							<NavigationLink
+								address={address}
+								current={part === openPart}
+								icon={icon}
+							>
 								{text}
-							</SiteLink>
+							</NavigationLink>
 						</li>
 					))}
 				</ul>
