@@ -59,3 +59,20 @@ test("foldedText gives a katakana the form of its hiragana", () => {
 		strictEqual(domain.foldedText(text), fold);
 	}
 });
+
+test("foldedText gives a small kana the form of its large kana", () => {
+	ok("foldedText" in domain);
+	const folds: [text: string, fold: string][] = [
+		["ぁぃぅぇぉゕゖっゃゅょゎ", "あいうえおかけつやゆよわ"],
+		["ァィゥェォヵヶッャュョヮ", "あいうえおかけつやゆよわ"],
+		["ㇰㇱㇲㇳㇴㇵㇶㇷ", "くしすとぬはひふ"],
+		["ㇸㇹㇺㇻㇼㇽㇾㇿ", "へほむらりるれろ"],
+		["ㇷ\u309Aｯｮ", "ぷつよ"],
+		["𛄲𛅕𛅧", "ここん"],
+		["ホシミャ", "ほしみや"],
+		["ホシミヤ", "ほしみや"],
+	];
+	for (const [text, fold] of folds) {
+		strictEqual(domain.foldedText(text), fold);
+	}
+});

@@ -5,4 +5,11 @@ const KATAKANA = `
 	𛄢𛄟 ヽゝ
 `;
 
-export const KANA_FORMS = KATAKANA;
+const SMALL_KANA = `
+	ぁあ ぃい ぅう ぇえ ぉお ゕか ゖけ っつ ゃや ゅゆ ょよ ゎわ 𛄲こ
+	ァあ ィい ゥう ェえ ォお ヵか ヶけ ッつ ャや ュゆ ョよ ヮわ 𛅕こ 𛅧ん
+	ㇰく ㇱし ㇲす ㇳと ㇴぬ ㇵは ㇶひ ㇷふ ㇸへ ㇹほ ㇺむ ㇻら ㇼり ㇽる ㇾれ
+	ㇿろ
+`;
+
+export const KANA_FORMS = KATAKANA + SMALL_KANA;
