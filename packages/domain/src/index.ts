@@ -41,6 +41,7 @@ export {
 	charge,
 } from "./charge.ts";
 export { type Dated, type DatedRefusal, dated } from "./dated.ts";
+export { type DaysDescription, describeDays } from "./day-description.ts";
 export type { Description } from "./description.ts";
 export {
 	type DayHours,
