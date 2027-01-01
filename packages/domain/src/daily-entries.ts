@@ -1,4 +1,4 @@
-import { type DayEntry, dayEntry } from "./day-entry.ts";
+import { type DayEntry, dayEntry, inDayOrder } from "./day-entry.ts";
 import type { DayRange } from "./schedule.ts";
 import type { Scheduled } from "./scheduled.ts";
 
@@ -15,5 +15,6 @@ export function dailyEntries<Event extends Scheduled>(
 ): readonly DayEntry<Event>[] {
 	return events
 		.flatMap(entriesOf)
-		.filter(({ day }) => day >= range.first && day <= range.last);
+		.filter(({ day }) => day >= range.first && day <= range.last)
+		.sort(inDayOrder);
 }

@@ -21,3 +21,11 @@ export function once(
 export function listed(...occurrences: domain.Occurrence[]): domain.Dated {
 	return accepted(domain.dated(occurrences));
 }
+
+export function shown(
+	entries: readonly domain.DayEntry<domain.Scheduled>[],
+): string[] {
+	return entries.map(({ day: on, rank, event: { id } }) =>
+		[on, rank, id.replace(/^0+/, "")].join(" "),
+	);
+}
