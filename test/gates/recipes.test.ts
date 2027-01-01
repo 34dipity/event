@@ -35,6 +35,13 @@ test("every gate that reads the web app writes its route tree first", () => {
 	}
 });
 
+test("check-sweeps runs every sweep file within a time limit", () => {
+	match(
+		shown("check-sweeps"),
+		/node --test --test-timeout=\d+ "packages\/\*\/test\/\*\*\/\*\.sweep\.ts"/,
+	);
+});
+
 test("check-build tests the built Worker within a time limit", () => {
 	match(
 		shown("check-build"),
