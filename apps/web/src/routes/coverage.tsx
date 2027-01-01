@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type { ReactElement } from "react";
+import { ExternalLink } from "../ui/external-link.tsx";
 import { PageSection } from "../ui/page-section.tsx";
 import { PageTitle } from "../ui/page-title.tsx";
 import { Paragraph } from "../ui/paragraph.tsx";
@@ -36,7 +37,7 @@ function CoveragePage(): ReactElement {
 				<ul>
 					{PLATFORMS.map(({ name, address }) => (
 						<li key={name}>
-							<a href={address}>{name}</a>
+							<ExternalLink address={address}>{name}</ExternalLink>
 						</li>
 					))}
 				</ul>

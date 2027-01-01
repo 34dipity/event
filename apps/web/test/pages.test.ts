@@ -27,14 +27,15 @@ test("every page stands below the name of the site, which leads to the first pag
 	const document = await (await fetch(origin)).text();
 	match(
 		document,
-		/<header[^>]*><a [^>]*href="\/"[^>]*>event<\/a>.*<\/header><main[^>]*>.*<h1/,
+		/<header[^>]*><a [^>]*href="\/"[^>]*>(<span[^>]*>)?event<.*<\/header><main[^>]*>.*<h1/,
 	);
 	strictEqual(document.match(/<main[ >]/g)?.length, 1);
 });
 
 test("the name of the site never counts as the link of the open page", async () => {
 	const document = await (await fetch(origin)).text();
-	const attributes = /<a ([^>]*)>event<\/a>/.exec(document)?.[1] ?? "";
+	const name = /<a ([^>]*)>(?:<span[^>]*>)?event</;
+	const attributes = name.exec(document)?.[1] ?? "";
 	match(attributes, /href="\/"/);
 	doesNotMatch(attributes, /aria-current/);
 });
@@ -183,6 +184,23 @@ test("an icon that assistive technology skips stands before each label of the na
 	];
 	deepStrictEqual(hiddenIconsIn("header", document), icons);
 	deepStrictEqual(hiddenIconsIn("footer", document), icons);
+});
+
+test("an icon after its name marks each link that leaves the site", async () => {
+	const document = await (await fetch(new URL("/coverage", origin))).text();
+	const link =
+		/<a [^>]*href="https:[^>]*>(.*?)<svg [^>]*aria-hidden="true"[^>]*><path d="([^"]*)"/g;
+	deepStrictEqual(
+		[...document.matchAll(link)].map(
+			([, name, path]) => `${plainText(name)} ${path}`,
+		),
+		[
+			"connpass M10 4H4V20H20V14M20 11V4H13M20 4L10 14",
+			"Doorkeeper M10 4H4V20H20V14M20 11V4H13M20 4L10 14",
+			"TECH PLAY M10 4H4V20H20V14M20 11V4H13M20 4L10 14",
+			"Peatix M10 4H4V20H20V14M20 11V4H13M20 4L10 14",
+		],
+	);
 });
 
 test("the navigation marks the part of the site that holds the open page", async () => {
