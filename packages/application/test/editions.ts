@@ -1,12 +1,26 @@
-import { type EventRecord, instant } from "@event/domain";
-import { sampleAreas } from "@event/samples";
+import * as domain from "@event/domain";
+import { sampleAreas, sampleEvents } from "@event/samples";
 import * as application from "../src/index.ts";
 import { accepted, known } from "./checked.ts";
 
+export function eventOf(
+	name: string,
+	schedule: domain.Schedule,
+): domain.EventRecord {
+	const sample: domain.EventFields = known(sampleEvents()[0]);
+	const id = known(domain.eventId(name.padStart(12, "0")));
+	const fields = { ...sample, id, schedule, booking: undefined };
+	return accepted(domain.eventRecord(fields));
+}
+
+export function nameOf({ id }: Pick<domain.Row, "id">): string {
+	return id.replace(/^0+/, "");
+}
+
 export function contentOf(
-	records: readonly EventRecord[],
+	records: readonly domain.EventRecord[],
 ): application.EditionContent {
-	const nineOnNewYearsDay = known(instant(1_798_761_600_000));
+	const nineOnNewYearsDay = known(domain.instant(1_798_761_600_000));
 	return accepted(
 		application.editionContent(records, sampleAreas(), nineOnNewYearsDay),
 	);

@@ -1,29 +1,39 @@
 import { deepStrictEqual, ok } from "node:assert/strict";
 import { test } from "node:test";
-import { civilDate } from "@event/domain";
+import type { EventRecord, Schedule } from "@event/domain";
 import { sampleEvents } from "@event/samples";
 import * as application from "../src/index.ts";
-import { contentOf } from "./editions.ts";
+import { contentOf, eventOf, nameOf } from "./editions.ts";
+import { dateOf, listed, once } from "./schedules.ts";
+
+function monthsOf(records: readonly EventRecord[]): string[] {
+	return contentOf(records).months.map(({ first, rows }) =>
+		[dateOf(first), ...rows.map(nameOf)].join(" "),
+	);
+}
 
 test("an event stands in the month of each of its days", () => {
 	ok("editionContent" in application);
 	const three = ["w1x6s2t7n8ep", "n0y8t5h3wcq7", "2h7zv3c8qmxt"];
 	const events = sampleEvents().filter(({ id }) => three.includes(id));
-	const content = contentOf(events);
-	ok("months" in content);
-	deepStrictEqual(
-		content.months.map(({ first, rows }) => [
-			civilDate(first),
-			...rows.map(({ name }) => name),
-		]),
-		[
-			[
-				{ year: 2027, month: 1, day: 1 },
-				"文具の小さな店「つきよの机」",
-				"朗読と音楽の夜「灯台守の手紙」",
-				"新春こども縁日",
-			],
-			[{ year: 2027, month: 2, day: 1 }, "朗読と音楽の夜「灯台守の手紙」"],
-		],
-	);
+	deepStrictEqual(monthsOf(events), [
+		"2027-01-01 2h7zv3c8qmxt n0y8t5h3wcq7 w1x6s2t7n8ep",
+		"2027-02-01 n0y8t5h3wcq7",
+	]);
+});
+
+test("a month without a row is not listed and another year follows", () => {
+	ok("editionContent" in application);
+	const schedules: readonly (readonly [name: string, Schedule])[] = [
+		["b", listed(once("2026-12-31"))],
+		["a", listed(once("2028-02-29"), once("2028-02-01"))],
+		["c", listed(once("2026-12-30"), once("2027-01-02"))],
+	];
+	const events = schedules.map(([name, schedule]) => eventOf(name, schedule));
+	deepStrictEqual(monthsOf(events), [
+		"2026-12-01 b c",
+		"2027-01-01 c",
+		"2028-02-01 a",
+	]);
+	deepStrictEqual(monthsOf([]), []);
 });
