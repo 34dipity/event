@@ -1,4 +1,5 @@
 import type { ReactElement } from "react";
+import { Icon } from "./icon.tsx";
 import { SiteLink } from "./site-link.tsx";
 import { SITE_NAME } from "./site-name.ts";
 import { SITE_PARTS, type SitePart } from "./site-parts.ts";
@@ -16,9 +17,10 @@ export function SiteHeader({
 			</SiteLink>
 			<nav aria-label="メイン">
 				<ul>
-					{SITE_PARTS.map(({ part, address, label }) => (
+					{SITE_PARTS.map(({ part, address, icon, label }) => (
 						<li key={part}>
 							<SiteLink current={part === openPart} to={address}>
+								<Icon name={icon} />
 								{label}
 							</SiteLink>
 						</li>

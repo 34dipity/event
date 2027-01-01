@@ -132,6 +132,23 @@ test("the header names its navigation and leads to each part of the site", async
 	]);
 });
 
+function hiddenIconsIn(landmark: string, document: string): string[] {
+	const icon =
+		/<svg [^>]*aria-hidden="true"[^>]*><path d="(.{12}).*?<\/svg>(.*?)<\/a>/g;
+	return [...markupOf(landmark, document).matchAll(icon)].map(
+		([, start, label]) => `${start} ${plainText(label)}`,
+	);
+}
+
+test("an icon that assistive technology skips stands before each label of the navigation", async () => {
+	const document = await (await fetch(origin)).text();
+	deepStrictEqual(hiddenIconsIn("nav", document), [
+		"M9 5H21M9 12 イベント",
+		"M2 14L12 19. 収録範囲",
+		"M12 11V18M12 サイトについて",
+	]);
+});
+
 test("the navigation marks the part of the site that holds the open page", async () => {
 	deepStrictEqual(await markedLinks("/"), ["イベント"]);
 	deepStrictEqual(await markedLinks("/coverage"), ["収録範囲"]);
