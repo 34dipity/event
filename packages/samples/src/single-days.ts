@@ -1,5 +1,5 @@
 import type { EventRecord } from "@event/domain";
-import { at, free, kinds, on, onsite, text } from "./facts.ts";
+import { at, booked, charged, free, kinds, on, onsite, text } from "./facts.ts";
 import { record, session, sessions } from "./record.ts";
 
 export function darumaMarket(): EventRecord {
@@ -34,5 +34,28 @@ export function harborFireworks(): EventRecord {
 		attendance: onsite("14100", "臨港パーク前"),
 		price: free(),
 		organizers: [text("みなと冬花火実行委員会")],
+	});
+}
+
+export function winterBookFair(): EventRecord {
+	return record("r5b0g9k4ydwj", {
+		name: text("ふゆの同人誌即売会 26"),
+		categories: kinds("doujin"),
+		schedule: sessions(session(on(1, 10), { start: at(11), end: at(15) })),
+		attendance: onsite("13108", "湾岸展示ホール"),
+		price: charged("paid", ["一般", 1000]),
+		booking: booked({ rule: "optional", note: undefined }),
+		organizers: [text("ふゆの同人誌即売会準備会")],
+	});
+}
+
+export function childrensFair(): EventRecord {
+	return record("w1x6s2t7n8ep", {
+		name: text("新春こども縁日"),
+		categories: kinds("local"),
+		schedule: sessions(session(on(1, 10), {})),
+		attendance: onsite("12204", "中央公民館"),
+		price: free(),
+		organizers: [text("中央公民館")],
 	});
 }

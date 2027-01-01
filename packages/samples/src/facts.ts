@@ -1,9 +1,13 @@
 import {
 	type Attendance,
 	area,
+	type Booking,
+	type BookingFields,
+	booking,
 	type Categories,
 	type Category,
 	categories,
+	charge,
 	type DayNumber,
 	dayOf,
 	type Line,
@@ -14,6 +18,7 @@ import {
 	price,
 	type Venue,
 	venue,
+	yen,
 } from "@event/domain";
 import { accepted, known } from "./checked.ts";
 
@@ -45,4 +50,19 @@ export function onsite(code: string, name: string): Attendance {
 
 export function free(): Price {
 	return accepted(price({ kind: "free" }));
+}
+
+export function charged(
+	kind: "paid" | "conditional" | "order",
+	...amounts: readonly (readonly [label: string, amount: number])[]
+): Price {
+	const charges = amounts.map(([label, amount]) => {
+		const fields = { label: text(label), amount: known(yen(amount)) };
+		return known(charge({ ...fields, advance: undefined }));
+	});
+	return accepted(price({ kind, charges }));
+}
+
+export function booked(fields: BookingFields): Booking {
+	return accepted(booking(fields));
 }
