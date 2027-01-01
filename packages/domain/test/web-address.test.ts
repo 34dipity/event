@@ -73,6 +73,7 @@ test("webAddress accepts labels of 63 characters and hosts of 253", () => {
 test("webAddress refuses an address without a path", () => {
 	ok("webAddress" in domain);
 	refuses("https://market.example", "missing-path");
+	refuses("https://market.example?a", "missing-path");
 });
 
 test("webAddress accepts the path characters that a serializer keeps", () => {
@@ -114,5 +115,20 @@ test("webAddress accepts a percent sign before two hex digits alone", () => {
 	const beside = Array.from("/:@G`g%", (sign) => [`%${sign}0`, `%0${sign}`]);
 	for (const broken of [...beside.flat(), "%", "%4", "%4/1", "%41%"]) {
 		refuses(`https://market.example/${broken}`, "malformed-escape");
+	}
+});
+
+test("webAddress accepts the query characters that a serializer keeps", () => {
+	ok("webAddress" in domain);
+	const signs = "!$%25&()*+,-./:;=?@[\\]^_`{|}~";
+	for (const query of ["", ...WORDS, signs, "a=1&b=2", "?a", "/../", "/."]) {
+		accepts(`https://market.example/a?${query}`);
+	}
+});
+
+test("webAddress refuses the query characters that a serializer escapes", () => {
+	ok("webAddress" in domain);
+	for (const sign of " \"'<>") {
+		refuses(`https://market.example/?a${sign}b`, "forbidden-query-character");
 	}
 });
