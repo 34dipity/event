@@ -1,12 +1,13 @@
 {
 	"$schema": "./node_modules/oxlint/configuration_schema.json",
-	"plugins": ["typescript", "import"],
+	"plugins": ["typescript", "react", "jsx-a11y", "import"],
 	"options": { "typeAware": true, "typeCheck": true, "denyWarnings": true },
 	"ignorePatterns": ["test/gates/fixtures"],
 	"categories": { "correctness": "error", "suspicious": "error" },
 	"rules": {
 		"no-console": "error",
 		"import/no-cycle": "error",
+		"react/react-in-jsx-scope": "off",
 		"typescript/consistent-type-assertions": [
 			"error",
 			{ "assertionStyle": "never" }
