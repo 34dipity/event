@@ -289,6 +289,13 @@ importers:
       '@event/domain':
         specifier: workspace:*
         version: link:../domain
+    devDependencies:
+      '@event/samples':
+        specifier: workspace:*
+        version: link:../samples
+      fast-check:
+        specifier: 5.0.1
+        version: 5.0.1
 
   packages/application:
     dependencies:
