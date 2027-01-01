@@ -52,6 +52,7 @@ export {
 	permission,
 	permittedUses,
 } from "./image.ts";
+export { keywords } from "./keywords.ts";
 export type { Licence } from "./licence.ts";
 export { type Names, names } from "./names.ts";
 export {
