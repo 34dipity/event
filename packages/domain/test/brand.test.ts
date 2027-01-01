@@ -93,3 +93,26 @@ test("the type check refuses plain fields as a day with its own hours", () => {
 	]);
 	match(result, /^2 .*copy\.ts\(3,35\): error TS2322/s);
 });
+
+test("the type check accepts an event at a venue and an online event", () => {
+	const result = check([
+		`import type { Attendance, Venue } from ${JSON.stringify(domain)};`,
+		"export function each(venue: Venue): Attendance[] {",
+		'\tconst visited = ["onsite", "mixed"] as const;',
+		'\treturn [...visited.map((mode) => ({ mode, venue })), { mode: "online" }];',
+		"}",
+	]);
+	strictEqual(result, "0 ");
+});
+
+test("the type check refuses a visit without a venue and an online event with one", () => {
+	const result = check([
+		`import type { Attendance, Venue } from ${JSON.stringify(domain)};`,
+		'export const onsite: Attendance = { mode: "onsite" };',
+		'export const mixed: Attendance = { mode: "mixed", venue: undefined };',
+		"export function online(venue: Venue): Attendance {",
+		'\treturn { mode: "online", venue };',
+		"}",
+	]);
+	match(result, /^2 .*\(2,14\): error.*\(3,51\): error.*\(5,27\): error/s);
+});

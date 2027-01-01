@@ -59,3 +59,4 @@ export {
 	type WebAddressRefusal,
 	webAddress,
 } from "./web-address.ts";
+export { type Yen, yen } from "./yen.ts";
