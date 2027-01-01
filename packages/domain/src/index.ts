@@ -21,6 +21,12 @@ export {
 	instant,
 } from "./calendar.ts";
 export {
+	type Categories,
+	type CategoriesRefusal,
+	type Category,
+	categories,
+} from "./category.ts";
+export {
 	type AdvanceSale,
 	type Charge,
 	type ChargeFields,
