@@ -1,4 +1,4 @@
-import { ok, strictEqual } from "node:assert/strict";
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import { assert, property, uint8Array } from "fast-check";
 import * as domain from "../src/index.ts";
@@ -40,16 +40,51 @@ test("eventIdFrom derives an accepted identifier from the first 12 bytes", async
 	await assert(property(arrays, check));
 });
 
-test("sourceId and seriesKey accept lower-case words joined by hyphens", () => {
+test("eventIdFrom gives the bytes 0 to 35 the alphabet in its order", () => {
+	ok("eventIdFrom" in domain && "eventId" in domain);
+	const expected = ["0123456789ab", "cdefghjkmnpq", "rstvwxyz0123"];
+	for (const [row, text] of expected.entries()) {
+		const bytes = Uint8Array.from({ length: 12 }, (_, at) => 12 * row + at);
+		strictEqual(domain.eventIdFrom(bytes), text);
+		strictEqual(domain.eventId(text), text);
+	}
+});
+
+test("sourceId and seriesKey accept letters, digits, and inner hyphens", () => {
 	ok("sourceId" in domain && "seriesKey" in domain);
-	const accepted = ["a", "kawasaki-events", "big-sight-2027", "x".repeat(64)];
+	const accepted = [
+		"a",
+		"ab",
+		"a--b",
+		"131130",
+		"2027-winter",
+		"kawasaki-events",
+		"big-sight-2027",
+		"x".repeat(64),
+	];
 	for (const text of accepted) {
 		strictEqual(domain.sourceId(text), text);
 		strictEqual(domain.seriesKey(text), text);
 	}
-	const refused = ["", "-a", "a-", "A", "a_b", "a b", "川崎", "a\n"];
-	for (const text of [...refused, "x".repeat(65)]) {
+	const signs = ["", "-a", "a-", "A", "aBc", "a_b", "a.b", "a/b", "a b"];
+	const longer = [`${"x".repeat(63)}-`, "x".repeat(65)];
+	for (const text of [...signs, ...longer, "川崎", "a\n"]) {
 		strictEqual(domain.sourceId(text), undefined);
 		strictEqual(domain.seriesKey(text), undefined);
+	}
+});
+
+test("sourceId and seriesKey accept a hyphen inside a text and no other sign", () => {
+	ok("sourceId" in domain && "seriesKey" in domain);
+	const ends = "abcdefghijklmnopqrstuvwxyz0123456789";
+	for (let code = 0; code < 128; code += 1) {
+		const sign = String.fromCharCode(code);
+		const places = [`${sign}a`, `a${sign}`, `a${sign}a`];
+		const outer = ends.includes(sign);
+		const expected = [outer, outer, outer || sign === "-"];
+		const source = places.map((text) => domain.sourceId(text) === text);
+		const series = places.map((text) => domain.seriesKey(text) === text);
+		deepStrictEqual(source, expected, sign);
+		deepStrictEqual(series, expected, sign);
 	}
 });
