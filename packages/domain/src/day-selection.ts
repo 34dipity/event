@@ -22,6 +22,7 @@ const NEEDED = {
 	lastDay: "nothing",
 	workingDay: "period",
 	publicHoliday: "period",
+	publicHolidayEve: "dayAfter",
 } as const;
 
 function isStated(
@@ -30,7 +31,12 @@ function isStated(
 	holidays: PublicHolidays,
 ): boolean {
 	const covers = holidays.first <= period.first && period.last <= holidays.last;
-	return { nothing: true, period: covers }[NEEDED[selector.kind]];
+	const stated = {
+		nothing: true,
+		period: covers,
+		dayAfter: covers && period.last < holidays.last,
+	};
+	return stated[NEEDED[selector.kind]];
 }
 
 function selectionRefusal(

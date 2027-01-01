@@ -25,6 +25,7 @@ interface PlainSelector {
 		| "weekend"
 		| "workingDay"
 		| "publicHoliday"
+		| "publicHolidayEve"
 		| "firstDay"
 		| "lastDay";
 }
@@ -50,7 +51,7 @@ export function daysOf(
 	selector: DaySelector,
 	period: DayRange,
 	holidays: PublicHolidays,
-): readonly DayNumber[] {
+): readonly number[] {
 	if (selector.kind === "days") {
 		return daysBetween(selector.first, selector.last);
 	}
@@ -62,10 +63,11 @@ export function daysOf(
 		const { first, last } = selector;
 		return inside.filter((day) => isYearlyBetween(civilDate(day), first, last));
 	}
-	const days: Record<PlainSelector["kind"], readonly DayNumber[]> = {
+	const days: Record<PlainSelector["kind"], readonly number[]> = {
 		weekend: inside.filter(isWeekend),
 		workingDay: inside.filter((day) => isWorkingDay(day, holidays)),
 		publicHoliday: holidays.days,
+		publicHolidayEve: holidays.days.map((day) => day - 1),
 		firstDay: [period.first],
 		lastDay: [period.last],
 	};

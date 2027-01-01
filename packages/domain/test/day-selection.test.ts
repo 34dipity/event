@@ -142,6 +142,7 @@ test("selectDays lists weekends, working days, holidays, and both ends", () => {
 		["weekend", "9 10 16 17"],
 		["workingDay", "5 6 7 12 13 14 15"],
 		["publicHoliday", "4 8 11"],
+		["publicHolidayEve", "7 10 17"],
 		["firstDay", "4"],
 		["lastDay", "17"],
 	] as const;
@@ -162,6 +163,11 @@ test("selectDays refuses a table that leaves a needed day open", () => {
 	][] = [
 		[{ kind: "workingDay" }, [exact], short],
 		[{ kind: "publicHoliday" }, [exact], short],
+		[
+			{ kind: "publicHolidayEve" },
+			[table(between(11, 18))],
+			[exact, table(between(12, 18))],
+		],
 	];
 	for (const [selector, enough, missing] of open) {
 		const rules = [{ kind: "weekend" } as const, selector];
