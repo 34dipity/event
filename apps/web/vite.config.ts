@@ -2,7 +2,7 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import { vanillaExtractPlugin } from "@vanilla-extract/vite-plugin";
 import react from "@vitejs/plugin-react";
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, type Plugin, type UserConfig } from "vite";
 
 const styleRuntime = new Set([
 	"@vanilla-extract/css",
@@ -26,16 +26,21 @@ const dropExternalStyleRuntime: Plugin = {
 	},
 };
 
-export default defineConfig({
-	plugins: [
+/** Configures the app with the directory in which local servers keep their buckets. */
+export function site(state: string): UserConfig {
+	const plugins = [
 		cloudflare({
 			viteEnvironment: { name: "ssr" },
 			inspectorPort: false,
 			remoteBindings: false,
+			persistState: { path: state },
 		}),
 		vanillaExtractPlugin(),
 		dropExternalStyleRuntime,
 		tanstackStart(),
 		react({ compiler: true }),
-	],
-});
+	];
+	return { plugins };
+}
+
+export default defineConfig(site(".cloudflare/state"));

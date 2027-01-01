@@ -41,10 +41,10 @@
 		},
 		{
 			"name": "no-unresolvable-imports",
-			"comment": "An import that does not resolve names a package its importer does not declare.",
+			"comment": "An import that does not resolve names a package its importer does not declare. The Workers runtime provides cloudflare:workers, and the type check finds it in the code with bindings alone.",
 			"severity": "error",
 			"from": {},
-			"to": { "couldNotResolve": true }
+			"to": { "couldNotResolve": true, "pathNot": "^cloudflare:workers$" }
 		}
 	],
 	"options": {
