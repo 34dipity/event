@@ -240,6 +240,28 @@ test("periodChange compares the last day with the newest stated one", () => {
 	strictEqual(domain.periodChange(first), "extended");
 });
 
+test("periodChange names no change when the first day moved too", () => {
+	ok("periodChange" in domain);
+	const cases: [domain.PeriodChange | undefined, domain.Period[]][] = [
+		[undefined, [period(20_790, 20_796)]],
+		[undefined, [period(20_810, 20_816)]],
+		[undefined, [period(20_799, 20_805)]],
+		[undefined, [period(20_799, 20_807)]],
+		[undefined, [period(20_801, 20_805)]],
+		[undefined, [period(20_801, 20_807)]],
+		[undefined, [period(20_790, 20_796), period(20_799)]],
+		[undefined, [period(20_800, 20_805), period(20_790, 20_796)]],
+		["extended", [period(20_790, 20_796), period(20_800, 20_805)]],
+		["shortened", [period(20_790, 20_796), period(20_800, 20_807)]],
+	];
+	for (const [expected, previous] of cases) {
+		const made = spanned({ ...week, previous });
+		strictEqual(domain.periodChange(made), expected);
+	}
+	const first = spanned({ ...span(1, 9), previous: [period(0, 8)] });
+	strictEqual(domain.periodChange(first), undefined);
+});
+
 test("a schedule keeps its earlier entries when its input changes later", () => {
 	ok("spanning" in domain);
 	const once = { day: day(20_790), start: at(10) };

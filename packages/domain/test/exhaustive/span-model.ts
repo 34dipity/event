@@ -51,12 +51,26 @@ export function runs(span: domain.Span): boolean {
 	return daysOf(span)[7] !== undefined;
 }
 
+function continues(
+	days: readonly domain.DayNumber[],
+	begun: readonly domain.DayNumber[],
+): boolean {
+	const begins = begun.every((each, at) => each === days[at]);
+	return begins && days.length > begun.length;
+}
+
 export function changeOf(span: domain.Span): domain.PeriodChange | undefined {
-	const last = span.previous.flatMap((each) => each.lastDay ?? []).at(-1);
-	if (last === undefined || daysOf(span).at(-1) === last) {
-		return undefined;
+	const current = daysOf(span);
+	const lists = span.previous.flatMap(({ firstDay, lastDay }) =>
+		lastDay === undefined
+			? []
+			: [daysOf({ firstDay: firstDay ?? span.firstDay, lastDay })],
+	);
+	const earlier = lists.at(-1) ?? current;
+	if (continues(current, earlier)) {
+		return "extended";
 	}
-	return daysOf(span).some((each) => each > last) ? "extended" : "shortened";
+	return continues(earlier, current) ? "shortened" : undefined;
 }
 
 export function entriesOf(

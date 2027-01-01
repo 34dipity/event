@@ -4,6 +4,10 @@ export type PeriodChange = "extended" | "shortened";
 
 export function periodChange(span: Spanned): PeriodChange | undefined {
 	const stated = span.previous.findLast((each) => each.lastDay !== undefined);
+	const moved = (stated?.firstDay ?? span.firstDay) !== span.firstDay;
+	if (moved) {
+		return undefined;
+	}
 	const added = span.lastDay - (stated?.lastDay ?? span.lastDay);
 	if (added > 0) {
 		return "extended";
