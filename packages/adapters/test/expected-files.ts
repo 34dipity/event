@@ -5,9 +5,10 @@ export function hashNamed(start: string, text: string): string {
 	return `${start}${createHash("sha256").update(text).digest("hex")}.json`;
 }
 
-export function expectedFiles({
-	documents,
-}: EditionContent): Map<string, string> {
+export function expectedFiles(
+	{ months, documents }: EditionContent,
+	shardEnds: readonly number[] = [200],
+): Map<string, string> {
 	const files = new Map<string, string>();
 	const named = (start: string, held: unknown): string => {
 		const text = JSON.stringify(held);
@@ -23,6 +24,11 @@ export function expectedFiles({
 	for (const start of new Set(entries.map(([id]) => id.charAt(0)))) {
 		const part = entries.filter(([id]) => id.startsWith(start));
 		named("index/", Object.fromEntries(part));
+	}
+	for (const { rows } of months) {
+		for (const [place, end] of shardEnds.entries()) {
+			named("shards/", rows.slice(shardEnds[place - 1] ?? 0, end));
+		}
 	}
 	return files;
 }
