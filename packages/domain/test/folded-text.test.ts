@@ -39,3 +39,23 @@ test("foldedText drops the accents of a letter and keeps every other mark", () =
 		strictEqual(domain.foldedText(text), fold);
 	}
 });
+
+test("foldedText gives a katakana the form of its hiragana", () => {
+	ok("foldedText" in domain);
+	const folds: [text: string, fold: string][] = [
+		["アイウエオカキクケコ", "あいうえおかきくけこ"],
+		["サシスセソタチツテト", "さしすせそたちつてと"],
+		["ナニヌネノハヒフヘホ", "なにぬねのはひふへほ"],
+		["マミムメモヤユヨ", "まみむめもやゆよ"],
+		["ラリルレロワン", "らりるれろわん"],
+		["ガギグゲゴザジズゼゾ", "がぎぐげござじずぜぞ"],
+		["ダヂヅデドバビブベボ", "だぢづでどばびぶべぼ"],
+		["パピプペポヴカ\u309A", "ぱぴぷぺぽゔか\u309A"],
+		["ﾎｼｿﾞﾗﾊﾟﾝﾀﾞ㌔㋐", "ほしぞらぱんだきろあ"],
+		["ヽヾ𛄢", "ゝゞ𛄟"],
+		["ほしゾラの市", "ほしぞらの市"],
+	];
+	for (const [text, fold] of folds) {
+		strictEqual(domain.foldedText(text), fold);
+	}
+});
