@@ -1,14 +1,7 @@
-import { deepStrictEqual, ok } from "node:assert/strict";
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
-import { type DayNumber, dayOf } from "@event/domain";
 import * as adapters from "../src/index.ts";
-
-function on(date: string): DayNumber {
-	const { year, month, day } = Temporal.PlainDate.from(date);
-	const found = dayOf({ year, month, day });
-	ok(found !== undefined);
-	return found;
-}
+import { on } from "./event-texts-values.ts";
 
 test("dayParts gives a heading the month, the day, and the weekday", () => {
 	ok("dayParts" in adapters);
@@ -23,6 +16,21 @@ test("dayParts gives a heading the month, the day, and the weekday", () => {
 		["2027-12-31", ["12月", "31", "日（金）"]],
 	];
 	for (const [date, [month, day, weekday]] of headings) {
-		deepStrictEqual(adapters.dayParts(on(date)), { month, day, weekday });
+		const parts = adapters.dayParts(on(date), on("2027-01-02"));
+		deepStrictEqual(parts, { month, day, weekday });
+	}
+});
+
+test("dayParts puts a year before the month when the reader has another one", () => {
+	ok("dayParts" in adapters);
+	const months: [date: string, seen: string, month: string][] = [
+		["2028-01-09", "2027-01-02", "2028年1月"],
+		["2028-01-01", "2027-12-31", "2028年1月"],
+		["2027-12-31", "2028-01-01", "2027年12月"],
+		["2027-12-31", "2027-01-01", "12月"],
+		["2027-01-01", "2027-12-31", "1月"],
+	];
+	for (const [date, seen, month] of months) {
+		strictEqual(adapters.dayParts(on(date), on(seen)).month, month);
 	}
 });
