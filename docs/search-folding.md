@@ -108,8 +108,8 @@ The words `冬森町`, `冬森町若月`, and `若月` find the address `星見�
 An address can leave out a name of its area, so `星見県冬森町若月` also finds `冬森町若月1-2`.
 
 The cut compares folds, because a page and the table of areas can spell one name in two ways, such as `霧ヶ谷町` and `霧ケ谷町`.
-It passes two texts in front of a name, and each of them counts from its own start.
-A dash can stand between the three digits and the four digits of a postal code.
+A postal code and a county can stand in front of a name, and each of them counts from its own start.
+A dash can stand between the three digits and the four digits of the code.
 A county has one to four signs and the sign `郡`, and the table of areas holds no county.
 Any other text can be the start of a longer name.
 An address with such a text stays whole, so a word finds every part of it.
@@ -153,6 +153,8 @@ Two facts with one of these signs between them find nothing, such as `ほしみ�
 An address in `東伊豆町` doesn't answer `伊豆`, because the name of the town counts from its start alone.
 The rest of an address counts at any place, so `長崎` finds an address in the district `南長崎`.
 The other texts of an event do so too, and `松山市` finds the organizer `東松山市ほしの会`.
+The cut knows the names of one area alone, the area of the event.
+An event in the area `青葉市` keeps the ward of the address `青葉市若北区1-2` in the rest, so `北区` finds it.
 
 The notice of 1994 joins many more rare forms, such as `夛` with `多`.
 The table leaves them out, because the names of the 106 researched events need none of them.
