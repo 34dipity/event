@@ -4,6 +4,7 @@ import type { Browser } from "playwright-core";
 import { serveBuiltSite } from "../build/built-site.ts";
 import { alike, byEngine, inEveryEngine } from "./browsers.ts";
 import { findings } from "./findings.ts";
+import { looks } from "./looks.ts";
 
 const origin = await serveBuiltSite();
 
@@ -45,6 +46,20 @@ test("the page for an unknown address has no finding but the report of its statu
 			const errors = name === "firefox" ? [] : [report];
 			return { light: { ...CLEAN, errors }, dark: { ...CLEAN, errors } };
 		}),
+	);
+});
+
+test("a ring of ink outside a gap of paper surrounds a focused link", async () => {
+	const focused =
+		"ink text; underline; ink outline of 3px at 3px; shadow of paper 0px 0px 0px 3px";
+	deepStrictEqual(
+		await inEveryEngine(async (browser) => {
+			const { light, dark } = await looks(browser, "footer a", (page) =>
+				page.goto(origin),
+			);
+			return [light.focus, dark.focus];
+		}),
+		alike([focused, focused]),
 	);
 });
 

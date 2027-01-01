@@ -13,4 +13,10 @@ globalStyle("h1, h2, h3, p", { margin: 0 });
 
 globalStyle("a", { color: "inherit" });
 
+globalStyle(":where(:focus-visible)", {
+	outline: `${token("border-focus")} solid ${token("color-ink")}`,
+	outlineOffset: token("border-focus"),
+	boxShadow: `0 0 0 ${token("border-focus")} ${token("color-paper")}`,
+});
+
 export const body = style({ margin: 0, font: token("text-body") });
