@@ -1,5 +1,6 @@
 import type { CatalogFailure } from "@event/application";
 import type { Result } from "@event/domain";
+import { contentOf, type FilePath } from "./file-path.ts";
 
 export type ReadFile = (path: string) => Promise<ArrayBuffer | undefined>;
 
@@ -23,4 +24,18 @@ export async function storedBytes(
 	} catch (cause) {
 		return failed("unreachable", file, cause);
 	}
+}
+
+export async function storedContent<Content>(
+	read: ReadFile,
+	file: FilePath<Content>,
+): Promise<Result<Content, CatalogFailure>> {
+	const bytes = await storedBytes(read, file);
+	if (!bytes.ok) {
+		return bytes;
+	}
+	const value = await contentOf(file, bytes.value);
+	return value === undefined
+		? failed("file-damaged", file)
+		: { ok: true, value };
 }

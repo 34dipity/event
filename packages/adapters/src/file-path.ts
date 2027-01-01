@@ -31,3 +31,13 @@ async function jsonIn(bytes: ArrayBuffer): Promise<unknown> {
 export function parsed(bytes: ArrayBuffer): Promise<unknown> {
 	return jsonIn(bytes).catch(() => undefined);
 }
+
+export async function contentOf<Content>(
+	path: FilePath<Content>,
+	bytes: ArrayBuffer,
+): Promise<Content | undefined> {
+	const digits = await digitsOf(bytes);
+	return path.endsWith(`${digits}.json`)
+		? ((await parsed(bytes)) as Content | undefined)
+		: undefined;
+}
