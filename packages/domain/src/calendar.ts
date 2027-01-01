@@ -16,6 +16,10 @@ export function daysFrom(first: DayNumber, length: number): DayNumber[] {
 	return Array.from({ length }, (_, index) => assume(first + index));
 }
 
+export function dayAfter(day: DayNumber, count: number): DayNumber {
+	return assume(Math.min(day + count, FURTHEST_DAY));
+}
+
 export type Instant = Brand<number, "Instant">;
 
 const FURTHEST_MILLISECOND = 8_640_000_000_000_000;

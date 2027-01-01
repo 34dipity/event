@@ -25,3 +25,21 @@ test("rangeOf leaves the last day of the upcoming days open", () => {
 		deepStrictEqual(found, { first: today, last: undefined });
 	}
 });
+
+test("rangeOf gives today or tomorrow as a single day", () => {
+	ok("rangeOf" in domain);
+	const cases: [today: number, tomorrow: number][] = [
+		[20_820, 20_821],
+		[20_849, 20_850],
+		[-1, 0],
+		[-FURTHEST, 1 - FURTHEST],
+		[FURTHEST - 1, FURTHEST],
+		[FURTHEST, FURTHEST],
+	];
+	for (const [now, next] of cases) {
+		const today = domain.rangeOf({ kind: "today" }, day(now));
+		deepStrictEqual(today, { first: now, last: now });
+		const tomorrow = domain.rangeOf({ kind: "tomorrow" }, day(now));
+		deepStrictEqual(tomorrow, { first: next, last: next });
+	}
+});

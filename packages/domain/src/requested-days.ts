@@ -1,7 +1,7 @@
-import type { DayNumber } from "./calendar.ts";
+import { type DayNumber, dayAfter } from "./calendar.ts";
 
 interface NamedDays {
-	readonly kind: "upcoming";
+	readonly kind: "upcoming" | "today" | "tomorrow";
 }
 
 interface StatedDays {
@@ -17,8 +17,19 @@ export interface OpenRange {
 	readonly last: DayNumber | undefined;
 }
 
+function namedRange(kind: NamedDays["kind"], today: DayNumber): OpenRange {
+	if (kind === "today") {
+		return { first: today, last: today };
+	}
+	if (kind === "tomorrow") {
+		const next = dayAfter(today, 1);
+		return { first: next, last: next };
+	}
+	return { first: today, last: undefined };
+}
+
 export function rangeOf(requested: RequestedDays, today: DayNumber): OpenRange {
 	return requested.kind === "days"
 		? { first: requested.first, last: requested.last }
-		: { first: today, last: undefined };
+		: namedRange(requested.kind, today);
 }
