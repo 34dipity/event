@@ -1,6 +1,14 @@
 import { ok } from "node:assert/strict";
 import * as domain from "../src/index.ts";
 
+export const STATUSES: readonly domain.Status[] = [
+	"scheduled",
+	"cancelled",
+	"postponed",
+	"rescheduled",
+	"movedOnline",
+];
+
 export function reasonOf(made: domain.Result<unknown, string>): string {
 	return made.ok ? "accepted" : made.reason;
 }
