@@ -96,10 +96,23 @@ test("webAddress refuses a path segment of one or two dots", () => {
 			(path) => `https://market.example/${path}`,
 		);
 	const kept = ["...", ".a", "a.", "..a", "a..", ".a.", "index.html"];
-	for (const text of kept.flatMap(places)) {
+	const escaped = ["%2e%2E.", "%2ea", "a%2E", "%2f"];
+	for (const text of [...kept, ...escaped].flatMap(places)) {
 		accepts(text);
 	}
-	for (const text of [".", ".."].flatMap(places)) {
+	const dots = [".", "..", "%2e", "%2E", ".%2e", "%2E.", "%2e%2E"];
+	for (const text of dots.flatMap(places)) {
 		refuses(text, "dot-segment");
+	}
+});
+
+test("webAddress accepts a percent sign before two hex digits alone", () => {
+	ok("webAddress" in domain);
+	for (const digits of ["00", "99", "aa", "ff", "AA", "FF", "0f", "F0"]) {
+		accepts(`https://market.example/%${digits}/%${digits}`);
+	}
+	const beside = Array.from("/:@G`g%", (sign) => [`%${sign}0`, `%0${sign}`]);
+	for (const broken of [...beside.flat(), "%", "%4", "%4/1", "%41%"]) {
+		refuses(`https://market.example/${broken}`, "malformed-escape");
 	}
 });

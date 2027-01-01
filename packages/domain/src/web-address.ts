@@ -6,6 +6,7 @@ export type WebAddress = Brand<string, "WebAddress">;
 export type WebAddressRefusal =
 	| "too-long"
 	| "forbidden-character"
+	| "malformed-escape"
 	| "not-https"
 	| "malformed-host"
 	| "missing-path"
@@ -14,12 +15,13 @@ export type WebAddressRefusal =
 
 const LONGEST_ADDRESS = 2000;
 const NOT_PRINTABLE_ASCII = /[^\u0020-\u007E]/;
+const MALFORMED_ESCAPE = /%(?![0-9a-f]{2})/i;
 const SCHEME = "https://";
 const LONGEST_HOST = 253;
 const HOST =
 	/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
-const FORBIDDEN_IN_PATH = /[ "#%<>?\\^`{}]/;
-const DOT_SEGMENT = /\/\.{1,2}(?:\/|$)/;
+const FORBIDDEN_IN_PATH = /[ "#<>?\\^`{}]/;
+const DOT_SEGMENT = /\/(?:\.|%2e){1,2}(?:\/|$)/i;
 
 function textRefusal(text: string): WebAddressRefusal | undefined {
 	if (text.length > LONGEST_ADDRESS) {
@@ -27,6 +29,9 @@ function textRefusal(text: string): WebAddressRefusal | undefined {
 	}
 	if (NOT_PRINTABLE_ASCII.test(text)) {
 		return "forbidden-character";
+	}
+	if (MALFORMED_ESCAPE.test(text)) {
+		return "malformed-escape";
 	}
 	return text.startsWith(SCHEME) ? undefined : "not-https";
 }
