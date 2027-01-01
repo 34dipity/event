@@ -19,6 +19,7 @@ import {
 	held,
 	hours,
 	key,
+	moment,
 	reasonOf,
 	span,
 	spanned,
@@ -61,14 +62,14 @@ test("minuteOfDay returns a zero without a sign", () => {
 
 test("occurrence keeps its key, its day, its times, and its status", () => {
 	ok("occurrence" in domain);
-	const replaced = { day: day(20_827), start: at(19) };
 	const fields: domain.OccurrenceFields = {
 		...basic,
 		key: key("first-night"),
 		day: day(20_834),
 		start: at(19),
 		end: at(19, 30),
-		status: { kind: "rescheduled", replaced },
+		status: "rescheduled",
+		previous: [moment(20_827, 19)],
 	};
 	const noted = { ...fields, note: "left out" };
 	deepStrictEqual(domain.occurrence(noted), { ok: true, value: fields });
@@ -442,8 +443,6 @@ test("spanning refuses two open days that start at one instant", () => {
 	const late = { start: at(24), end: undefined };
 	const wide = span(20_800, 20_807);
 	const shut = span(20_800, 20_807, [20_801]);
-	const replaced = { day: day(20_790), start: at(10) };
-	const moved: domain.Status = { kind: "rescheduled", replaced };
 	const midnight = [hours(20_800, 24)];
 	const short = { ...span(20_800, 20_801), ...early, specialHours: midnight };
 	const reasons = [
@@ -460,7 +459,6 @@ test("spanning refuses two open days that start at one instant", () => {
 		{ ...wide, ...early, specialHours: [...midnight, hours(20_801, 1)] },
 		{ ...wide, start: undefined, end: undefined, specialHours: midnight },
 		{ ...wide, specialHours: [...midnight, hours(20_802, 0)] },
-		{ ...short, status: moved },
 		{ ...wide, ...early, specialHours: [...midnight, ...midnight] },
 	].map((each) => reasonOf(domain.spanning(each)));
 	deepStrictEqual(reasons, [
@@ -477,24 +475,8 @@ test("spanning refuses two open days that start at one instant", () => {
 		"accepted",
 		"accepted",
 		"accepted",
-		"start-repeated",
 		"special-day-repeated",
 	]);
-});
-
-test("a schedule keeps its status when its input changes later", () => {
-	ok("spanning" in domain);
-	const replaced = { day: day(20_790), start: at(10) };
-	const status: domain.Status = { kind: "rescheduled", replaced };
-	const kept = structuredClone(status);
-	const now = { key: key("a"), day: day(20_834), start: at(19) };
-	const one = domain.occurrence({ ...basic, ...now, status });
-	const run = spanned({ ...span(20_800, 20_807), status });
-	Object.assign(replaced, { day: day(20_000) });
-	Object.assign(status, { kind: "cancelled" });
-	ok(one.ok);
-	deepStrictEqual(one.value.status, kept);
-	deepStrictEqual(run.status, kept);
 });
 
 function opens(schedule: domain.Schedule, on: number): boolean {

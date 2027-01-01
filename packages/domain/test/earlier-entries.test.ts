@@ -43,3 +43,20 @@ test("spanning keeps its earlier periods in the given order", () => {
 	const value = { kind: "spanned", ...week, previous };
 	deepStrictEqual(made, { ok: true, value });
 });
+
+test("a schedule keeps its earlier entries when its input changes later", () => {
+	ok("spanning" in domain);
+	const once = { day: day(20_790), start: at(10) };
+	const before = { firstDay: day(20_790), lastDay: day(20_796) };
+	const moments = [once];
+	const periods = [before];
+	const one = domain.occurrence({ ...evening, previous: moments });
+	const all = domain.spanning({ ...week, previous: periods });
+	Object.assign(once, { day: day(20_000) });
+	Object.assign(before, { firstDay: day(20_000) });
+	moments.length = 0;
+	periods.length = 0;
+	ok(one.ok && all.ok);
+	deepStrictEqual(one.value.previous, [moment(20_790, 10)]);
+	deepStrictEqual(all.value.previous, [period(20_790, 20_796)]);
+});

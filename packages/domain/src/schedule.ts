@@ -16,16 +16,7 @@ export interface Period {
 }
 
 export type Status =
-	| { readonly kind: "scheduled" | "cancelled" | "postponed" | "movedOnline" }
-	| { readonly kind: "rescheduled"; readonly replaced: Moment };
-
-function copied(status: Status): Status {
-	if (status.kind !== "rescheduled") {
-		return { kind: status.kind };
-	}
-	const { day, start } = status.replaced;
-	return { kind: status.kind, replaced: { day, start } };
-}
+	"scheduled" | "cancelled" | "postponed" | "rescheduled" | "movedOnline";
 
 export interface DayHoursFields extends Hours {
 	readonly day: DayNumber;
@@ -60,8 +51,7 @@ export function occurrence(
 	if (refusal !== undefined) {
 		return refuse(refusal);
 	}
-	const { key, day, start, end, lastEntry } = fields;
-	const status = copied(fields.status);
+	const { key, day, start, end, lastEntry, status } = fields;
 	const previous = fields.previous.map((each) => {
 		return { day: each.day, start: each.start };
 	});
@@ -238,7 +228,7 @@ export function openDays(span: Spanned): OpenDay[] {
 }
 
 function kept(span: Span): Spanned {
-	const { firstDay, lastDay, start, end, lastEntry } = span;
+	const { firstDay, lastDay, start, end, lastEntry, status } = span;
 	const ascending = (left: number, right: number): number => left - right;
 	const closedDays = span.closedDays?.slice().sort(ascending);
 	const specialHours = [...span.specialHours].sort(
@@ -246,7 +236,6 @@ function kept(span: Span): Spanned {
 	);
 	const period = { firstDay, lastDay, closedDays };
 	const hours = { start, end, lastEntry, specialHours };
-	const status = copied(span.status);
 	const previous = span.previous.map((each) => {
 		return { firstDay: each.firstDay, lastDay: each.lastDay };
 	});

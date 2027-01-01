@@ -38,7 +38,7 @@ export function period(first?: number, last?: number): domain.Period {
 	};
 }
 
-const scheduled: domain.Status = { kind: "scheduled" };
+const scheduled: domain.Status = "scheduled";
 
 export const basic = {
 	end: undefined,
