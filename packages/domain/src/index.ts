@@ -1,4 +1,5 @@
 export { type AddressKey, addressKey } from "./address-key.ts";
+export { type Area, area } from "./area.ts";
 export {
 	type CivilDate,
 	civilDate,
