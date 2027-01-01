@@ -147,3 +147,31 @@ test("foldedText drops a mark behind a dropped sign and at the start of a text",
 		strictEqual(domain.foldedText(text), fold);
 	}
 });
+
+test("foldedText writes each dash behind a kana as the sign of a long vowel", () => {
+	ok("foldedText" in domain);
+	const typed = ["ー", "ｰ", "-", "－", "\u2010", "\u2011", "\u2012", "\u2013"];
+	const printed = ["\u2014", "\u2015", "\u2212", "\uFE31", "\uFE58", "\uFE63"];
+	for (const dash of [...typed, ...printed, "――", "ー-ー"]) {
+		strictEqual(domain.foldedText(`スタ${dash}の市`), "すた-の市");
+		strictEqual(domain.foldedText(`ソラガ${dash}`), "そらが-");
+		strictEqual(domain.foldedText(`か\u309A${dash}`), "か\u309A-");
+	}
+});
+
+test("foldedText drops a dash behind another sign and a wave behind a kana", () => {
+	ok("foldedText" in domain);
+	const folds: [text: string, fold: string][] = [
+		["ー", ""],
+		["-星-", "星"],
+		["POP-UP―市ー", "popup市"],
+		["ソラ - 市", "そら市"],
+		["ソラ★ー", "そら"],
+		["ソラ〜ホシ", "そらほし"],
+		["ソラ〰ー", "そら"],
+		["ソラ゠ホシ", "そらほし"],
+	];
+	for (const [text, fold] of folds) {
+		strictEqual(domain.foldedText(text), fold);
+	}
+});
