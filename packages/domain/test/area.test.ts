@@ -1,6 +1,7 @@
 import { ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../src/index.ts";
+import { areaOf } from "./checked-values.ts";
 
 test("area accepts the code of a prefecture or of a municipality", () => {
 	ok("area" in domain);
@@ -21,4 +22,39 @@ test("area refuses a text that is no code of two or five digits", () => {
 	for (const text of all) {
 		strictEqual(domain.area(text), undefined, text);
 	}
+});
+
+test("contains finds an area in itself, in its prefecture, and in its city", () => {
+	ok("contains" in domain);
+	const ward = areaOf("14103");
+	const city = areaOf("14100");
+	const cityOf = new Map([[ward, city]]);
+	const held: [string, string][] = [
+		["14", "14"],
+		["14", "14100"],
+		["14", "14103"],
+		["14100", "14100"],
+		["14100", "14103"],
+		["14103", "14103"],
+	];
+	for (const [outer, inner] of held) {
+		const found = domain.contains(areaOf(outer), areaOf(inner), cityOf);
+		strictEqual(found, true, `${outer} holds ${inner}`);
+	}
+	const apart: [string, string][] = [
+		["13", "14"],
+		["13", "14103"],
+		["10", "14100"],
+		["03", "14103"],
+		["14103", "14"],
+		["14100", "14"],
+		["14103", "14100"],
+		["14100", "14104"],
+		["14104", "14103"],
+	];
+	for (const [outer, inner] of apart) {
+		const found = domain.contains(areaOf(outer), areaOf(inner), cityOf);
+		strictEqual(found, false, `${outer} holds ${inner}`);
+	}
+	strictEqual(domain.contains(city, ward, new Map()), false);
 });
