@@ -196,3 +196,22 @@ test("foldedText keeps one dash between two digits", () => {
 		strictEqual(domain.foldedText(text), fold);
 	}
 });
+
+test("foldedText keeps a plus and a number sign behind a Latin letter alone", () => {
+	ok("foldedText" in domain);
+	const folds: [text: string, fold: string][] = [
+		["C++", "c++"],
+		["Ｃ＃入門", "c#入門"],
+		["Café＋", "cafe+"],
+		["C+#-+", "c+#"],
+		["+C", "c"],
+		["C +", "c"],
+		["#星の市", "星の市"],
+		["STAR ＃星の市", "star星の市"],
+		["星+ソラ#", "星そら"],
+		["1+1", "11"],
+	];
+	for (const [text, fold] of folds) {
+		strictEqual(domain.foldedText(text), fold);
+	}
+});
