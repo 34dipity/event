@@ -1,5 +1,6 @@
-import { deepStrictEqual, throws } from "node:assert/strict";
+import { deepStrictEqual, ok, strictEqual, throws } from "node:assert/strict";
 import { test } from "node:test";
+import * as adapters from "../../src/index.ts";
 import { readerOf } from "../event-texts-reader.ts";
 import { between, on } from "../event-texts-values.ts";
 
@@ -14,15 +15,86 @@ test("the reader refuses a text that fits no day or two days", () => {
 	for (const [text, dates] of clear) {
 		deepStrictEqual(read(text), dates.map(on));
 	}
+	const readTwoWeeks = readerOf(between("2027-01-11", "2027-01-24"));
+	const weekly = readTwoWeeks("月曜日（1月11日を除く）、1月12日（火）");
+	deepStrictEqual(weekly, ["2027-01-12", "2027-01-18"].map(on));
 	const unclear = [
 		"1月9日（土）",
 		"2月30日",
 		"2027年1月11日（火）",
 		"2027年1月12日（火）〜1月11日（月）",
 		"2027年1月11日（月）・12日（火）・13日（水）",
+		"月曜日（2027年1月12日を除く）",
 		"毎週月曜日",
 	];
 	for (const text of unclear) {
 		throws(() => read(text));
+	}
+});
+
+const STARTS = ["25", "26", "27", "28", "29", "30", "31"];
+const LENGTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+function datesFrom(first: string, length: number): string[] {
+	const start = Temporal.PlainDate.from(first);
+	return Array.from({ length }, (_, days) => start.add({ days }).toString());
+}
+
+function subsetsOf<Value>(values: readonly Value[]): Value[][] {
+	const [first, ...rest] = values;
+	return first === undefined
+		? [[]]
+		: subsetsOf(rest).flatMap((subset) => [subset, [first, ...subset]]);
+}
+
+test("daysText reads back as every set of days in up to ten days", () => {
+	ok("daysText" in adapters);
+	let judged = 0;
+	for (const start of STARTS) {
+		for (const length of LENGTHS) {
+			const first = on(`2026-12-${start}`);
+			const all = datesFrom(`2026-12-${start}`, length).map(on);
+			const period = { first, last: all.at(-1) ?? first };
+			const read = readerOf(period);
+			for (const days of subsetsOf(all)) {
+				deepStrictEqual(read(adapters.daysText(days, period)), days);
+				judged += 1;
+			}
+		}
+	}
+	strictEqual(judged, 7 * 2046);
+});
+
+test("daysText reads back as every set of two weekdays in five weeks", () => {
+	ok("daysText" in adapters);
+	const period = between("2026-12-07", "2027-01-10");
+	const all = datesFrom("2026-12-07", 35).map(on);
+	const read = readerOf(period);
+	let judged = 0;
+	for (const one of [0, 1, 2, 3, 4, 5]) {
+		for (const other of [1, 2, 3, 4, 5, 6].filter((each) => each > one)) {
+			const chosen = all.filter((_, place) => [one, other].includes(place % 7));
+			for (const days of subsetsOf(chosen)) {
+				deepStrictEqual(read(adapters.daysText(days, period)), days);
+				judged += 1;
+			}
+		}
+	}
+	strictEqual(judged, 21 * 1024);
+});
+
+test("daysText reads back in a period of one year and in longer ones", () => {
+	ok("daysText" in adapters);
+	for (const length of [365, 366, 367, 800]) {
+		const first = on("2027-02-27");
+		const all = datesFrom("2027-02-27", length).map(on);
+		const period = { first, last: all.at(-1) ?? first };
+		const read = readerOf(period);
+		for (const size of [1, 2, 3]) {
+			for (const place of all.slice(size - 1).keys()) {
+				const days = all.slice(place, place + size);
+				deepStrictEqual(read(adapters.daysText(days, period)), days);
+			}
+		}
 	}
 });

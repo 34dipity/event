@@ -58,11 +58,29 @@ function datesIn(calendar: readonly CalendarDay[], text: string): number[] {
 		: Array.from({ length: last - first + 1 }, (_, index) => first + index);
 }
 
+const WEEKDAY = /^(.)曜日(?:（(.+)を除く）)?$/;
+
+function itemIn(calendar: readonly CalendarDay[], text: string): number[] {
+	const found = WEEKDAY.exec(text);
+	if (found === null) {
+		return datesIn(calendar, text);
+	}
+	const [, letter, exceptions] = found;
+	const named = calendar.filter((each) => each.letter === letter);
+	const excluded = exceptions?.split("、") ?? [];
+	const missing = excluded.map((date) => dayIn(named, written(date)));
+	return named
+		.map(({ value }) => value)
+		.filter((day) => !missing.includes(day));
+}
+
+const BETWEEN_ITEMS = /、(?![^（]*を除く）)/;
+
 export function readerOf(period: DayRange): (text: string) => number[] {
 	const calendar = calendarOf(period);
 	return (text) => {
-		const items = text === "" ? [] : text.split("、");
-		const days = new Set(items.flatMap((item) => datesIn(calendar, item)));
+		const items = text === "" ? [] : text.split(BETWEEN_ITEMS);
+		const days = new Set(items.flatMap((item) => itemIn(calendar, item)));
 		return [...days].sort((left, right) => left - right);
 	};
 }
