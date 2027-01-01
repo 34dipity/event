@@ -1,0 +1,8 @@
+{
+	"name": "@planted/domain",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/reads-clock.ts"
+	}
+}
