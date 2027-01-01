@@ -177,6 +177,41 @@ test("the header puts the navigation below the name of the site or beside it", a
 	);
 });
 
+test("the icons of the navigation stand above their labels on a small phone", async () => {
+	const widths = [320, 360, 375];
+	const heights = async (
+		browser: Browser,
+		element: string,
+	): Promise<unknown> => {
+		const edges = await places(browser, origin, element, widths);
+		return edges.map(([, top, , bottom]) => [top, bottom]);
+	};
+	deepStrictEqual(
+		await inEveryEngine(async (browser) => ({
+			header: await heights(browser, "header"),
+			icon: await heights(browser, "header li:last-child svg"),
+			label: await heights(browser, "header li:last-child span"),
+		})),
+		alike({
+			header: [
+				[0, 121],
+				[0, 121],
+				[0, 98],
+			],
+			icon: [
+				[56, 80],
+				[56, 80],
+				[60, 84],
+			],
+			label: [
+				[84, 111],
+				[84, 111],
+				[58, 86],
+			],
+		}),
+	);
+});
+
 async function layout(browser: Browser, width: number): Promise<unknown> {
 	await using page = await browser.newPage({
 		viewport: { width, height: 640 },

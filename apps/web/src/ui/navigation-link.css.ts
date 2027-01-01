@@ -16,6 +16,9 @@ export const navigationLink = style([
 		"@media": {
 			[WIDE]: { gap: token("space-2"), font: token("text-body") },
 		},
+		"@container": {
+			"(inline-size < 21rem)": { flexDirection: "column" },
+		},
 		selectors: {
 			'&[aria-current="page"]': {
 				borderBlockEnd: `${token("border-focus")} solid`,

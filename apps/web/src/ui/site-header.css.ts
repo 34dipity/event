@@ -9,6 +9,7 @@ const navigationOnPhone = "22.375rem";
 export const header = style({
 	paddingInline: margin,
 	borderBlockEnd: `${token("border-thick")} solid`,
+	containerType: "inline-size",
 	"@media": {
 		[WIDE]: {
 			display: "flex",
