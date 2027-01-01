@@ -10,7 +10,7 @@ test("a run stands in one of two views when it takes place in the range", () => 
 	ok("dailyEntries" in domain && "runningEntries" in domain);
 	const { events, ranges } = chosenSpans();
 	const runs = events.map(listedDays).filter((each) => each.run !== undefined);
-	strictEqual(runs.length, 1_540);
+	strictEqual(runs.length, 1_545);
 	for (const range of ranges) {
 		const daily = domain.dailyEntries(events, range);
 		const found = [
@@ -31,7 +31,7 @@ test("dailyEntries lists a run on a day for which meets is true", () => {
 	const entries = domain
 		.dailyEntries(chosenSpans().events, between(10, 17))
 		.filter((each) => each.rank === "run");
-	strictEqual(entries.length, 1_540);
+	strictEqual(entries.length, 1_545);
 	for (const { day, event } of entries) {
 		strictEqual(domain.meets(event.schedule, between(day, day)), true);
 	}

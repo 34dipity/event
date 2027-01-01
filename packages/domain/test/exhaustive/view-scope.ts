@@ -83,5 +83,6 @@ export function chosenSpans(): Scope {
 		...kinds.slice(3, 4),
 		...kinds.slice(3),
 	]);
-	return everySpan([...everyPattern([2, 3, 4]), ...runs]);
+	const longerThanAYear: Kind[] = Array.from({ length: 394 }, () => "open");
+	return everySpan([...everyPattern([2, 3, 4]), ...runs, longerThanAYear]);
 }

@@ -22,7 +22,7 @@ test("the scope of the views holds lists, shorter spans, and runs", () => {
 	deepStrictEqual(countsOf([...lists.events, ...spans.events], kindOf), {
 		list: 945,
 		"shorter span": 225,
-		run: 1_540,
+		run: 1_545,
 	});
 	strictEqual(lists.ranges.length, 28);
 	strictEqual(spans.ranges.length, 66);
@@ -31,17 +31,17 @@ test("the scope of the views holds lists, shorter spans, and runs", () => {
 test("dailyEntries agrees with a list of every day", () => {
 	ok("dailyEntries" in domain);
 	strictEqual(compareDaily(everyList()), 26_460);
-	strictEqual(compareDaily(chosenSpans()), 116_490);
+	strictEqual(compareDaily(chosenSpans()), 116_820);
 });
 
 test("runningEntries agrees with a list of every day", () => {
 	ok("runningEntries" in domain);
 	strictEqual(compareRunning(everyList()), 26_460);
-	strictEqual(compareRunning(chosenSpans()), 116_490);
+	strictEqual(compareRunning(chosenSpans()), 116_820);
 });
 
 test("changedEntries agrees with a list of every day", () => {
 	ok("changedEntries" in domain);
 	strictEqual(compareChanged(everyList()), 26_460);
-	strictEqual(compareChanged(chosenSpans()), 116_490);
+	strictEqual(compareChanged(chosenSpans()), 116_820);
 });
