@@ -32,3 +32,29 @@ export function endedOn(span: domain.Span, today: domain.DayNumber): boolean {
 		? CALENDAR.slice(span.firstDay, today).length >= 90
 		: daysOf(span).every((each) => each < today);
 }
+
+export function keptFrom(span: domain.Span): object {
+	const ordered = (days: readonly domain.DayNumber[]): domain.DayNumber[] =>
+		daysOf(span).filter((each) => days.includes(each));
+	return {
+		...span,
+		kind: "spanned",
+		closedDays: span.closedDays && ordered(span.closedDays),
+		cancelledDays: ordered(span.cancelledDays),
+		specialHours: daysOf(span).flatMap((each) =>
+			span.specialHours.filter((hours) => hours.day === each),
+		),
+	};
+}
+
+export function runs(span: domain.Span): boolean {
+	return daysOf(span)[7] !== undefined;
+}
+
+export function changeOf(span: domain.Span): domain.PeriodChange | undefined {
+	const last = span.previous.flatMap((each) => each.lastDay ?? []).at(-1);
+	if (last === undefined || daysOf(span).at(-1) === last) {
+		return undefined;
+	}
+	return daysOf(span).some((each) => each > last) ? "extended" : "shortened";
+}

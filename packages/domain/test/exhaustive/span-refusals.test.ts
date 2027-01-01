@@ -1,9 +1,9 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../../src/index.ts";
-import { at, day, hours, period, reasonOf, span } from "../schedule-values.ts";
+import { at, day, hours, period, span } from "../schedule-values.ts";
 import { countsOf } from "./enumeration.ts";
-import { reasonFor } from "./span-rules.ts";
+import { judged } from "./span-comparison.ts";
 
 type Part = readonly Partial<domain.Span>[];
 
@@ -64,12 +64,6 @@ const EARLIER: Part = [
 	[period(undefined, 12)],
 ].map((previous) => ({ previous }));
 const STATUSES: Part = [{ status: "scheduled" }, { status: "rescheduled" }];
-
-function judged(fields: domain.Span): string {
-	const reason = reasonOf(domain.spanning(fields));
-	strictEqual(reason, reasonFor(fields));
-	return reason;
-}
 
 test("spanning names the first broken rule of every combination of faults", () => {
 	ok("spanning" in domain);
