@@ -34,6 +34,24 @@ export function hours(
 
 const scheduled: domain.Status = "scheduled";
 
+export function span(
+	first: string,
+	last: string,
+	parts: Partial<domain.Span> = {},
+): domain.Spanned {
+	const fields = {
+		...hours(at(10), at(18)),
+		firstDay: on(first),
+		lastDay: on(last),
+		closedDays: undefined,
+		specialHours: [],
+		cancelledDays: [],
+		status: scheduled,
+		previous: [],
+	};
+	return accepted(domain.spanning({ ...fields, ...parts }));
+}
+
 export function occurrence(
 	date: string,
 	parts: Partial<domain.OccurrenceFields> = {},

@@ -14,6 +14,7 @@ import {
 	hours,
 	known,
 	occurrence,
+	span,
 } from "./event-texts-values.ts";
 
 function eventWith(schedule: Schedule): Scheduled {
@@ -36,4 +37,15 @@ test("dayEntryText gives an entry its times without the last entry", () => {
 	);
 	const texts = ["0:00〜5:00", "19:00〜21:00", "19:00〜", "時刻の記載なし"];
 	deepStrictEqual(textsOf(concerts), texts);
+	const lastEntry = at(17, 30);
+	const weekend = span("2027-01-23", "2027-01-24", { lastEntry });
+	deepStrictEqual(textsOf(weekend), ["10:00〜18:00", "10:00〜18:00"]);
+});
+
+test("dayEntryText gives a run its last day", () => {
+	ok("dayEntryText" in adapters);
+	const spring = span("2027-01-22", "2027-03-28");
+	deepStrictEqual(textsOf(spring), ["〜3月28日（日）"]);
+	const winter = span("2027-12-24", "2028-01-10");
+	deepStrictEqual(textsOf(winter), ["〜2028年1月10日（月）"]);
 });
