@@ -2,13 +2,27 @@ import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../src/index.ts";
 import { dateOf, on } from "./days.ts";
-import { between } from "./schedule-values.ts";
+import { between, day } from "./schedule-values.ts";
+
+function table(
+	period: domain.DayRange,
+	...holidays: number[]
+): domain.PublicHolidays {
+	const made = domain.publicHolidays({ ...period, days: holidays.map(day) });
+	ok(made.ok);
+	return made.value;
+}
+
+function unstated(): domain.PublicHolidays {
+	return table(between(0, 0));
+}
 
 function selected(
 	selectors: readonly domain.DaySelector[],
 	period: domain.DayRange,
+	holidays = unstated(),
 ): readonly number[] {
-	const made = domain.selectDays(selectors, period);
+	const made = domain.selectDays(selectors, period, holidays);
 	ok(made.ok);
 	return made.value;
 }
@@ -31,7 +45,7 @@ test("selectDays refuses a period without a day or of more than 3,660 days", () 
 		[between(0, 3660), "too-long"],
 	] as const;
 	for (const [period, reason] of refused) {
-		const made = domain.selectDays([days(9, 8)], period);
+		const made = domain.selectDays([days(9, 8)], period, unstated());
 		deepStrictEqual(made, { ok: false, reason });
 	}
 	deepStrictEqual(selected([], between(0, 3659)), []);
@@ -42,10 +56,10 @@ test("selectDays refuses a range that is reversed or outside its period", () => 
 	const refused: [domain.DaySelector[], domain.SelectionRefusal][] = [
 		[[days(3, 3), days(9, 8)], "range-reversed"],
 		[[days(4, 31), days(3, 4)], "range-outside-period"],
-		[[days(31, 32)], "range-outside-period"],
+		[[days(31, 32), { kind: "workingDay" }], "range-outside-period"],
 	];
 	for (const [selectors, reason] of refused) {
-		const made = domain.selectDays(selectors, between(4, 31));
+		const made = domain.selectDays(selectors, between(4, 31), unstated());
 		deepStrictEqual(made, { ok: false, reason });
 	}
 });
@@ -121,15 +135,42 @@ test("selectDays lists the dates between two dates of every year", () => {
 	strictEqual(whole, "2028-02-28 2028-02-29 2028-03-01 2028-03-02 2028-03-03");
 });
 
-test("selectDays lists the weekends and both ends of its period", () => {
+test("selectDays lists weekends, working days, holidays, and both ends", () => {
 	ok("selectDays" in domain);
+	const stated = table(between(0, 31), 4, 8, 11, 18);
 	const listed = [
 		["weekend", "9 10 16 17"],
+		["workingDay", "5 6 7 12 13 14 15"],
+		["publicHoliday", "4 8 11"],
 		["firstDay", "4"],
 		["lastDay", "17"],
 	] as const;
 	for (const [kind, expected] of listed) {
-		const found = selected([{ kind }], between(4, 17));
+		const found = selected([{ kind }], between(4, 17), stated);
 		strictEqual(found.join(" "), expected);
+	}
+});
+
+test("selectDays refuses a table that leaves a needed day open", () => {
+	ok("selectDays" in domain);
+	const exact = table(between(11, 17));
+	const short = [table(between(12, 17)), table(between(11, 16))];
+	const open: [
+		domain.DaySelector,
+		domain.PublicHolidays[],
+		domain.PublicHolidays[],
+	][] = [
+		[{ kind: "workingDay" }, [exact], short],
+		[{ kind: "publicHoliday" }, [exact], short],
+	];
+	for (const [selector, enough, missing] of open) {
+		const rules = [{ kind: "weekend" } as const, selector];
+		for (const holidays of enough) {
+			ok(domain.selectDays(rules, between(11, 17), holidays).ok);
+		}
+		for (const holidays of missing) {
+			const made = domain.selectDays(rules, between(11, 17), holidays);
+			deepStrictEqual(made, { ok: false, reason: "holidays-not-stated" });
+		}
 	}
 });

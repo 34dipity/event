@@ -1,16 +1,42 @@
 import { type DayNumber, daysBetween } from "./calendar.ts";
 import { type DaySelector, daysOf } from "./day-selector.ts";
+import type { PublicHolidays } from "./public-holidays.ts";
 import { accept, type Result, refuse } from "./result.ts";
 import type { DayRange } from "./schedule.ts";
 
 export type SelectionRefusal =
-	"last-before-first" | "too-long" | "range-reversed" | "range-outside-period";
+	| "last-before-first"
+	| "too-long"
+	| "range-reversed"
+	| "range-outside-period"
+	| "holidays-not-stated";
 
 const LONGEST_PERIOD_IN_DAYS = 3660;
+
+const NEEDED = {
+	days: "nothing",
+	yearly: "nothing",
+	weekday: "nothing",
+	weekend: "nothing",
+	firstDay: "nothing",
+	lastDay: "nothing",
+	workingDay: "period",
+	publicHoliday: "period",
+} as const;
+
+function isStated(
+	selector: DaySelector,
+	period: DayRange,
+	holidays: PublicHolidays,
+): boolean {
+	const covers = holidays.first <= period.first && period.last <= holidays.last;
+	return { nothing: true, period: covers }[NEEDED[selector.kind]];
+}
 
 function selectionRefusal(
 	selectors: readonly DaySelector[],
 	period: DayRange,
+	holidays: PublicHolidays,
 ): SelectionRefusal | undefined {
 	const length = period.last - period.first + 1;
 	if (length < 1) {
@@ -25,19 +51,24 @@ function selectionRefusal(
 	}
 	const isInside = ({ first, last }: DayRange): boolean =>
 		first >= period.first && last <= period.last;
-	return ranges.every(isInside) ? undefined : "range-outside-period";
+	if (!ranges.every(isInside)) {
+		return "range-outside-period";
+	}
+	const stated = selectors.every((each) => isStated(each, period, holidays));
+	return stated ? undefined : "holidays-not-stated";
 }
 
 export function selectDays(
 	selectors: readonly DaySelector[],
 	period: DayRange,
+	holidays: PublicHolidays,
 ): Result<readonly DayNumber[], SelectionRefusal> {
-	const refusal = selectionRefusal(selectors, period);
+	const refusal = selectionRefusal(selectors, period, holidays);
 	if (refusal !== undefined) {
 		return refuse(refusal);
 	}
 	const chosen = new Set(
-		selectors.flatMap((selector) => daysOf(selector, period)),
+		selectors.flatMap((selector) => daysOf(selector, period, holidays)),
 	);
 	const inside = daysBetween(period.first, period.last);
 	return accept(inside.filter((day) => chosen.has(day)));

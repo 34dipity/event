@@ -1,5 +1,6 @@
 import { civilDate, type DayNumber, daysBetween } from "./calendar.ts";
 import { isYearlyBetween, type MonthDay } from "./month-day.ts";
+import type { PublicHolidays } from "./public-holidays.ts";
 import type { DayRange } from "./schedule.ts";
 import { fallsOn, type Weekday } from "./weekday.ts";
 
@@ -20,7 +21,12 @@ interface WeekdaySelector {
 }
 
 interface PlainSelector {
-	readonly kind: "weekend" | "firstDay" | "lastDay";
+	readonly kind:
+		| "weekend"
+		| "workingDay"
+		| "publicHoliday"
+		| "firstDay"
+		| "lastDay";
 }
 
 export type DaySelector =
@@ -28,6 +34,10 @@ export type DaySelector =
 
 function isWeekend(day: DayNumber): boolean {
 	return fallsOn(day, "saturday") || fallsOn(day, "sunday");
+}
+
+function isWorkingDay(day: DayNumber, holidays: PublicHolidays): boolean {
+	return !(isWeekend(day) || holidays.days.includes(day));
 }
 
 function isNamed(selector: WeekdaySelector, day: DayNumber): boolean {
@@ -39,6 +49,7 @@ function isNamed(selector: WeekdaySelector, day: DayNumber): boolean {
 export function daysOf(
 	selector: DaySelector,
 	period: DayRange,
+	holidays: PublicHolidays,
 ): readonly DayNumber[] {
 	if (selector.kind === "days") {
 		return daysBetween(selector.first, selector.last);
@@ -53,6 +64,8 @@ export function daysOf(
 	}
 	const days: Record<PlainSelector["kind"], readonly DayNumber[]> = {
 		weekend: inside.filter(isWeekend),
+		workingDay: inside.filter((day) => isWorkingDay(day, holidays)),
+		publicHoliday: holidays.days,
 		firstDay: [period.first],
 		lastDay: [period.last],
 	};
