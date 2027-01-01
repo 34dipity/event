@@ -96,6 +96,26 @@ test("line refuses a mark or a variation selector without its base", () => {
 	deepStrictEqual(domain.line(keycap), { ok: true, value: keycap });
 });
 
+test("line refuses a text without a visible character", () => {
+	ok("line" in domain);
+	const refused: [string, domain.LineRefusal][] = [
+		["\u200D", "blank"],
+		["\u200C\u200D", "blank"],
+		["\u3164", "blank"],
+		["\u2800", "blank"],
+		["\u2061", "blank"],
+		["\u3164\u2800\u200D", "blank"],
+		["\u200D ", "outer-space"],
+		["\uFE0F", "orphan-mark"],
+	];
+	for (const [text, reason] of refused) {
+		deepStrictEqual(domain.line(text), { ok: false, reason });
+	}
+	for (const text of ["\u2800a", "\u200Da", "\u3164\u30FB"]) {
+		deepStrictEqual(domain.line(text), { ok: true, value: text });
+	}
+});
+
 test("line names the first reason in its stated order", () => {
 	ok("line" in domain);
 	const refused: [string, domain.LineRefusal][] = [
