@@ -12,8 +12,12 @@ export type { Result } from "./result.ts";
 export {
 	type Dated,
 	type DatedRefusal,
+	type DayHours,
+	type DayHoursFields,
 	type DayRange,
 	dated,
+	dayHours,
+	type Hours,
 	type MinuteOfDay,
 	type Moment,
 	meets,

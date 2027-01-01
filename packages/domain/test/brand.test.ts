@@ -53,3 +53,13 @@ test("the type check accepts a changed copy that goes through the constructor", 
 	]);
 	strictEqual(result, "0 ");
 });
+
+test("the type check refuses plain fields as a day with its own hours", () => {
+	const result = check([
+		`import type { DayHoursFields, Span } from ${JSON.stringify(domain)};`,
+		"export function put(span: Span, fields: DayHoursFields): Span {",
+		"\treturn { ...span, specialHours: [fields] };",
+		"}",
+	]);
+	match(result, /^2 .*copy\.ts\(3,35\): error TS2322/s);
+});

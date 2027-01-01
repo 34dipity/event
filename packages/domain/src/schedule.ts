@@ -38,38 +38,82 @@ function copied(status: Status): Status {
 	return { kind: status.kind, replaced: { day, start } };
 }
 
-export interface OccurrenceFields extends Moment {
+export interface Hours {
+	readonly start: MinuteOfDay | undefined;
 	readonly end: MinuteOfDay | undefined;
+	readonly lastEntry: MinuteOfDay | undefined;
+}
+
+export interface DayHoursFields extends Hours {
+	readonly day: DayNumber;
+}
+
+export type DayHours = Brand<DayHoursFields, "DayHours">;
+
+export interface OccurrenceFields extends DayHoursFields {
 	readonly status: Status;
 }
 
 export type Occurrence = Brand<OccurrenceFields, "Occurrence">;
 
-export type TimeRefusal = "end-without-start" | "end-not-after-start";
+export type TimeRefusal =
+	| "end-without-start"
+	| "end-not-after-start"
+	| "last-entry-without-start"
+	| "last-entry-not-after-start"
+	| "last-entry-after-end";
 
-function timeRefusal(
-	start: MinuteOfDay | undefined,
-	end: MinuteOfDay | undefined,
-): TimeRefusal | undefined {
-	if (end === undefined) {
+function endRefusal(hours: Hours): TimeRefusal | undefined {
+	if (hours.end === undefined) {
+		return undefined;
+	}
+	if (hours.start === undefined) {
+		return "end-without-start";
+	}
+	return hours.end > hours.start ? undefined : "end-not-after-start";
+}
+
+function entryRefusal(hours: Hours): TimeRefusal | undefined {
+	const { start, end, lastEntry } = hours;
+	if (lastEntry === undefined) {
 		return undefined;
 	}
 	if (start === undefined) {
-		return "end-without-start";
+		return "last-entry-without-start";
 	}
-	return end > start ? undefined : "end-not-after-start";
+	if (lastEntry <= start) {
+		return "last-entry-not-after-start";
+	}
+	const late = end !== undefined && lastEntry > end;
+	return late ? "last-entry-after-end" : undefined;
+}
+
+function timeRefusal(hours: Hours): TimeRefusal | undefined {
+	return endRefusal(hours) ?? entryRefusal(hours);
+}
+
+export function dayHours(
+	fields: DayHoursFields,
+): Result<DayHours, TimeRefusal> {
+	const refusal = timeRefusal(fields);
+	if (refusal !== undefined) {
+		return refuse(refusal);
+	}
+	const { day, start, end, lastEntry } = fields;
+	const made: DayHours = assume({ day, start, end, lastEntry });
+	return accept(made);
 }
 
 export function occurrence(
 	fields: OccurrenceFields,
 ): Result<Occurrence, TimeRefusal> {
-	const refusal = timeRefusal(fields.start, fields.end);
+	const refusal = timeRefusal(fields);
 	if (refusal !== undefined) {
 		return refuse(refusal);
 	}
-	const { day, start, end } = fields;
+	const { day, start, end, lastEntry } = fields;
 	const status = copied(fields.status);
-	const made: Occurrence = assume({ day, start, end, status });
+	const made: Occurrence = assume({ day, start, end, lastEntry, status });
 	return accept(made);
 }
 
@@ -117,12 +161,11 @@ export function dated(
 	return accept(gather(ordered));
 }
 
-export interface Span {
-	readonly first: DayNumber;
-	readonly last: DayNumber;
-	readonly closed: readonly DayNumber[];
-	readonly start: MinuteOfDay | undefined;
-	readonly end: MinuteOfDay | undefined;
+export interface Span extends Hours {
+	readonly firstDay: DayNumber;
+	readonly lastDay: DayNumber;
+	readonly closedDays: readonly DayNumber[];
+	readonly specialHours: readonly DayHours[];
 	readonly status: Status;
 }
 
@@ -136,33 +179,55 @@ export type SpanRefusal =
 	| "closed-day-outside-span"
 	| "closed-day-repeated"
 	| "no-open-day"
+	| "special-day-outside-span"
+	| "special-day-closed"
+	| "special-day-repeated"
 	| "replaced-moment-shared";
 
 const SHORTEST_RUN_IN_DAYS = 8;
 
-function spanRefusal(span: Span, days: number): SpanRefusal | undefined {
+function outside(span: Span, day: DayNumber): boolean {
+	return day < span.firstDay || day > span.lastDay;
+}
+
+function periodRefusal(span: Span, days: number): SpanRefusal | undefined {
 	if (days < 1) {
 		return "last-before-first";
 	}
-	if (span.closed.some((day) => day < span.first || day > span.last)) {
+	if (span.closedDays.some((day) => outside(span, day))) {
 		return "closed-day-outside-span";
 	}
-	if (new Set(span.closed).size < span.closed.length) {
+	if (new Set(span.closedDays).size < span.closedDays.length) {
 		return "closed-day-repeated";
 	}
-	return span.closed.length === days
-		? "no-open-day"
-		: timeRefusal(span.start, span.end);
+	return span.closedDays.length === days ? "no-open-day" : undefined;
+}
+
+function specialRefusal(span: Span): SpanRefusal | undefined {
+	const days = span.specialHours.map((each) => each.day);
+	if (days.some((day) => outside(span, day))) {
+		return "special-day-outside-span";
+	}
+	if (days.some((day) => span.closedDays.includes(day))) {
+		return "special-day-closed";
+	}
+	const repeated = new Set(days).size < days.length;
+	return repeated ? "special-day-repeated" : undefined;
+}
+
+function spanRefusal(span: Span, days: number): SpanRefusal | undefined {
+	return periodRefusal(span, days) ?? timeRefusal(span) ?? specialRefusal(span);
 }
 
 function sessions(span: Span): Occurrence[] {
-	const { start, end } = span;
 	const status = copied(span.status);
 	const made: Occurrence[] = [];
-	for (let value: number = span.first; value <= span.last; value += 1) {
+	for (let value: number = span.firstDay; value <= span.lastDay; value += 1) {
 		const day = dayNumber(value);
-		if (day !== undefined && !span.closed.includes(day)) {
-			made.push(assume({ day, start, end, status }));
+		if (day !== undefined && !span.closedDays.includes(day)) {
+			const own = span.specialHours.find((each) => each.day === day) ?? span;
+			const { start, end, lastEntry } = own;
+			made.push(assume({ day, start, end, lastEntry, status }));
 		}
 	}
 	return made;
@@ -174,21 +239,26 @@ function eachOpenDay(span: Span): Result<Schedule, SpanRefusal> {
 	return shared ? refuse("replaced-moment-shared") : accept(gather(made));
 }
 
+function runOf(span: Span): Run {
+	const { firstDay, lastDay, start, end, lastEntry } = span;
+	const closedDays = [...span.closedDays].sort((left, right) => left - right);
+	const specialHours = [...span.specialHours].sort(
+		(left, right) => left.day - right.day,
+	);
+	const period = { firstDay, lastDay, closedDays };
+	const hours = { start, end, lastEntry, specialHours };
+	const status = copied(span.status);
+	const kind = "run";
+	return assume({ kind, ...period, ...hours, status });
+}
+
 export function spanning(span: Span): Result<Schedule, SpanRefusal> {
-	const days = span.last - span.first + 1;
+	const days = span.lastDay - span.firstDay + 1;
 	const refusal = spanRefusal(span, days);
 	if (refusal !== undefined) {
 		return refuse(refusal);
 	}
-	if (days < SHORTEST_RUN_IN_DAYS) {
-		return eachOpenDay(span);
-	}
-	const { first, last, start, end } = span;
-	const status = copied(span.status);
-	const closed = [...span.closed].sort((left, right) => left - right);
-	const kind = "run";
-	const made: Run = assume({ kind, first, last, closed, start, end, status });
-	return accept(made);
+	return days < SHORTEST_RUN_IN_DAYS ? eachOpenDay(span) : accept(runOf(span));
 }
 
 export interface DayRange {
@@ -204,8 +274,8 @@ export function meets(schedule: Schedule, range: DayRange): boolean {
 			within(each.day, range.first, range.last),
 		);
 	}
-	const first = Math.max(schedule.first, range.first);
-	const last = Math.min(schedule.last, range.last);
-	const shut = schedule.closed.filter((day) => within(day, first, last));
+	const first = Math.max(schedule.firstDay, range.first);
+	const last = Math.min(schedule.lastDay, range.last);
+	const shut = schedule.closedDays.filter((day) => within(day, first, last));
 	return last - first + 1 > shut.length;
 }
