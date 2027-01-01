@@ -6,7 +6,7 @@ interface Traffic {
 	readonly errors: readonly string[];
 }
 
-/** Records what the pages of a context request and report, and blocks other origins. */
+/** Records what the pages of a context request and report, and answers for other origins. */
 export async function watch(
 	context: BrowserContext,
 	origin: string,
@@ -25,7 +25,7 @@ export async function watch(
 	context.on("console", (message) => {
 		if (message.type() === "error") errors.push(message.text());
 	});
-	await context.route(leaves, (route) => route.abort());
+	await context.route(leaves, (route) => route.fulfill({ status: 204 }));
 	await context.routeWebSocket(/^/, (socket) => record(socket.url()));
 	return { requests, foreign, errors };
 }

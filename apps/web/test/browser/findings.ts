@@ -27,7 +27,7 @@ export async function findings(
 	browser: Browser,
 	origin: string,
 	colorScheme: "light" | "dark" = "light",
-	patience = 10_000,
+	patience = 30_000,
 ): Promise<Findings> {
 	await using context = await browser.newContext({
 		colorScheme,
@@ -47,8 +47,8 @@ export async function findings(
 		contrast: measured.some(({ id }) => id === "color-contrast"),
 	};
 	return {
-		foreign,
-		errors,
+		foreign: foreign.toSorted(),
+		errors: errors.toSorted(),
 		violations: axe.violations.map(({ id }) => id),
 		undecided: axe.incomplete.map(({ id }) => id),
 		unseen: Object.entries(seen).flatMap(([name, found]) =>

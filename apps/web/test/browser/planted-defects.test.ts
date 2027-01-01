@@ -84,27 +84,13 @@ test("text on a gradient leaves the contrast rule undecided", async (t) => {
 });
 
 test("an image and a socket of another origin are foreign requests", async (t) => {
-	const origin = await serve(
-		t,
-		`<img alt="" src="https://planted.invalid/a.png"><script>new WebSocket("wss://planted.invalid/b")</script>`,
-	);
-	deepStrictEqual(
-		await inEveryEngine(async (browser) =>
-			(await findings(browser, origin)).foreign.toSorted(),
-		),
-		alike(["https://planted.invalid/a.png", "wss://planted.invalid/b"]),
-	);
+	const body = `<h1>Traffic</h1><img alt="" src="https://planted.invalid/a.png"><script>new WebSocket("wss://planted.invalid/b")</script>`;
+	const foreign = ["https://planted.invalid/a.png", "wss://planted.invalid/b"];
+	deepStrictEqual(await found(t, body), alike({ ...PLAIN, foreign }));
 });
 
 test("a console error and an uncaught error are errors of the page", async (t) => {
-	const origin = await serve(
-		t,
-		`<script>console.error("planted report"); throw new Error("planted throw")</script>`,
-	);
-	deepStrictEqual(
-		await inEveryEngine(async (browser) =>
-			(await findings(browser, origin)).errors.toSorted(),
-		),
-		alike(["planted report", "planted throw"]),
-	);
+	const body = `<h1>Errors</h1><script>console.error("planted report"); throw new Error("planted throw")</script>`;
+	const errors = ["planted report", "planted throw"];
+	deepStrictEqual(await found(t, body), alike({ ...PLAIN, errors }));
 });
