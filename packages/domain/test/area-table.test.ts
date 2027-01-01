@@ -13,3 +13,16 @@ test("areaTable keeps the named areas in the order of their codes", () => {
 	const made = domain.areaTable(noisy);
 	deepStrictEqual(made, { ok: true, value: [STARS, LEAVES, SHORE] });
 });
+
+test("areaTable refuses a code that two entries share", () => {
+	ok("areaTable" in domain);
+	const renamed = namedAreaOf("45", "月見県");
+	const refused = { ok: false, reason: "area-repeated" };
+	for (const list of [
+		[STARS, STARS],
+		[STARS, LEAVES, renamed],
+		[renamed, SHORE, STARS],
+	]) {
+		deepStrictEqual(domain.areaTable(list), refused);
+	}
+});

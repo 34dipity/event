@@ -1,6 +1,11 @@
 export { type AddressKey, addressKey } from "./address-key.ts";
 export { type Area, area, contains } from "./area.ts";
-export { type AreaTable, areaTable, type NamedArea } from "./area-table.ts";
+export {
+	type AreaTable,
+	type AreaTableRefusal,
+	areaTable,
+	type NamedArea,
+} from "./area-table.ts";
 export type { Attendance } from "./attendance.ts";
 export {
 	type Booking,
