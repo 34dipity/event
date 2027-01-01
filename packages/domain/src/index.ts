@@ -2,6 +2,13 @@ export { type AddressKey, addressKey } from "./address-key.ts";
 export { type Area, area, contains } from "./area.ts";
 export type { Attendance } from "./attendance.ts";
 export {
+	type Booking,
+	type BookingDays,
+	type BookingFields,
+	type BookingRefusal,
+	booking,
+} from "./booking.ts";
+export {
 	type CivilDate,
 	civilDate,
 	type DayNumber,
