@@ -4,7 +4,7 @@ import { watch } from "./watched-page.ts";
 
 const WCAG_22_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
-interface Findings {
+export interface Findings {
 	readonly foreign: readonly string[];
 	readonly errors: readonly string[];
 	readonly violations: readonly string[];
@@ -39,11 +39,12 @@ export async function findings(
 	const script = requests.some((address) => address.endsWith(".js"));
 	const adoption = script && (await adopted(page, patience));
 	const axe = await new AxeBuilder({ page }).withTags(WCAG_22_AA).analyze();
+	const measured = [...axe.passes, ...axe.violations];
 	const seen = {
 		"style sheet": requests.some((address) => address.endsWith(".css")),
 		script,
 		adoption,
-		contrast: axe.passes.some(({ id }) => id === "color-contrast"),
+		contrast: measured.some(({ id }) => id === "color-contrast"),
 	};
 	return {
 		foreign,

@@ -3,12 +3,22 @@ import { once } from "node:events";
 import { createServer } from "node:http";
 import { type TestContext, test } from "node:test";
 import { alike, inEveryEngine } from "./browsers.ts";
-import { findings } from "./findings.ts";
+import { type Findings, findings } from "./findings.ts";
+
+const PLAIN: Findings = {
+	foreign: [],
+	errors: [],
+	violations: [],
+	undecided: [],
+	unseen: ["style sheet", "script", "adoption"],
+};
 
 async function serve(t: TestContext, body: string): Promise<string> {
 	const page = `<!doctype html><html lang="en"><title>Planted</title>${body}</html>`;
-	const server = createServer((_, response) => {
-		response.setHeader("Content-Type", "text/html; charset=utf-8").end(page);
+	const server = createServer(({ url }, response) => {
+		const script = url === "/a.js";
+		const type = `text/${script ? "javascript" : "html"}; charset=utf-8`;
+		response.setHeader("Content-Type", type).end(script ? "" : page);
 	}).listen(0, "127.0.0.1");
 	await once(server, "listening");
 	t.after(() => server.close());
@@ -19,75 +29,58 @@ async function serve(t: TestContext, body: string): Promise<string> {
 	return `http://127.0.0.1:${address.port}`;
 }
 
-test("a document without a defect causes no finding", async (t) => {
-	const origin = await serve(t, "<h1>Plain text</h1>");
-	const clean = { foreign: [], errors: [], violations: [], undecided: [] };
-	const plain = { ...clean, unseen: ["style sheet", "script", "adoption"] };
-	deepStrictEqual(
-		await inEveryEngine(async (browser) => [
-			await findings(browser, origin, "light"),
-			await findings(browser, origin, "dark"),
-		]),
-		alike([plain, plain]),
+async function found(
+	t: TestContext,
+	body: string,
+	colorScheme: "light" | "dark" = "light",
+): Promise<Record<string, Findings>> {
+	const origin = await serve(t, body);
+	return inEveryEngine((browser) =>
+		findings(browser, origin, colorScheme, 500),
 	);
+}
+
+test("a document without a defect causes no finding", async (t) => {
+	const body = "<h1>Plain text</h1>";
+	deepStrictEqual(await found(t, body, "light"), alike(PLAIN));
+	deepStrictEqual(await found(t, body, "dark"), alike(PLAIN));
 });
 
 test("a page without text leaves the contrast unseen", async (t) => {
-	const origin = await serve(t, "");
-	deepStrictEqual(
-		await inEveryEngine(
-			async (browser) => (await findings(browser, origin)).unseen,
-		),
-		alike(["style sheet", "script", "adoption", "contrast"]),
-	);
+	const unseen = [...PLAIN.unseen, "contrast"];
+	deepStrictEqual(await found(t, ""), alike({ ...PLAIN, unseen }));
 });
 
 test("a script that adopts no element leaves the adoption unseen", async (t) => {
-	const origin = await serve(t, `<h1>Static</h1><script src="/a.js"></script>`);
-	deepStrictEqual(
-		await inEveryEngine(
-			async (browser) => (await findings(browser, origin, "light", 500)).unseen,
-		),
-		alike(["style sheet", "adoption"]),
-	);
+	const body = `<h1>Static</h1><script src="/a.js"></script>`;
+	const unseen = ["style sheet", "adoption"];
+	deepStrictEqual(await found(t, body), alike({ ...PLAIN, unseen }));
 });
 
 test("pale text in the dark scheme alone violates the contrast rule", async (t) => {
-	const origin = await serve(
-		t,
-		"<style>@media (prefers-color-scheme: dark) { p { color: #ccc } }</style><p>Pale text</p>",
-	);
+	const body =
+		"<style>@media (prefers-color-scheme: dark) { p { color: #ccc } }</style><p>Pale text</p>";
+	const violations = ["color-contrast"];
+	deepStrictEqual(await found(t, body, "light"), alike(PLAIN));
 	deepStrictEqual(
-		await inEveryEngine(async (browser) => [
-			(await findings(browser, origin, "light")).violations,
-			(await findings(browser, origin, "dark")).violations,
-		]),
-		alike([[], ["color-contrast"]]),
+		await found(t, body, "dark"),
+		alike({ ...PLAIN, violations }),
 	);
 });
 
 test("adjacent targets of nine pixels violate the target size rule", async (t) => {
 	const target = `<button style="all: unset; display: block; width: 9px; height: 9px" aria-label="Small"></button>`;
-	const origin = await serve(t, target + target);
+	const violations = ["target-size"];
 	deepStrictEqual(
-		await inEveryEngine(
-			async (browser) => (await findings(browser, origin)).violations,
-		),
-		alike(["target-size"]),
+		await found(t, `<h1>Targets</h1>${target}${target}`),
+		alike({ ...PLAIN, violations }),
 	);
 });
 
 test("text on a gradient leaves the contrast rule undecided", async (t) => {
-	const origin = await serve(
-		t,
-		`<p style="background: linear-gradient(#fff, #000)">Text</p>`,
-	);
-	deepStrictEqual(
-		await inEveryEngine(
-			async (browser) => (await findings(browser, origin)).undecided,
-		),
-		alike(["color-contrast"]),
-	);
+	const body = `<h1>Plain text</h1><p style="background: linear-gradient(#fff, #000)">Text</p>`;
+	const undecided = ["color-contrast"];
+	deepStrictEqual(await found(t, body), alike({ ...PLAIN, undecided }));
 });
 
 test("an image and a socket of another origin are foreign requests", async (t) => {
