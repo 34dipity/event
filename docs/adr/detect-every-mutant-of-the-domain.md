@@ -16,24 +16,24 @@ A [mutation campaign](https://stryker-mutator.io/docs/) plants one defect at a t
 
 ## Decision
 
-StrykerJS mutates every file of the domain when a change touches the domain, its tests, or the tools.
-The hosted check passes only when a test fails on each mutant.
+StrykerJS mutates every file of the domain before each release and on demand.
+A release passes only when a test fails on each mutant.
 An undetected mutant gets the missing test.
 When no input can show a difference, the code changes until the mutant disappears.
-A mutant that ends in a timeout or an error fails the check too.
+A mutant that ends in a timeout or an error fails the campaign too.
 The project keeps no list of accepted mutants.
 
 ## Alternatives
 
-A campaign before each release reports a gap long after the change that opened it.
+A hosted campaign on each pull request reports a gap at once, but the hosted run then takes four times as long.
 A threshold below 100 percent hides each survivor.
 
 ## Consequences
 
 Some code takes another form, such as a list of days instead of a counting loop.
-The hosted check of a domain change takes longer.
+A gap can enter the default branch and hold the next release.
 
 ## Confirmation
 
 The report check rejects a survivor, a timeout, and logic without a mutant.
-Reconsider when a campaign takes more than five minutes on the hosted runner.
+Reconsider when a campaign takes more than five minutes.
