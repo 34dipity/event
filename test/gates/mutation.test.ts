@@ -29,6 +29,25 @@ test("the campaign leaves out no file of the domain", () => {
 	deepStrictEqual(config.mutate, [CAMPAIGN]);
 });
 
+test("the campaign draws the values of every property from one seed", () => {
+	const file = "./packages/domain/test/fixed-seed.ts";
+	const config = readFileSync(join(root, "stryker.config.json"), "utf8");
+	ok(config.includes(`"--import",\n\t\t\t"${file}"`));
+	const show = [
+		'import { readConfigureGlobal } from "fast-check";',
+		"console.log(readConfigureGlobal());",
+	].join("\n");
+	const flags = ["--import", join(root, file), "--input-type=module"];
+	const seedOf = (env: NodeJS.ProcessEnv): string =>
+		spawnSync("node", [...flags, "--eval", show], {
+			cwd: join(root, "packages/domain"),
+			encoding: "utf8",
+			env: { ...process.env, ...env },
+		}).stdout;
+	match(seedOf({ PROPERTY_SEED: undefined }), /seed: 20270101,/);
+	match(seedOf({ PROPERTY_SEED: "424242" }), /seed: 424242,/);
+});
+
 test("the report check accepts killed mutants alone", () => {
 	deepStrictEqual(unproven(reportOf("Killed", "Killed"), sources), []);
 	const others = ["Survived", "NoCoverage", "Timeout", "RuntimeError"];
