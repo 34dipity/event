@@ -7,6 +7,7 @@ const LISTED = new RegExp(`[${KANA_FORMS}]`, "gu");
 const PAIRS = [...KANA_FORMS.matchAll(/(\S)(\S)/gu)];
 const REPRESENTATIVES: ReadonlyMap<string | undefined, string | undefined> =
 	new Map(PAIRS.map(([, variant, kept]) => [variant, kept]));
+const TRADE_MARKS = /[™℠]/g;
 const ACCENTS = /[\u0300-\u036F]/g;
 const DASHES = /(?:(?![〜〰゠])[\p{Pd}−ー])+/gu;
 const LONG_VOWEL = /(?<=\p{Script=Hiragana}\p{M}*)-/u;
@@ -23,6 +24,7 @@ function representative(sign: string): string {
 
 export function foldedText(text: string): FoldedText {
 	const folded = text
+		.replace(TRADE_MARKS, " ")
 		.normalize("NFKD")
 		.toLowerCase()
 		.replaceAll("ς", "σ")

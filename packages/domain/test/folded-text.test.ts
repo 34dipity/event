@@ -215,3 +215,18 @@ test("foldedText keeps a plus and a number sign behind a Latin letter alone", ()
 		strictEqual(domain.foldedText(text), fold);
 	}
 });
+
+test("foldedText drops a trade mark sign instead of spelling its letters", () => {
+	ok("foldedText" in domain);
+	const folds: [text: string, fold: string][] = [
+		["ＨＯＳＨＩ™", "hoshi"],
+		["HOSHI℠の市", "hoshiの市"],
+		["HOSHI®の市©", "hoshiの市"],
+		["TMとSMの市", "tmとsmの市"],
+		["C™+", "c"],
+		["か™\u3099", "か"],
+	];
+	for (const [text, fold] of folds) {
+		strictEqual(domain.foldedText(text), fold);
+	}
+});
