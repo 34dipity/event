@@ -1,12 +1,21 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../../src/index.ts";
-import { day, period, STATUSES, span, spanned } from "../schedule-values.ts";
+import {
+	at,
+	day,
+	hours,
+	period,
+	STATUSES,
+	span,
+	spanned,
+} from "../schedule-values.ts";
 import { arrangements, countsOf } from "./enumeration.ts";
 import { judged } from "./span-comparison.ts";
 import { endedOn, opensIn } from "./span-model.ts";
 
-type Kind = "open" | "closed" | "cancelled";
+type Kind =
+	"open" | "closed" | "cancelled" | "early" | "late" | "untimed" | "late-off";
 
 function spanOf(kinds: readonly Kind[]): domain.Span {
 	const on = (...wanted: Kind[]): number[] =>
@@ -15,7 +24,12 @@ function spanOf(kinds: readonly Kind[]): domain.Span {
 			.reverse();
 	return {
 		...span(10, 9 + kinds.length, on("closed")),
-		cancelledDays: on("cancelled").map(day),
+		cancelledDays: on("cancelled", "late-off").map(day),
+		specialHours: [
+			...on("late", "late-off").map((each) => hours(each, 24)),
+			...on("untimed").map((each) => hours(each)),
+			...on("early").map((each) => hours(each, 0)),
+		],
 		previous: [period(5)],
 	};
 }
@@ -84,5 +98,23 @@ test("a span of up to nine days agrees with a list of its days", () => {
 		"boundary-day-closed": 82_000,
 		"every-open-day-cancelled": 1_315,
 		accepted: 69_385,
+	});
+});
+
+test("a span whose days have their own hours agrees with a list of its days", () => {
+	ok("openDays" in domain);
+	const plain: Kind[] = ["open", "closed", "cancelled"];
+	const kinds: Kind[] = [...plain, "early", "late", "untimed", "late-off"];
+	const spans = everySpan(kinds, [2, 3, 4, 5]).flatMap((each) =>
+		[undefined, at(0), at(10), at(24)].map((start) => {
+			return { ...each, start, end: undefined };
+		}),
+	);
+	strictEqual(spans.length, 115_696);
+	deepStrictEqual(countsOf(spans, judged), {
+		"boundary-day-closed": 20_800,
+		"start-repeated": 28_600,
+		"every-open-day-cancelled": 765,
+		accepted: 65_531,
 	});
 });
