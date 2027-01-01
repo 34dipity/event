@@ -13,7 +13,37 @@ export async function visitPage(
 	const page = await browser.newPage(options);
 	await page.goto(address);
 	await page.waitForFunction(ADOPTED);
+	await page.evaluate("globalThis.kept = true");
 	return page;
+}
+
+interface Arrival {
+	readonly title: string;
+	readonly marked: readonly string[];
+	readonly focused: string;
+	readonly scrolled: number;
+	readonly kept: boolean;
+}
+
+/** Waits for the page with a title, and reads what a visitor meets there ten frames later. */
+export async function arrival(page: Page, title: string): Promise<Arrival> {
+	await page.waitForFunction(
+		`document.title === ${JSON.stringify(title)} && ${ADOPTED}`,
+	);
+	return await page.evaluate(`new Promise((resolve) => {
+		const name = ({ localName, textContent }) =>
+			localName === "body" ? localName : localName + " " + textContent;
+		const read = () => ({
+			title: document.title,
+			marked: [...document.querySelectorAll('[aria-current="page"]')].map(name),
+			focused: name(document.activeElement),
+			scrolled: scrollY,
+			kept: globalThis.kept === true,
+		});
+		const wait = (frames) =>
+			frames === 0 ? resolve(read()) : requestAnimationFrame(() => wait(frames - 1));
+		wait(10);
+	})`);
 }
 
 /** Moves the focus to the next control, which takes two keys in Safari on a Mac. */

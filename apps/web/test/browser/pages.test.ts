@@ -6,7 +6,7 @@ import { alike, byEngine, inEveryEngine } from "./browsers.ts";
 import { findings } from "./findings.ts";
 import { looks } from "./looks.ts";
 import { gaps, places } from "./places.ts";
-import { tab, visitPage } from "./visit.ts";
+import { arrival, tab, visitPage } from "./visit.ts";
 
 const origin = await serveBuiltSite();
 
@@ -269,6 +269,26 @@ test("the keyboard reaches each control in the order of the document", async () 
 		return reached;
 	};
 	deepStrictEqual(await inEveryEngine(walk), alike(order));
+});
+
+test("a click on a link of the site moves the focus to the title of its page", async () => {
+	const read = async (browser: Browser): Promise<unknown> => {
+		const address = new URL("/coverage", origin).href;
+		const viewport = { width: 390, height: 640 };
+		await using page = await visitPage(browser, address, { viewport });
+		await page.click('footer a[href="/about"]');
+		return await arrival(page, "サイトについて | event");
+	};
+	deepStrictEqual(
+		await inEveryEngine(read),
+		alike({
+			title: "サイトについて | event",
+			marked: ["a サイトについて"],
+			focused: "h1 サイトについて",
+			scrolled: 0,
+			kept: true,
+		}),
+	);
 });
 
 test("the header puts the navigation below the name of the site or beside it", async () => {
