@@ -182,11 +182,12 @@ export type SpanRefusal =
 	| "special-day-outside-span"
 	| "special-day-closed"
 	| "special-day-repeated"
+	| "start-repeated"
 	| "replaced-moment-shared";
 
 const SHORTEST_RUN_IN_DAYS = 8;
 
-function outside(span: Span, day: DayNumber): boolean {
+function outside(span: Span, day: number): boolean {
 	return day < span.firstDay || day > span.lastDay;
 }
 
@@ -220,8 +221,32 @@ function specialRefusal(span: Span): SpanRefusal | undefined {
 	return repeated ? "special-day-repeated" : undefined;
 }
 
+function hoursOn(span: Span, day: number): Hours {
+	return span.specialHours.find((each) => each.day === day) ?? span;
+}
+
+function opensOn(span: Span, day: number): boolean {
+	const closed = statedClosures(span).some((each) => each === day);
+	return !(closed || outside(span, day));
+}
+
+function startsWithTheNextDay(span: Span, day: number): boolean {
+	const next = hoursOn(span, day + 1).start ?? Number.NaN;
+	const both = opensOn(span, day) && opensOn(span, day + 1);
+	return both && hoursOn(span, day).start === next + MINUTES_IN_A_DAY;
+}
+
+function startRefusal(span: Span): SpanRefusal | undefined {
+	const shared = span.specialHours.some(
+		({ day }) =>
+			startsWithTheNextDay(span, day - 1) || startsWithTheNextDay(span, day),
+	);
+	return shared ? "start-repeated" : undefined;
+}
+
 function spanRefusal(span: Span, days: number): SpanRefusal | undefined {
-	return periodRefusal(span, days) ?? timeRefusal(span) ?? specialRefusal(span);
+	const period = periodRefusal(span, days) ?? timeRefusal(span);
+	return period ?? specialRefusal(span) ?? startRefusal(span);
 }
 
 function sessions(span: Span): Occurrence[] {
@@ -231,8 +256,7 @@ function sessions(span: Span): Occurrence[] {
 	for (let value: number = span.firstDay; value <= span.lastDay; value += 1) {
 		const day = dayNumber(value);
 		if (day !== undefined && !closed.includes(day)) {
-			const own = span.specialHours.find((each) => each.day === day) ?? span;
-			const { start, end, lastEntry } = own;
+			const { start, end, lastEntry } = hoursOn(span, day);
 			made.push(assume({ day, start, end, lastEntry, status }));
 		}
 	}

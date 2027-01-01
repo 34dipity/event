@@ -445,6 +445,55 @@ test("spanning refuses days that would share one replaced moment", () => {
 	deepStrictEqual(run.value.status, status);
 });
 
+test("spanning refuses two open days that start at one instant", () => {
+	ok("spanning" in domain);
+	const early = { start: at(0), end: undefined };
+	const late = { start: at(24), end: undefined };
+	const wide = span(20_800, 20_807);
+	const shut = span(20_800, 20_807, [20_801]);
+	const replaced = { day: day(20_790), start: at(10) };
+	const moved: domain.Status = { kind: "rescheduled", replaced };
+	const midnight = [hours(20_800, 24)];
+	const short = { ...span(20_800, 20_801), ...early, specialHours: midnight };
+	const reasons = [
+		short,
+		{ ...wide, ...early, specialHours: midnight },
+		{ ...wide, ...late, specialHours: [hours(20_801, 0)] },
+		{ ...wide, specialHours: [hours(20_803, 34), hours(20_804, 10)] },
+		{ ...wide, specialHours: [hours(20_803, 34)] },
+		{ ...shut, ...early, specialHours: midnight },
+		{ ...shut, ...late, specialHours: [hours(20_802, 0)] },
+		{ ...wide, ...early, specialHours: [hours(20_807, 24)] },
+		{ ...wide, ...late, specialHours: [hours(20_800, 0)] },
+		{ ...wide, ...early, specialHours: [...midnight, hours(20_801)] },
+		{ ...wide, ...early, specialHours: [...midnight, hours(20_801, 1)] },
+		{ ...wide, start: undefined, end: undefined, specialHours: midnight },
+		{ ...wide, specialHours: [...midnight, hours(20_802, 0)] },
+		{ ...short, status: moved },
+		{ ...wide, ...early, specialHours: [...midnight, ...midnight] },
+	].map((each) => {
+		const made = domain.spanning(each);
+		return made.ok ? "accepted" : made.reason;
+	});
+	deepStrictEqual(reasons, [
+		"start-repeated",
+		"start-repeated",
+		"start-repeated",
+		"start-repeated",
+		"start-repeated",
+		"accepted",
+		"accepted",
+		"accepted",
+		"accepted",
+		"accepted",
+		"accepted",
+		"accepted",
+		"accepted",
+		"start-repeated",
+		"special-day-repeated",
+	]);
+});
+
 test("a schedule keeps its status when its input changes later", () => {
 	ok("spanning" in domain);
 	const replaced = { day: day(20_790), start: at(10) };
