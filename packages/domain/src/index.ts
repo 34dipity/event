@@ -41,7 +41,9 @@ export {
 	type ChargeFields,
 	charge,
 } from "./charge.ts";
+export { dailyEntries } from "./daily-entries.ts";
 export { type Dated, type DatedRefusal, dated } from "./dated.ts";
+export type { DayEntry, StartRank } from "./day-entry.ts";
 export type { Description } from "./description.ts";
 export {
 	type DayHours,
