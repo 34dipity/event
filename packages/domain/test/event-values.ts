@@ -1,0 +1,15 @@
+import * as domain from "../src/index.ts";
+import { addressOf, lineOf, sourceOf } from "./checked-values.ts";
+import { accepted, held, known } from "./schedule-values.ts";
+
+export function plainEvent(): domain.EventFields {
+	return {
+		id: known(domain.eventId("0123456789ab")),
+		name: lineOf("星の市"),
+		aliases: [],
+		categories: accepted(domain.categories(["festival"])),
+		schedule: accepted(domain.dated([held(10)])),
+		officialPage: addressOf("https://hoshimi.example/market"),
+		sources: accepted(domain.sources([sourceOf("files", "market")])),
+	};
+}

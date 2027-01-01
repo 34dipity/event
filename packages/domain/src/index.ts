@@ -43,6 +43,12 @@ export {
 export { type Dated, type DatedRefusal, dated } from "./dated.ts";
 export type { Description } from "./description.ts";
 export {
+	type EventFields,
+	type EventRecord,
+	type EventRefusal,
+	eventRecord,
+} from "./event-record.ts";
+export {
 	type DayHours,
 	type DayHoursFields,
 	dayHours,
