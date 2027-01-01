@@ -1,0 +1,37 @@
+import { deepStrictEqual, ok } from "node:assert/strict";
+import { test } from "node:test";
+import * as domain from "../src/index.ts";
+import { between } from "./schedule-values.ts";
+
+function selected(
+	selectors: readonly domain.DaySelector[],
+	period: domain.DayRange,
+): readonly number[] {
+	const made = domain.selectDays(selectors, period);
+	ok(made.ok);
+	return made.value;
+}
+
+function days(first: number, last: number): domain.DaySelector {
+	return { kind: "days", ...between(first, last) };
+}
+
+test("selectDays lists the days of its ranges once and in order", () => {
+	ok("selectDays" in domain);
+	const ranges = [days(9, 11), days(31, 31), days(10, 12), days(4, 4)];
+	deepStrictEqual(selected(ranges, between(4, 31)), [4, 9, 10, 11, 12, 31]);
+	deepStrictEqual(selected([], between(4, 4)), []);
+});
+
+test("selectDays refuses a period without a day or of more than 3,660 days", () => {
+	ok("selectDays" in domain);
+	const refused = [
+		[between(5, 4), "last-before-first"],
+		[between(0, 3660), "too-long"],
+	] as const;
+	for (const [period, reason] of refused) {
+		const made = domain.selectDays([days(9, 8)], period);
+		deepStrictEqual(made, { ok: false, reason });
+	}
+	deepStrictEqual(selected([], between(0, 3659)), []);
+});
