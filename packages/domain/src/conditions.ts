@@ -1,14 +1,28 @@
+import type { Category } from "./category.ts";
 import type { FoldedText } from "./folded-text.ts";
 import { findsEvery } from "./search-text.ts";
 import type { SearchableRow } from "./searchable-row.ts";
 
 export interface Conditions {
 	readonly words: readonly FoldedText[];
+	readonly categories: readonly Category[];
+}
+
+function holds<Value>(
+	wanted: readonly Value[],
+	fits: (value: Value) => boolean,
+): boolean {
+	return wanted.length === 0 || wanted.some(fits);
 }
 
 export function satisfies(
 	searched: SearchableRow,
 	conditions: Conditions,
 ): boolean {
-	return findsEvery(searched.text, conditions.words);
+	const { row, text } = searched;
+	const { words, categories } = conditions;
+	return (
+		findsEvery(text, words) &&
+		holds(categories, (wanted) => row.categories.includes(wanted))
+	);
 }
