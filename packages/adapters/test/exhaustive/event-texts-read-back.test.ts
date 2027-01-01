@@ -1,8 +1,15 @@
 import { deepStrictEqual, ok, strictEqual, throws } from "node:assert/strict";
 import { test } from "node:test";
+import { booking } from "@event/domain";
 import * as adapters from "../../src/index.ts";
 import { readerOf } from "../event-texts-reader.ts";
-import { between, on } from "../event-texts-values.ts";
+import {
+	accepted,
+	between,
+	dated,
+	occurrence,
+	on,
+} from "../event-texts-values.ts";
 
 test("the reader refuses a text that fits no day or two days", () => {
 	const read = readerOf(between("2027-01-09", "2028-01-09"));
@@ -95,6 +102,25 @@ test("daysText reads back in a period of one year and in longer ones", () => {
 				const days = all.slice(place, place + size);
 				deepStrictEqual(read(adapters.daysText(days, period)), days);
 			}
+		}
+	}
+});
+
+test("bookingText reads back as every set of days among ten dates", () => {
+	ok("bookingText" in adapters);
+	for (const start of STARTS) {
+		const dates = datesFrom(`2026-12-${start}`, 10);
+		const tour = dated(...dates.map((date) => occurrence(date)));
+		const first = on(`2026-12-${start}`);
+		const all = dates.map(on);
+		const read = readerOf({ first, last: all.at(-1) ?? first });
+		const [, ...sets] = subsetsOf(all);
+		for (const listed of sets) {
+			const days = { kind: "listed", listed } as const;
+			const fields = { rule: "required", days, note: undefined } as const;
+			const text = adapters.bookingText(accepted(booking(fields)), tour);
+			ok(text.endsWith("のみ必要"));
+			deepStrictEqual(read(text.replace("のみ必要", "")), listed);
 		}
 	}
 });

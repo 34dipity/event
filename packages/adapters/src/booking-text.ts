@@ -3,7 +3,7 @@ import type {
 	BookingDays,
 	BookingFields,
 	BookingMarker,
-	Spanned,
+	Schedule,
 } from "@event/domain";
 import { daysTextWithoutWeekdays } from "./days-text.ts";
 import { periodOf } from "./schedule-period.ts";
@@ -45,7 +45,7 @@ const AFTER_LISTED_DAYS: Readonly<Record<RuleOfDays, string>> = {
 	offered: "のみ受付",
 };
 
-export function bookingText(held: Booking, schedule: Spanned): string {
+export function bookingText(held: Booking, schedule: Schedule): string {
 	if (!("days" in held)) {
 		return WITHOUT_DAYS[held.rule];
 	}

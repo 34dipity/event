@@ -5,10 +5,17 @@ import {
 	type BookingFields,
 	type BookingMarker,
 	booking,
-	type Spanned,
+	type Schedule,
 } from "@event/domain";
 import * as adapters from "../src/index.ts";
-import { accepted, keysOf, on, span } from "./event-texts-values.ts";
+import {
+	accepted,
+	dated,
+	keysOf,
+	occurrence,
+	on,
+	span,
+} from "./event-texts-values.ts";
 
 test("bookingMarkerText names each marker of a list row", () => {
 	ok("bookingMarkerText" in adapters);
@@ -24,7 +31,7 @@ test("bookingMarkerText names each marker of a list row", () => {
 
 type RuleOfDays = Extract<BookingFields, { days: BookingDays }>["rule"];
 
-function textFor(fields: BookingFields, schedule: Spanned): string {
+function textFor(fields: BookingFields, schedule: Schedule): string {
 	return adapters.bookingText(accepted(booking(fields)), schedule);
 }
 
@@ -57,5 +64,21 @@ test("bookingText gives each rule with its days", () => {
 	};
 	for (const rule of keysOf(others)) {
 		strictEqual(textFor({ rule, note }, fair), others[rule]);
+	}
+});
+
+test("bookingText counts weekdays from the first date to the last one", () => {
+	ok("bookingText" in adapters);
+	const saturdays = ["2027-01-16", "2027-01-23", "2027-01-30"];
+	const days = { kind: "listed", listed: saturdays.map(on) } as const;
+	const required = { rule: "required", days, note: undefined } as const;
+	const tours: [dates: string[], text: string][] = [
+		[saturdays, "土曜日のみ必要"],
+		[["2027-01-09", ...saturdays], "土曜日（1月9日を除く）のみ必要"],
+		[[...saturdays, "2027-02-06"], "土曜日（2月6日を除く）のみ必要"],
+	];
+	for (const [dates, text] of tours) {
+		const latestFirst = dates.toReversed().map((date) => occurrence(date));
+		strictEqual(textFor(required, dated(...latestFirst)), text);
 	}
 });
