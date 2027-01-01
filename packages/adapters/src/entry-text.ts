@@ -1,5 +1,5 @@
-import type { DayEntry, Scheduled } from "@event/domain";
-import { dayText } from "./day-text.ts";
+import type { DayEntry, DayNumber, RunEntry, Scheduled } from "@event/domain";
+import { dayParts, dayText, withoutWeekday } from "./day-text.ts";
 import { hoursText } from "./hours-text.ts";
 
 export function dayEntryText(entry: DayEntry<Scheduled>): string {
@@ -9,4 +9,16 @@ export function dayEntryText(entry: DayEntry<Scheduled>): string {
 	}
 	const start = typeof rank === "number" ? rank : undefined;
 	return hoursText({ start, end, lastEntry: undefined });
+}
+
+export function runEntryText(
+	entry: RunEntry<Scheduled>,
+	today: DayNumber,
+): string {
+	const { firstDay, lastDay } = entry;
+	if (firstDay <= today) {
+		return `${dayText(lastDay, today)}まで`;
+	}
+	const first = withoutWeekday(dayParts(firstDay, today));
+	return `${first}〜${withoutWeekday(dayParts(lastDay, firstDay))}`;
 }

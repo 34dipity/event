@@ -1,10 +1,11 @@
-import { deepStrictEqual, ok } from "node:assert/strict";
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import {
 	dailyEntries,
 	eventId,
 	type Schedule,
 	type Scheduled,
+	type Spanned,
 } from "@event/domain";
 import * as adapters from "../src/index.ts";
 import {
@@ -14,6 +15,7 @@ import {
 	hours,
 	known,
 	occurrence,
+	on,
 	span,
 } from "./event-texts-values.ts";
 
@@ -48,4 +50,24 @@ test("dayEntryText gives a run its last day", () => {
 	deepStrictEqual(textsOf(spring), ["〜3月28日（日）"]);
 	const winter = span("2027-12-24", "2028-01-10");
 	deepStrictEqual(textsOf(winter), ["〜2028年1月10日（月）"]);
+});
+
+test("runEntryText gives a period before the opening and then the last day", () => {
+	ok("runEntryText" in adapters);
+	const spring = span("2027-01-22", "2027-03-28");
+	const winter = span("2027-12-24", "2028-01-10");
+	const rows: [run: Spanned, today: string, text: string][] = [
+		[spring, "2026-12-31", "2027年1月22日〜3月28日"],
+		[spring, "2027-01-21", "1月22日〜3月28日"],
+		[spring, "2027-01-22", "3月28日（日）まで"],
+		[spring, "2027-03-28", "3月28日（日）まで"],
+		[winter, "2027-12-23", "12月24日〜2028年1月10日"],
+		[winter, "2027-12-31", "2028年1月10日（月）まで"],
+		[winter, "2028-01-01", "1月10日（月）まで"],
+	];
+	for (const [run, today, text] of rows) {
+		const { firstDay, lastDay } = run;
+		const entry = { firstDay, lastDay, event: eventWith(run) };
+		strictEqual(adapters.runEntryText(entry, on(today)), text);
+	}
 });

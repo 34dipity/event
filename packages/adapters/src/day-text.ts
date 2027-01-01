@@ -29,6 +29,10 @@ export function withWeekday({ month, day, weekday }: DayParts): string {
 	return `${month}${day}${weekday}`;
 }
 
+export function withoutWeekday({ month, day }: DayParts): string {
+	return `${month}${day}日`;
+}
+
 export function dayText(day: DayNumber, seen: DayNumber): string {
 	return withWeekday(dayParts(day, seen));
 }
