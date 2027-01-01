@@ -7,6 +7,20 @@ export function areaOf(text: string): domain.Area {
 	return made;
 }
 
+export function chargeOf(
+	label: string | undefined,
+	amount: number | undefined,
+	advance?: domain.AdvanceSale,
+): domain.Charge {
+	const made = domain.charge({
+		label: label === undefined ? undefined : lineOf(label),
+		amount: amount === undefined ? undefined : yenOf(amount),
+		advance,
+	});
+	ok(made !== undefined);
+	return made;
+}
+
 export function dayFrom(value: number): domain.DayNumber {
 	const made = domain.dayNumber(value);
 	ok(made !== undefined);
