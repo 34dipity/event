@@ -42,6 +42,23 @@ test("dailyEntries orders by the day, then the start, then the ID", () => {
 	]);
 });
 
+test("dailyEntries orders two IDs by their code units", () => {
+	ok("dailyEntries" in domain);
+	const ids = [
+		"z00000000001",
+		"9zzzzzzzzzzz",
+		"z00000000000",
+		"0zzzzzzzzzzz",
+		"a00000000000",
+	];
+	const events = ids.map((id) => event(id, listed(once(20_820))));
+	const entries = domain.dailyEntries(events, between(20_820, 20_820));
+	deepStrictEqual(
+		entries.map((each) => each.event),
+		[3, 1, 4, 2, 0].map((place) => events[place]),
+	);
+});
+
 test("dailyEntries keeps the order of two events that share one ID", () => {
 	ok("dailyEntries" in domain);
 	const twins = [11, 12].map((hour) =>
