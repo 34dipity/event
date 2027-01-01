@@ -69,3 +69,41 @@ test("occurrence refuses an end that is not after its start", () => {
 		"end-without-start",
 	]);
 });
+
+function held(on: number, start?: domain.MinuteOfDay): domain.Occurrence {
+	const fields = { day: day(on), start, end: undefined, status: scheduled };
+	const made = domain.occurrence(fields);
+	ok(made.ok);
+	return made.value;
+}
+
+test("dated orders its occurrences by day and start", () => {
+	ok("dated" in domain);
+	const late = held(20_828, at(15));
+	const early = held(20_828, at(11));
+	const untimed = held(20_828);
+	const first = held(20_827, at(19));
+	const made = domain.dated([late, untimed, first, early]);
+	ok(made.ok);
+	strictEqual(made.value.kind, "dated");
+	deepStrictEqual(made.value.occurrences, [first, untimed, early, late]);
+});
+
+test("dated refuses an empty list and a repeated occurrence", () => {
+	ok("dated" in domain);
+	const reasons = [
+		[],
+		[held(20_827, at(11)), held(20_828), held(20_827, at(11))],
+		[held(20_827), held(20_827)],
+		[held(20_827), held(20_827, at(11))],
+	].map((list) => {
+		const made = domain.dated(list);
+		return made.ok ? "accepted" : made.reason;
+	});
+	deepStrictEqual(reasons, [
+		"no-occurrence",
+		"repeated-occurrence",
+		"repeated-occurrence",
+		"accepted",
+	]);
+});

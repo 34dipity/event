@@ -10,6 +10,9 @@ export {
 } from "./calendar.ts";
 export type { Result } from "./result.ts";
 export {
+	type Dated,
+	type DatedRefusal,
+	dated,
 	type MinuteOfDay,
 	type Moment,
 	minuteOfDay,

@@ -61,3 +61,41 @@ export function occurrence(
 	const made: Occurrence = assume({ day, start, end, status });
 	return accept(made);
 }
+
+interface DatedFields {
+	readonly kind: "dated";
+	readonly occurrences: readonly Occurrence[];
+}
+
+export type Dated = Brand<DatedFields, "Dated">;
+
+export type DatedRefusal = "no-occurrence" | "repeated-occurrence";
+
+function inOrder(left: Occurrence, right: Occurrence): number {
+	return left.day - right.day || (left.start ?? -1) - (right.start ?? -1);
+}
+
+function repeats(ordered: readonly Occurrence[]): boolean {
+	return ordered.some((next, index) => {
+		const previous = ordered[index - 1];
+		return previous?.day === next.day && previous.start === next.start;
+	});
+}
+
+function gather(occurrences: readonly Occurrence[]): Dated {
+	const fields: DatedFields = { kind: "dated", occurrences };
+	return assume(fields);
+}
+
+export function dated(
+	occurrences: readonly Occurrence[],
+): Result<Dated, DatedRefusal> {
+	const ordered = [...occurrences].sort(inOrder);
+	if (ordered.length === 0) {
+		return refuse("no-occurrence");
+	}
+	if (repeats(ordered)) {
+		return refuse("repeated-occurrence");
+	}
+	return accept(gather(ordered));
+}
