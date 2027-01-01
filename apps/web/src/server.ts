@@ -1,4 +1,5 @@
 import render, { createServerEntry } from "@tanstack/react-start/server-entry";
+import { catalogFile } from "../worker/catalog-file.ts";
 
 export default createServerEntry({
 	fetch(request, options) {
@@ -8,6 +9,9 @@ export default createServerEntry({
 				headers: { Allow: "GET, HEAD" },
 			});
 		}
-		return render.fetch(request, options);
+		const { pathname } = new URL(request.url);
+		return pathname.startsWith("/catalog/")
+			? catalogFile()
+			: render.fetch(request, options);
 	},
 });
