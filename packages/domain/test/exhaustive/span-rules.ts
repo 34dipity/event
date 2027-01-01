@@ -119,6 +119,10 @@ const RULES: readonly Rule[] = [
 		"rescheduled-without-move",
 		(span) => span.status === "rescheduled" && firstDays(span).size === 1,
 	],
+	[
+		"scheduled-after-move",
+		(span) => span.status === "scheduled" && firstDays(span).size > 1,
+	],
 ];
 
 export function reasonFor(span: domain.Span): string {

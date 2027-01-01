@@ -24,6 +24,7 @@ test("a span agrees with the rules for every list of up to three earlier periods
 		"previous-repeated": 3_240,
 		"previous-unchanged": 4_605,
 		"rescheduled-without-move": 286,
-		accepted: 22_744,
+		"scheduled-after-move": 4_320,
+		accepted: 18_424,
 	});
 });

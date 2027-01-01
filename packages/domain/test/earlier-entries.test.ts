@@ -253,9 +253,44 @@ test("spanning refuses the status rescheduled without a moved first day", () => 
 		const made = domain.spanning({ ...fields, status: "rescheduled" });
 		strictEqual(reasonOf(made), expected);
 	}
-	const others: domain.Status[] = ["cancelled", "postponed", "movedOnline"];
-	for (const status of others) {
-		strictEqual(reasonOf(domain.spanning({ ...week(), status })), "accepted");
+});
+
+test("spanning judges its earlier periods before its status", () => {
+	ok("spanning" in domain);
+	const first = period(20_790, 20_796);
+	const same = period(20_800, 20_806);
+	const cases: [string, domain.Status, domain.Period[]][] = [
+		["previous-unstated", "scheduled", [first, period()]],
+		["previous-reversed", "scheduled", [first, period(20_796, 20_790)]],
+		["previous-repeated", "scheduled", [first, first]],
+		["previous-unchanged", "scheduled", [first, same]],
+		["previous-unstated", "rescheduled", [period()]],
+		["previous-reversed", "rescheduled", [period(20_800, 20_799)]],
+		["previous-repeated", "rescheduled", [same, same]],
+		["previous-unchanged", "rescheduled", [same]],
+	];
+	for (const [expected, status, previous] of cases) {
+		const made = domain.spanning({ ...week(), status, previous });
+		strictEqual(reasonOf(made), expected);
+	}
+});
+
+test("spanning refuses the status scheduled after a moved first day", () => {
+	ok("spanning" in domain);
+	const statuses: [domain.Status, string, string][] = [
+		["scheduled", "accepted", "scheduled-after-move"],
+		["cancelled", "accepted", "accepted"],
+		["postponed", "accepted", "accepted"],
+		["rescheduled", "rescheduled-without-move", "accepted"],
+		["movedOnline", "accepted", "accepted"],
+	];
+	const extended = [period(20_800, 20_805)];
+	const moved = [period(20_790, 20_796), ...extended];
+	for (const [status, unmoved, later] of statuses) {
+		const first = domain.spanning({ ...week(), status, previous: extended });
+		strictEqual(reasonOf(first), unmoved);
+		const second = domain.spanning({ ...week(), status, previous: moved });
+		strictEqual(reasonOf(second), later);
 	}
 });
 
