@@ -32,7 +32,9 @@ const TEXTS = [
 	]),
 ];
 
-function cost(work: (text: string) => void, text: string): number {
+type Work<Text> = (text: Text) => void;
+
+function cost<Text>(work: Work<Text>, text: Text): number {
 	const samples = Array.from({ length: 3 }, () => {
 		const before = process.threadCpuUsage();
 		for (let run = 0; run < 10; run += 1) {
@@ -44,13 +46,29 @@ function cost(work: (text: string) => void, text: string): number {
 	return Math.min(...samples);
 }
 
+function staysCheap<Text extends string>(
+	work: Work<Text>,
+	texts: readonly Text[],
+): void {
+	const limit = cost((text) => /#.*"/.test(text), "#".repeat(LONGEST)) / 10;
+	ok(cost((text) => /\/.*\/\.$/.test(text), "/".repeat(LONGEST)) > limit);
+	for (const text of texts) {
+		const spent = cost(work, text);
+		ok(spent < limit, `${spent} of ${limit} for ${text.slice(0, 40)}`);
+	}
+}
+
 test("webAddress judges every hostile text in a tenth of quadratic time", () => {
 	ok("webAddress" in domain);
 	ok(domain.webAddress("https://www.market.example/").ok);
-	const limit = cost((text) => /#.*"/.test(text), "#".repeat(LONGEST)) / 10;
-	ok(cost((text) => /\/.*\/\.$/.test(text), "/".repeat(LONGEST)) > limit);
-	for (const text of TEXTS) {
-		const spent = cost(domain.webAddress, text);
-		ok(spent < limit, `${spent} of ${limit} for ${text.slice(0, 40)}`);
-	}
+	staysCheap(domain.webAddress, TEXTS);
+});
+
+test("addressKey reads every hostile address in a tenth of quadratic time", () => {
+	ok("addressKey" in domain);
+	const addresses = TEXTS.map(domain.webAddress).flatMap((made) =>
+		made.ok ? [made.value] : [],
+	);
+	ok(addresses.length > 150, `${addresses.length} addresses`);
+	staysCheap(domain.addressKey, addresses);
 });
