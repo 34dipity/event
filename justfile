@@ -5,11 +5,19 @@ default:
 check: toml-format typos typecheck lint architecture unused test audit secrets workflows
 
 # Run every gate of a release, also those that the hosted checks leave out.
-check-release: check check-build check-sweeps mutation
+check-release: check check-build check-browsers check-sweeps mutation
 
 # Build the Worker, then test the built page and its transfer budget.
 check-build:
     node --test --test-timeout=120000 "apps/*/test/build/*.test.ts"
+
+# Test the built pages in every browser engine, or in the named engines.
+check-browsers +$BROWSERS="chromium firefox webkit":
+    node test/gates/deadline.ts 300 node --test --test-timeout=120000 "apps/*/test/browser/*.test.ts"
+
+# Install the browser builds that the locked Playwright version names.
+install-browsers *arguments="chromium firefox webkit":
+    pnpm --filter @event/web exec playwright-core install --only-shell {{ arguments }}
 
 # Visit every value of an input space that is too large for the fast tests.
 check-sweeps:
