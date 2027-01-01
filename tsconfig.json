@@ -1,4 +1,8 @@
 {
 	"files": [],
-	"references": [{ "path": "./test" }]
+	"references": [
+		{ "path": "./packages/domain" },
+		{ "path": "./packages/domain/test" },
+		{ "path": "./test" }
+	]
 }
