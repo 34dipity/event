@@ -26,6 +26,7 @@ export {
 	dayOf,
 	type Instant,
 	instant,
+	lastDayOfMonth,
 } from "./calendar.ts";
 export { type CalendarEntry, calendarEntries } from "./calendar-entry.ts";
 export {

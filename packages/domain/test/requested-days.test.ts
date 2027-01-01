@@ -1,7 +1,7 @@
-import { deepStrictEqual, ok } from "node:assert/strict";
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../src/index.ts";
-import { between, day } from "./schedule-values.ts";
+import { between, day, known } from "./schedule-values.ts";
 
 const FURTHEST = 100_000_000;
 
@@ -41,5 +41,55 @@ test("rangeOf gives today or tomorrow as a single day", () => {
 		deepStrictEqual(today, { first: now, last: now });
 		const tomorrow = domain.rangeOf({ kind: "tomorrow" }, day(now));
 		deepStrictEqual(tomorrow, { first: next, last: next });
+	}
+});
+
+test("lastDayOfMonth ends each month on its own last day", () => {
+	ok("lastDayOfMonth" in domain);
+	const cases: [year: number, month: number, length: number][] = [
+		[2026, 12, 31],
+		[2027, 1, 31],
+		[2027, 2, 28],
+		[2027, 4, 30],
+		[2028, 2, 29],
+		[2000, 2, 29],
+		[2100, 2, 28],
+		[1969, 12, 31],
+	];
+	for (const [year, month, length] of cases) {
+		const dayOn = (date: number): domain.DayNumber =>
+			known(domain.dayOf({ year, month, day: date }));
+		for (const date of [1, 15, length - 1, length]) {
+			strictEqual(domain.lastDayOfMonth(dayOn(date)), dayOn(length));
+		}
+	}
+});
+
+test("lastDayOfMonth ends the last month with the calendar", () => {
+	ok("lastDayOfMonth" in domain);
+	const cases: [day: number, last: number][] = [
+		[FURTHEST, FURTHEST],
+		[FURTHEST - 12, FURTHEST],
+		[FURTHEST - 13, FURTHEST - 13],
+		[-FURTHEST, 10 - FURTHEST],
+	];
+	for (const [value, last] of cases) {
+		strictEqual(domain.lastDayOfMonth(day(value)), last);
+	}
+});
+
+test("rangeOf gives the days from today to the end of the month", () => {
+	ok("rangeOf" in domain);
+	const cases: [today: number, last: number][] = [
+		[20_819, 20_849],
+		[20_820, 20_849],
+		[20_849, 20_849],
+		[20_850, 20_877],
+		[FURTHEST - 1, FURTHEST],
+		[FURTHEST, FURTHEST],
+	];
+	for (const [today, last] of cases) {
+		const found = domain.rangeOf({ kind: "month" }, day(today));
+		deepStrictEqual(found, { first: today, last });
 	}
 });

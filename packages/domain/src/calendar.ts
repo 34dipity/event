@@ -96,6 +96,12 @@ function dayCount(date: CivilDate): number {
 	return era * DAYS_PER_ERA + dayOfEra - DAYS_FROM_ERA_START_TO_EPOCH;
 }
 
+export function lastDayOfMonth(day: DayNumber): DayNumber {
+	const { year, month } = dateOn(day);
+	const last = dayCount({ year, month: month + 1, day: 0 });
+	return dayAfter(day, last - day);
+}
+
 export function dayOf(date: CivilDate): DayNumber | undefined {
 	const day = dayCount(date);
 	const found = dateOn(day);

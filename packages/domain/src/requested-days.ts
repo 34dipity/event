@@ -1,7 +1,7 @@
-import { type DayNumber, dayAfter } from "./calendar.ts";
+import { type DayNumber, dayAfter, lastDayOfMonth } from "./calendar.ts";
 
 interface NamedDays {
-	readonly kind: "upcoming" | "today" | "tomorrow";
+	readonly kind: "upcoming" | "today" | "tomorrow" | "month";
 }
 
 interface StatedDays {
@@ -25,7 +25,10 @@ function namedRange(kind: NamedDays["kind"], today: DayNumber): OpenRange {
 		const next = dayAfter(today, 1);
 		return { first: next, last: next };
 	}
-	return { first: today, last: undefined };
+	return {
+		first: today,
+		last: kind === "month" ? lastDayOfMonth(today) : undefined,
+	};
 }
 
 export function rangeOf(requested: RequestedDays, today: DayNumber): OpenRange {
