@@ -1,4 +1,10 @@
-import { doesNotMatch, match, ok, strictEqual } from "node:assert/strict";
+import {
+	deepStrictEqual,
+	doesNotMatch,
+	match,
+	ok,
+	strictEqual,
+} from "node:assert/strict";
 import { test } from "node:test";
 import { serveSource } from "./development-site.ts";
 
@@ -30,6 +36,21 @@ test("the name of the site never counts as the link of the open page", async () 
 	const attributes = /<a ([^>]*)>event<\/a>/.exec(document)?.[1] ?? "";
 	match(attributes, /href="\/"/);
 	doesNotMatch(attributes, /aria-current/);
+});
+
+function linksIn(landmark: string, document: string): string[] {
+	const markup =
+		new RegExp(`<${landmark}[ >].*</${landmark}>`).exec(document)?.[0] ?? "";
+	return [...markup.matchAll(/<a [^>]*href="([^"]+)"[^>]*>(.*?)<\/a>/g)].map(
+		([, address, content = ""]) =>
+			`${content.replaceAll(/<[^>]*>/g, "")} ${address}`,
+	);
+}
+
+test("the header names its navigation and leads to each part of the site", async () => {
+	const document = await (await fetch(origin)).text();
+	match(document, /<header.*<nav [^>]*aria-label="メイン".*<\/header>/);
+	deepStrictEqual(linksIn("header", document), ["event /", "イベント /"]);
 });
 
 test("the server answers only GET and HEAD requests", async () => {
