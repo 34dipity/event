@@ -55,6 +55,13 @@ export function storedCatalog(
 	keepForMilliseconds: number,
 ): Catalog {
 	let kept: KeptEdition | undefined;
+	const keep = (
+		{ manifest, edition }: PointedEdition,
+		since: Instant,
+	): Result<Edition, never> => {
+		kept = { manifest, edition, since };
+		return { ok: true, value: edition };
+	};
 	return {
 		edition: async (wanted) => {
 			const now = clock.now();
@@ -63,12 +70,12 @@ export function storedCatalog(
 				return { ok: true, value: held.edition };
 			}
 			const found = await pointedEdition(read, kept);
-			if (!found.ok) {
-				return found;
+			if (found.ok) {
+				return keep(found.value, now);
 			}
-			const { manifest, edition } = found.value;
-			kept = { manifest, edition, since: now };
-			return { ok: true, value: edition };
+			const isSilent = found.reason.kind === "unreachable";
+			const lasting = wanted === "kept" && isSilent ? kept : undefined;
+			return lasting === undefined ? found : keep(lasting, now);
 		},
 	};
 }
