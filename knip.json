@@ -13,7 +13,7 @@
 				"src/routes/**/*.tsx",
 				"test/**/*.test.ts"
 			],
-			"project": ["*.ts", "src/**/*.{ts,tsx}", "test/**/*.ts"]
+			"project": ["*.ts", "{src,worker}/**/*.{ts,tsx}", "test/**/*.ts"]
 		},
 		"packages/domain": {
 			"entry": [
