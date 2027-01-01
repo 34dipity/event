@@ -96,6 +96,7 @@ export {
 } from "./price.ts";
 export { type Reading, reading } from "./reading.ts";
 export type { Result } from "./result.ts";
+export { type Row, rowOf } from "./row.ts";
 export {
 	type DayRange,
 	hasEnded,

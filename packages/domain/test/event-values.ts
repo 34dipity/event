@@ -4,6 +4,7 @@ import {
 	areaOf,
 	chargeOf,
 	lineOf,
+	namedAreaOf,
 	sourceOf,
 } from "./checked-values.ts";
 import {
@@ -31,6 +32,17 @@ export function bookingOn(
 export function licence(): domain.Licence {
 	const terms = addressOf("https://data.example/terms");
 	return { kind: "licence", name: lineOf("CC BY 4.0"), terms };
+}
+
+export function areaTableOf(
+	...list: readonly [area: string, name: string][]
+): domain.AreaTable {
+	const named = list.map(([area, name]) => namedAreaOf(area, name));
+	return accepted(domain.areaTable(named));
+}
+
+export function recordOf(fields: domain.EventFields): domain.EventRecord {
+	return accepted(domain.eventRecord(fields));
 }
 
 export function venueIn(area: string): domain.Venue {
