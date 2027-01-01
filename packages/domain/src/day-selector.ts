@@ -12,7 +12,15 @@ interface WeekdaySelector {
 	readonly ordinalInMonth: 1 | 2 | 3 | 4 | 5 | undefined;
 }
 
-export type DaySelector = RangeSelector | WeekdaySelector;
+interface PlainSelector {
+	readonly kind: "weekend" | "firstDay" | "lastDay";
+}
+
+export type DaySelector = RangeSelector | WeekdaySelector | PlainSelector;
+
+function isWeekend(day: DayNumber): boolean {
+	return fallsOn(day, "saturday") || fallsOn(day, "sunday");
+}
 
 function isNamed(selector: WeekdaySelector, day: DayNumber): boolean {
 	const ordinal = Math.ceil(civilDate(day).day / 7);
@@ -28,5 +36,13 @@ export function daysOf(
 		return daysBetween(selector.first, selector.last);
 	}
 	const inside = daysBetween(period.first, period.last);
-	return inside.filter((day) => isNamed(selector, day));
+	if (selector.kind === "weekday") {
+		return inside.filter((day) => isNamed(selector, day));
+	}
+	const days: Record<PlainSelector["kind"], readonly DayNumber[]> = {
+		weekend: inside.filter(isWeekend),
+		firstDay: [period.first],
+		lastDay: [period.last],
+	};
+	return days[selector.kind];
 }

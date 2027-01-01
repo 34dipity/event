@@ -97,3 +97,16 @@ test("selectDays lists the weekdays with one ordinal in their month", () => {
 		strictEqual(found, expected);
 	}
 });
+
+test("selectDays lists the weekends and both ends of its period", () => {
+	ok("selectDays" in domain);
+	const listed = [
+		["weekend", "9 10 16 17"],
+		["firstDay", "4"],
+		["lastDay", "17"],
+	] as const;
+	for (const [kind, expected] of listed) {
+		const found = selected([{ kind }], between(4, 17));
+		strictEqual(found.join(" "), expected);
+	}
+});
