@@ -25,10 +25,10 @@ test("instant accepts the time values that ECMAScript represents", () => {
 	strictEqual(domain.instant(Number.NaN), undefined);
 });
 
-test("dayInJapan agrees with the Asia/Tokyo calendar from 1970 to 2100", () => {
+test("dayInJapan agrees with the Asia/Tokyo calendar from 1970 to 2100", async () => {
 	ok("dayInJapan" in domain);
 	const midnightInJapan = 54_000_000;
-	assert(
+	await assert(
 		property(integer({ min: 0, max: 4_102_444_800_000 }), (milliseconds) => {
 			const instant = domain.instant(milliseconds);
 			ok(instant !== undefined);
@@ -46,10 +46,10 @@ test("dayInJapan agrees with the Asia/Tokyo calendar from 1970 to 2100", () => {
 	);
 });
 
-test("civilDate agrees with the ISO calendar for every day number", () => {
+test("civilDate agrees with the ISO calendar for every day number", async () => {
 	ok("civilDate" in domain);
 	const epoch = Temporal.PlainDate.from("1970-01-01");
-	assert(
+	await assert(
 		property(integer({ min: -100_000_000, max: 100_000_000 }), (days) => {
 			const day = domain.dayNumber(days);
 			ok(day !== undefined);
