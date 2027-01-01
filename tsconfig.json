@@ -3,6 +3,8 @@
 	"references": [
 		{ "path": "./packages/domain" },
 		{ "path": "./packages/domain/test" },
+		{ "path": "./packages/application" },
+		{ "path": "./packages/application/test" },
 		{ "path": "./test" }
 	]
 }
