@@ -44,8 +44,8 @@ async function publishedEvent(
 	read: ReadFile,
 	entry: IndexEntry | undefined,
 ): Answer<PublishedEvent> {
-	if (entry === undefined) {
-		return { ok: true, value: { kind: "unknown" } };
+	if (entry?.kind !== "document") {
+		return { ok: true, value: entry ?? { kind: "unknown" } };
 	}
 	const document = await storedContent(read, entry.path);
 	return document.ok

@@ -4,8 +4,15 @@ import { dayOf, eventId } from "@event/domain";
 import { sampleEvents } from "@event/samples";
 import * as adapters from "../src/index.ts";
 import { accepted, contentOf, copiesOfOneEvent, known } from "./contents.ts";
+import { hashNamed } from "./expected-files.ts";
 import { presentFields } from "./present-fields.ts";
-import { failureOf, keptEdition, pathIn, storeWith } from "./stores.ts";
+import {
+	failureOf,
+	keptEdition,
+	pathIn,
+	storeOf,
+	storeWith,
+} from "./stores.ts";
 
 test("an edition gives back the rows of each month in their order", async () => {
 	ok("storedCatalog" in adapters);
@@ -95,6 +102,33 @@ test("an edition reads a part of its index once and keeps no document", async ()
 		accepted(await edition.event(known(eventId(id))));
 		strictEqual(store.readsSinceLastTime(), reads);
 	}
+});
+
+test("an edition tells a replaced event from a withdrawn one", async () => {
+	ok("storedCatalog" in adapters);
+	const part =
+		'{"a00000000000":{"kind":"replaced","by":"k3v9x0m2p7qd"},"a00000000001":{"kind":"withdrawn"}}';
+	const index = hashNamed("index/", part);
+	const manifest = `{"publishedAt":0,"months":[],"areas":[],"index":{"a":"${index}"}}`;
+	const path = hashNamed("manifests/", manifest);
+	const store = storeOf({
+		texts: new Map([
+			[index, part],
+			[path, manifest],
+		]),
+		pointer: `{"format":1,"manifest":"${path}"}`,
+	});
+	const edition = await keptEdition(store);
+	const events = [
+		["a00000000000", { kind: "replaced", by: "k3v9x0m2p7qd" }],
+		["a00000000001", { kind: "withdrawn" }],
+		["a00000000002", { kind: "unknown" }],
+	] as const;
+	for (const [id, expected] of events) {
+		const event = accepted(await edition.event(known(eventId(id))));
+		deepStrictEqual(event, expected);
+	}
+	strictEqual(store.readsSinceLastTime(), "current manifests index");
 });
 
 test("an edition without an event gives its time and lists nothing", async () => {
