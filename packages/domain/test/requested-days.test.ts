@@ -93,3 +93,24 @@ test("rangeOf gives the days from today to the end of the month", () => {
 		deepStrictEqual(found, { first: today, last });
 	}
 });
+
+test("rangeOf gives the coming weekend or the Sunday that is left", () => {
+	ok("rangeOf" in domain);
+	const cases: [today: number, saturday: number, sunday: number][] = [
+		[20_819, 20_820, 20_821],
+		[20_820, 20_820, 20_821],
+		[20_821, 20_821, 20_821],
+		[20_822, 20_827, 20_828],
+		[0, 2, 3],
+		[-3, 2, 3],
+		[-4, -4, -4],
+		[-5, -5, -4],
+		[-FURTHEST, 4 - FURTHEST, 5 - FURTHEST],
+		[FURTHEST - 1, FURTHEST, FURTHEST],
+		[FURTHEST, FURTHEST, FURTHEST],
+	];
+	for (const [today, first, last] of cases) {
+		const found = domain.rangeOf({ kind: "weekend" }, day(today));
+		deepStrictEqual(found, { first, last });
+	}
+});
