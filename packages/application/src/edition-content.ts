@@ -5,12 +5,15 @@ import {
 	type Instant,
 	type NamedArea,
 	type Result,
+	type Row,
 	rowOf,
 } from "@event/domain";
 import type { EventDocument } from "./catalog.ts";
+import { type MonthOfRows, monthsOfRows } from "./months-of-rows.ts";
 
 export interface EditionContent {
 	readonly publishedAt: Instant;
+	readonly months: readonly MonthOfRows[];
 	readonly areas: readonly NamedArea[];
 	readonly documents: readonly EventDocument[];
 }
@@ -40,19 +43,22 @@ export function editionContent(
 	if (repeated !== undefined) {
 		return { ok: false, reason: { reason: "id-repeated", event: repeated } };
 	}
+	const rows: Row[] = [];
 	const documents: EventDocument[] = [];
 	for (const record of ordered) {
 		const made = rowOf(record, areas);
 		if (!made.ok) {
 			return { ok: false, reason: { reason: made.reason, event: record.id } };
 		}
+		rows.push(made.value);
 		documents.push({ record, areas: made.value.areas });
 	}
 	const named = new Set(
-		documents.flatMap((each) => each.areas.map(({ area }) => area)),
+		rows.flatMap((row) => row.areas.map(({ area }) => area)),
 	);
 	const value = {
 		publishedAt,
+		months: monthsOfRows(rows),
 		areas: areas.filter(({ area }) => named.has(area)),
 		documents,
 	};
