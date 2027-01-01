@@ -20,6 +20,7 @@ Each decision record stays proposed until the project accepts it.
 
 [Publish the catalog as immutable files](adr/publish-the-catalog-as-immutable-files.md) explains why the project has no database.
 [Run one query function on server and browser](adr/run-one-query-function-on-server-and-browser.md) describes search without a search endpoint.
+[Fold texts for the search](search-folding.md) explains how a typed word finds a name that a page prints in another form.
 [Keep the domain free of platform dependencies](adr/keep-the-domain-free-of-platform-dependencies.md) defines the layers and the checks on their dependencies.
 [Collect events in a scheduled Worker and replay them offline](adr/ingest-on-cloudflare-workflows-and-replay-offline.md) places scheduled collection on Cloudflare.
 
