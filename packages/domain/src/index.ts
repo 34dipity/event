@@ -8,3 +8,4 @@ export {
 	type Instant,
 	instant,
 } from "./calendar.ts";
+export { type MinuteOfDay, minuteOfDay } from "./schedule.ts";
