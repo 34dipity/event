@@ -7,5 +7,14 @@
 	"packageManager": "pnpm@12.31.0",
 	"engines": {
 		"node": ">=26.15.1"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "catalog:",
+		"@types/node": "catalog:",
+		"dependency-cruiser": "catalog:",
+		"knip": "catalog:",
+		"oxlint": "catalog:",
+		"oxlint-tsgolint": "catalog:",
+		"typescript": "catalog:"
 	}
 }
