@@ -61,11 +61,20 @@ async function markedLinks(path: string): Promise<string[]> {
 test("the header names its navigation and leads to each part of the site", async () => {
 	const document = await (await fetch(origin)).text();
 	match(document, /<header.*<nav [^>]*aria-label="メイン".*<\/header>/);
-	deepStrictEqual(linksIn("header", document), ["event /", "イベント /"]);
+	deepStrictEqual(linksIn("header", document), [
+		"event /",
+		"イベント /",
+		"サイトについて /about",
+	]);
 });
 
 test("the navigation marks the part of the site that holds the open page", async () => {
 	deepStrictEqual(await markedLinks("/"), ["イベント"]);
+	deepStrictEqual(await markedLinks("/about"), ["サイトについて"]);
+});
+
+test("an address in capitals still marks the part of its page", async () => {
+	deepStrictEqual(await markedLinks("/ABOUT"), ["サイトについて"]);
 });
 
 test("an unknown address belongs to no part of the site", async () => {
