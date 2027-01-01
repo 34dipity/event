@@ -1,5 +1,11 @@
 import * as domain from "../src/index.ts";
-import { addressOf, chargeOf, lineOf, sourceOf } from "./checked-values.ts";
+import {
+	addressOf,
+	areaOf,
+	chargeOf,
+	lineOf,
+	sourceOf,
+} from "./checked-values.ts";
 import {
 	accepted,
 	day,
@@ -22,6 +28,17 @@ export function bookingOn(
 	return accepted(domain.booking({ rule, days: listed, note }));
 }
 
+export function venueIn(area: string): domain.Venue {
+	const fields = {
+		name: lineOf("星見台文化会館"),
+		space: lineOf("第二展示室"),
+		address: undefined,
+		area: areaOf(area),
+		aliases: [lineOf("ほしみホール")],
+	};
+	return accepted(domain.venue(fields));
+}
+
 export function plainEvent(): domain.EventFields {
 	return {
 		id: known(domain.eventId("0123456789ab")),
@@ -31,6 +48,7 @@ export function plainEvent(): domain.EventFields {
 		categories: accepted(domain.categories(["festival"])),
 		schedule: accepted(domain.dated([held(10)])),
 		hoursNote: undefined,
+		attendance: { mode: "online" },
 		price: undefined,
 		booking: undefined,
 		organizers: [],
@@ -48,6 +66,7 @@ export function fullEvent(): domain.EventFields {
 		readings: [readingOf("ほしのいち"), readingOf("ほしいち")],
 		schedule: spanned(span(10, 13, [11])),
 		hoursNote: lineOf("ラストオーダーは閉店の30分前"),
+		attendance: { mode: "mixed", venue: venueIn("45201") },
 		price: accepted(domain.price({ kind: "paid", charges })),
 		booking: bookingOn("required", [10, 12]),
 		organizers: [lineOf("星見台文化財団"), lineOf("あおぞら市実行委員会")],

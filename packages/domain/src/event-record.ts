@@ -1,3 +1,4 @@
+import type { Attendance } from "./attendance.ts";
 import type { Booking } from "./booking.ts";
 import { assume, type Brand } from "./brand.ts";
 import type { DayNumber } from "./calendar.ts";
@@ -9,6 +10,7 @@ import type { Reading } from "./reading.ts";
 import { accept, type Result, refuse } from "./result.ts";
 import { meets, type Schedule } from "./schedule.ts";
 import type { Sources } from "./source.ts";
+import type { Status } from "./status.ts";
 import type { Line } from "./text.ts";
 import type { WebAddress } from "./web-address.ts";
 
@@ -20,6 +22,7 @@ export interface EventFields {
 	readonly categories: Categories;
 	readonly schedule: Schedule;
 	readonly hoursNote: Line | undefined;
+	readonly attendance: Attendance;
 	readonly price: Price | undefined;
 	readonly booking: Booking | undefined;
 	readonly organizers: readonly Line[];
@@ -35,7 +38,8 @@ export type EventRefusal =
 	| "alias-equals-name"
 	| "reading-repeated"
 	| "organizer-repeated"
-	| "booking-day-outside-schedule";
+	| "booking-day-outside-schedule"
+	| "moved-online-without-online-mode";
 
 function nameRefusal(fields: EventFields): EventRefusal | undefined {
 	const { name, aliases, readings, organizers } = fields;
@@ -59,13 +63,29 @@ function listedDays(booking: Booking | undefined): readonly DayNumber[] {
 		: [];
 }
 
+function statusesOf(schedule: Schedule): readonly Status[] {
+	return schedule.kind === "dated"
+		? schedule.occurrences.map(({ status }) => status)
+		: [schedule.status];
+}
+
 function contradiction(fields: EventFields): EventRefusal | undefined {
-	const { schedule, booking } = fields;
+	const { schedule, attendance, booking } = fields;
 	const isOpen = (day: DayNumber): boolean =>
 		meets(schedule, { first: day, last: day });
-	return listedDays(booking).every(isOpen)
-		? undefined
-		: "booking-day-outside-schedule";
+	if (!listedDays(booking).every(isOpen)) {
+		return "booking-day-outside-schedule";
+	}
+	const moved = statusesOf(schedule).includes("movedOnline");
+	return moved && attendance.mode === "onsite"
+		? "moved-online-without-online-mode"
+		: undefined;
+}
+
+function copiedAttendance(attendance: Attendance): Attendance {
+	return attendance.mode === "online"
+		? { mode: attendance.mode }
+		: { mode: attendance.mode, venue: attendance.venue };
 }
 
 function kept(fields: EventFields): EventRecord {
@@ -79,6 +99,7 @@ function kept(fields: EventFields): EventRecord {
 		categories,
 		schedule,
 		hoursNote,
+		attendance: copiedAttendance(fields.attendance),
 		price,
 		booking,
 		organizers: [...fields.organizers],

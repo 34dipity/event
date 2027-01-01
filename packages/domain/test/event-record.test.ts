@@ -2,7 +2,13 @@ import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../src/index.ts";
 import { lineOf } from "./checked-values.ts";
-import { bookingOn, fullEvent, plainEvent, readingOf } from "./event-values.ts";
+import {
+	bookingOn,
+	fullEvent,
+	plainEvent,
+	readingOf,
+	venueIn,
+} from "./event-values.ts";
 import {
 	accepted,
 	basic,
@@ -10,7 +16,9 @@ import {
 	held,
 	key,
 	moment,
+	period,
 	reasonOf,
+	STATUSES,
 	span,
 	spanned,
 	unstatedSpan,
@@ -72,6 +80,52 @@ test("an event record stays the same when its lists change later", () => {
 		readings: ["ほしのいち"],
 		organizers: ["星見台文化財団"],
 	});
+});
+
+test("eventRecord copies the known fields of each attendance", () => {
+	ok("eventRecord" in domain);
+	const venue = venueIn("45102");
+	const noise = { venue, rank: 7 };
+	const kinds: domain.Attendance[] = [
+		{ mode: "onsite", venue },
+		{ mode: "mixed", venue },
+		{ mode: "online" },
+	];
+	for (const attendance of kinds) {
+		const noisy = { ...noise, ...attendance };
+		const made = domain.eventRecord({ ...plainEvent(), attendance: noisy });
+		deepStrictEqual(made.ok && made.value.attendance, attendance);
+	}
+});
+
+test("eventRecord refuses a move online of an event without an online part", () => {
+	ok("eventRecord" in domain);
+	const venue = venueIn("45");
+	const later = { ...basic, key: key("day-2"), ...moment(12) };
+	for (const status of STATUSES) {
+		const moved = status === "rescheduled";
+		const entry = { ...later, status, previous: moved ? [moment(11)] : [] };
+		const second = accepted(domain.occurrence(entry));
+		const list = accepted(domain.dated([held(10), second, held(14)]));
+		const previous = moved ? [period(9)] : [];
+		const whole = spanned({ ...span(10, 12), status, previous });
+		for (const schedule of [list, whole]) {
+			const event = { ...plainEvent(), schedule };
+			const online = domain.eventRecord(event);
+			strictEqual(reasonOf(online), "accepted");
+			const mixed = { mode: "mixed", venue } as const;
+			const both = domain.eventRecord({ ...event, attendance: mixed });
+			strictEqual(reasonOf(both), "accepted");
+			const onsite = { mode: "onsite", venue } as const;
+			const made = domain.eventRecord({ ...event, attendance: onsite });
+			strictEqual(
+				reasonOf(made),
+				status === "movedOnline"
+					? "moved-online-without-online-mode"
+					: "accepted",
+			);
+		}
+	}
 });
 
 test("eventRecord refuses a listed booking day on which nothing is open", () => {
