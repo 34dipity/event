@@ -26,3 +26,9 @@ export function finds(row: domain.Row, query: string): boolean {
 	const { text } = domain.searchable(row);
 	return domain.findsEvery(text, domain.keywords(query));
 }
+
+export function wanting(
+	conditions: Partial<domain.Conditions>,
+): domain.Conditions {
+	return { words: [], ...conditions };
+}

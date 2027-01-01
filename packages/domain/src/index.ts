@@ -40,6 +40,7 @@ export {
 	type ChargeFields,
 	charge,
 } from "./charge.ts";
+export { type Conditions, satisfies } from "./conditions.ts";
 export { type Dated, type DatedRefusal, dated } from "./dated.ts";
 export type { Description } from "./description.ts";
 export {
