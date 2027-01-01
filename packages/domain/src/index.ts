@@ -20,6 +20,7 @@ export {
 	type Instant,
 	instant,
 } from "./calendar.ts";
+export { type CalendarEntry, calendarEntries } from "./calendar-entry.ts";
 export {
 	type Categories,
 	type CategoriesRefusal,
