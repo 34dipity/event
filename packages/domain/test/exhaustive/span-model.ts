@@ -5,7 +5,7 @@ type Ends = Pick<domain.Span, "firstDay" | "lastDay">;
 
 const CALENDAR = Array.from({ length: 3_700 }, (_, index) => day(index));
 
-function daysOf({ firstDay, lastDay }: Ends): domain.DayNumber[] {
+export function daysOf({ firstDay, lastDay }: Ends): domain.DayNumber[] {
 	return CALENDAR.slice(firstDay, lastDay + 1);
 }
 
