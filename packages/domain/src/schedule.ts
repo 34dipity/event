@@ -1,13 +1,9 @@
-import { assume, type Brand } from "./brand.ts";
 import { type DayNumber, daysFrom } from "./calendar.ts";
 import type { Dated } from "./dated.ts";
 import type { DayHoursFields } from "./hours.ts";
-import { accept, type Result, refuse } from "./result.ts";
-import { hoursOn, lengthOf, type Span, statedClosures } from "./span.ts";
-import { type SpanRefusal, spanRefusal } from "./span-refusal.ts";
+import { hoursOn, lengthOf, statedClosures } from "./span.ts";
+import type { Spanned } from "./spanned.ts";
 import type { Status } from "./status.ts";
-
-export type Spanned = Brand<Span & { readonly kind: "spanned" }, "Spanned">;
 
 export type Schedule = Dated | Spanned;
 
@@ -23,33 +19,6 @@ export function openDays(span: Spanned): OpenDay[] {
 			const { start, end, lastEntry } = hoursOn(span, day);
 			return { day, start, end, lastEntry, status: span.status };
 		});
-}
-
-function kept(span: Span): Spanned {
-	const { firstDay, lastDay, start, end, lastEntry, status } = span;
-	const ascending = (left: number, right: number): number => left - right;
-	const closedDays = span.closedDays?.slice().sort(ascending);
-	const cancelledDays = [...span.cancelledDays].sort(ascending);
-	const specialHours = [...span.specialHours].sort(
-		(left, right) => left.day - right.day,
-	);
-	const period = { firstDay, lastDay, closedDays, cancelledDays };
-	const hours = { start, end, lastEntry, specialHours };
-	const previous = span.previous.map((each) => {
-		return { firstDay: each.firstDay, lastDay: each.lastDay };
-	});
-	return assume({ kind: "spanned", ...period, ...hours, status, previous });
-}
-
-export function spanning(span: Span): Result<Spanned, SpanRefusal> {
-	const refusal = spanRefusal(span);
-	return refusal === undefined ? accept(kept(span)) : refuse(refusal);
-}
-
-const SHORTEST_RUN_IN_DAYS = 8;
-
-export function isRun(span: Spanned): boolean {
-	return lengthOf(span) >= SHORTEST_RUN_IN_DAYS;
 }
 
 export interface DayRange {
@@ -70,4 +39,10 @@ export function meets(schedule: Schedule, range: DayRange): boolean {
 	const closed = statedClosures(schedule);
 	const shut = closed.filter((day) => within(day, first, last));
 	return last - first + 1 > shut.length;
+}
+
+export function hasEnded(schedule: Schedule, today: DayNumber): boolean {
+	return schedule.kind === "dated"
+		? schedule.occurrences.every((each) => each.day < today)
+		: schedule.lastDay < today;
 }

@@ -82,13 +82,11 @@ export { type Reading, reading } from "./reading.ts";
 export type { Result } from "./result.ts";
 export {
 	type DayRange,
-	isRun,
+	hasEnded,
 	meets,
 	type OpenDay,
 	openDays,
 	type Schedule,
-	type Spanned,
-	spanning,
 } from "./schedule.ts";
 export {
 	type DisplayBasis,
@@ -99,6 +97,7 @@ export {
 } from "./source.ts";
 export type { Span } from "./span.ts";
 export type { SpanRefusal } from "./span-refusal.ts";
+export { isRun, type Spanned, spanning } from "./spanned.ts";
 export type { Status } from "./status.ts";
 export { type Line, type LineRefusal, line } from "./text.ts";
 export {
