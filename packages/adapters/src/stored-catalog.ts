@@ -11,9 +11,11 @@ async function pointedEdition(
 		return bytes;
 	}
 	const pointed = await pointedManifest(bytes.value);
-	return pointed.ok
-		? failed("file-damaged", pointed.value)
-		: failed(pointed.reason, POINTER_PATH);
+	if (!pointed.ok) {
+		return failed(pointed.reason, POINTER_PATH);
+	}
+	const manifest = await storedBytes(read, pointed.value);
+	return manifest.ok ? failed("file-damaged", pointed.value) : manifest;
 }
 
 export function storedCatalog(read: ReadFile): Catalog {
