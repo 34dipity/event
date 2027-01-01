@@ -2,7 +2,7 @@ default:
     @just --list
 
 # Run every fast gate.
-check: toml-format typos typecheck lint
+check: toml-format typos typecheck lint architecture unused
 
 # Check the formatting of TOML files.
 toml-format:
@@ -20,3 +20,11 @@ typecheck:
 lint:
     biome check --error-on-warnings
     oxlint
+
+# Check the direction of dependencies between layers.
+architecture:
+    depcruise packages
+
+# Report files, exports, and dependencies that nothing uses.
+unused:
+    knip --treat-config-hints-as-errors

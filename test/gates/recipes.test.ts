@@ -19,5 +19,7 @@ test("check runs every fast gate", () => {
 		"typos",
 		"typecheck",
 		"lint",
+		"architecture",
+		"unused",
 	]);
 });
