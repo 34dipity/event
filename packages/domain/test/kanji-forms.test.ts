@@ -47,3 +47,13 @@ test("foldedText joins the forms in each row of the table for given names", () =
 	ok("foldedText" in domain);
 	joinsEachGroup(GIVEN_NAMES);
 });
+
+const PRINT_FORMS = `
+	唖啞 頴穎 鴎鷗 撹攪 麹麴 鹸鹼 噛嚙 繍繡 蒋蔣 醤醬 掻搔 屏屛 并幷 桝枡 沪濾
+	芦蘆 蝋蠟 弯彎 荆荊 叱𠮟 靭靱 呑吞
+`;
+
+test("foldedText joins the forms in each row of the table of print forms", () => {
+	ok("foldedText" in domain);
+	joinsEachGroup(PRINT_FORMS);
+});

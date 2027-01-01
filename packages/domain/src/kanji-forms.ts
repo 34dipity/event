@@ -27,4 +27,9 @@ const GIVEN_NAMES = `
 	薗園 駈駆 盃杯 嶋島 埜野 冨富 凉涼 峯峰
 `;
 
-export const KANJI_FORMS = COMMON_USE + GIVEN_NAMES;
+const PRINT_FORMS = `
+	啞唖 穎頴 鷗鴎 攪撹 麴麹 鹼鹸 嚙噛 繡繍 蔣蒋 醬醤 搔掻 屛屏 幷并 枡桝 濾沪
+	蘆芦 蠟蝋 彎弯 荊荆 𠮟叱 靱靭 吞呑
+`;
+
+export const KANJI_FORMS = COMMON_USE + GIVEN_NAMES + PRINT_FORMS;
