@@ -234,6 +234,15 @@ importers:
         specifier: 'catalog:'
         version: 7.1.2
 
+  packages/adapters:
+    dependencies:
+      '@event/application':
+        specifier: workspace:*
+        version: link:../application
+      '@event/domain':
+        specifier: workspace:*
+        version: link:../domain
+
   packages/application:
     dependencies:
       '@event/domain':
