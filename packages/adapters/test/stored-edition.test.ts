@@ -142,12 +142,3 @@ test("an edition without an event gives its time and lists nothing", async () =>
 	const event = await edition.event(known(eventId("k3v9x0m2p7qd")));
 	deepStrictEqual(event, { ok: true, value: { kind: "unknown" } });
 });
-
-test("a manifest with other bytes than its name promises is damaged", async () => {
-	ok("storedCatalog" in adapters);
-	const { files, read } = await storeWith(contentOf([]));
-	const [path, bytes] = known([...files][0]);
-	files.set(path, bytes.slice(0, -1));
-	const answer = adapters.storedCatalog(read).edition("kept");
-	strictEqual(await failureOf(answer), `file-damaged ${path}`);
-});

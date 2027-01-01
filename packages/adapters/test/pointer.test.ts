@@ -1,11 +1,11 @@
 import { ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import * as adapters from "../src/index.ts";
-import { failureOf, storeOf } from "./stores.ts";
+import { catalogOver, failureOf, storeOf } from "./stores.ts";
 
 function failureFor(pointer: string): Promise<string> {
-	const { read } = storeOf({ texts: new Map(), pointer });
-	return failureOf(adapters.storedCatalog(read).edition("kept"));
+	const store = storeOf({ texts: new Map(), pointer });
+	return failureOf(catalogOver(store).edition("kept"));
 }
 
 test("a pointer of another format is unknown whatever it holds", async () => {

@@ -1,4 +1,5 @@
 import type {
+	Catalog,
 	CatalogFailure,
 	Edition,
 	EditionContent,
@@ -7,15 +8,15 @@ import type { Result } from "@event/domain";
 import * as adapters from "../src/index.ts";
 import { accepted, known } from "./contents.ts";
 
-type Bytes = Uint8Array<ArrayBuffer>;
+export type Bytes = Uint8Array<ArrayBuffer>;
 
-interface Store {
+export interface Store {
 	readonly files: Map<string, Bytes>;
 	readonly read: adapters.ReadFile;
 	readonly readsSinceLastTime: () => string;
 }
 
-function bytesOf(text: string): Bytes {
+export function bytesOf(text: string): Bytes {
 	return Uint8Array.from(new TextEncoder().encode(text));
 }
 
@@ -49,8 +50,12 @@ export function pathIn({ files }: Store, kind: string): string {
 	return known([...files.keys()].find((path) => kindOf(path) === kind));
 }
 
-export async function keptEdition({ read }: Store): Promise<Edition> {
-	return accepted(await adapters.storedCatalog(read).edition("kept"));
+export function catalogOver({ read }: Store): Catalog {
+	return adapters.storedCatalog(read);
+}
+
+export async function keptEdition(store: Store): Promise<Edition> {
+	return accepted(await catalogOver(store).edition("kept"));
 }
 
 export async function failureOf(
