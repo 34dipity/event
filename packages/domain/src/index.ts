@@ -72,6 +72,7 @@ export {
 } from "./image.ts";
 export type { Licence } from "./licence.ts";
 export { type MinuteOfDay, minuteOfDay } from "./minute-of-day.ts";
+export { type MonthDay, monthDay } from "./month-day.ts";
 export { type Names, names } from "./names.ts";
 export {
 	type Occurrence,
