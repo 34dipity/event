@@ -1,4 +1,4 @@
-import { deepStrictEqual, ok } from "node:assert/strict";
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../src/index.ts";
 import { at, between, day, hours, span } from "./schedule-values.ts";
@@ -70,5 +70,59 @@ test("dailyEntries lists each open day of a shorter span in the range", () => {
 		{ day: 20_823, ...usual, ...shared, status: "cancelled" },
 		{ day: 20_824, ...own, ...shared },
 		{ day: 20_825, ...usual, ...shared },
+	]);
+});
+
+test("dailyEntries lists a run once on the day on which it opens", () => {
+	ok("dailyEntries" in domain);
+	const cases: [closed: number[], cancelled: number[], opening: number][] = [
+		[[], [], 20_820],
+		[[20_821], [20_822], 20_820],
+		[[], [20_820], 20_821],
+		[[20_822], [20_820], 20_821],
+		[[20_821], [20_820], 20_822],
+		[[20_822, 20_821], [20_823, 20_820, 20_825], 20_824],
+	];
+	for (const [closed, cancelled, opening] of cases) {
+		const cancelledDays = cancelled.map(day);
+		const run = lasting(span(20_820, 20_827, closed), { cancelledDays });
+		const fair = event("a", run);
+		const whole = { rank: "run", end: undefined, lastDay: 20_827 };
+		deepStrictEqual(domain.dailyEntries([fair], between(20_820, 20_827)), [
+			{ day: opening, ...whole, status: "scheduled", event: fair },
+		]);
+	}
+});
+
+test("dailyEntries lists no run that opens before or after the range", () => {
+	ok("dailyEntries" in domain);
+	const cancelledDays = [day(20_820)];
+	const fair = event("a", lasting(span(20_820, 20_827), { cancelledDays }));
+	const cases: [first: number, last: number, entries: number][] = [
+		[20_819, 20_820, 0],
+		[20_820, 20_821, 1],
+		[20_821, 20_822, 1],
+		[20_822, 20_827, 0],
+	];
+	for (const [first, last, count] of cases) {
+		const entries = domain.dailyEntries([fair], between(first, last));
+		strictEqual(entries.length, count);
+	}
+});
+
+test("dailyEntries lists the runs of a day after every other entry", () => {
+	ok("dailyEntries" in domain);
+	const events = [
+		event("a", lasting(span(20_820, 20_827))),
+		event("b", listed(once(20_820))),
+		event("c", listed(once(20_820, { start: at(47, 59) }))),
+		event("d", listed(once(20_821))),
+	];
+	const entries = domain.dailyEntries(events, between(20_820, 20_821));
+	deepStrictEqual(shown(entries), [
+		"20820 2879 c",
+		"20820 unstated b",
+		"20820 run a",
+		"20821 unstated d",
 	]);
 });
