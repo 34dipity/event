@@ -175,3 +175,24 @@ test("foldedText drops a dash behind another sign and a wave behind a kana", () 
 		strictEqual(domain.foldedText(text), fold);
 	}
 });
+
+test("foldedText keeps one dash between two digits", () => {
+	ok("foldedText" in domain);
+	const folds: [text: string, fold: string][] = [
+		["1-2", "1-2"],
+		["青葉町４\u201015―6", "青葉町4-15-6"],
+		["１－２ー3", "1-2-3"],
+		["1--2", "1-2"],
+		["1ー―2", "1-2"],
+		["1-", "1"],
+		["-2", "2"],
+		["1 -2", "12"],
+		["1- 2", "12"],
+		["A-1", "a1"],
+		["1-A", "1a"],
+		["1〜2", "12"],
+	];
+	for (const [text, fold] of folds) {
+		strictEqual(domain.foldedText(text), fold);
+	}
+});

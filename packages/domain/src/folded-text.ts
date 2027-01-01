@@ -10,9 +10,13 @@ const REPRESENTATIVES: ReadonlyMap<string | undefined, string | undefined> =
 const ACCENTS = /[\u0300-\u036F]/g;
 const DASHES = /(?:(?![〜〰゠])[\p{Pd}−ー])+/gu;
 const LONG_VOWEL = /(?<=\p{Script=Hiragana}\p{M}*)-/u;
+const BETWEEN_DIGITS = /(?<=\d)-(?=\d)/u;
 const DROPPED =
 	/[\p{C}\p{Me}\p{P}\p{S}\p{Z}\p{Default_Ignorable_Code_Point}]\p{M}*|^\p{M}+/u;
-const SIGNS = new RegExp(`(${LONG_VOWEL.source})|${DROPPED.source}`, "gu");
+const SIGNS = new RegExp(
+	`(${LONG_VOWEL.source}|${BETWEEN_DIGITS.source})|${DROPPED.source}`,
+	"gu",
+);
 
 function representative(sign: string): string {
 	return REPRESENTATIVES.get(sign) ?? sign;
