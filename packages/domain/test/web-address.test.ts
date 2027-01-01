@@ -1,0 +1,49 @@
+import { deepStrictEqual, ok } from "node:assert/strict";
+import { test } from "node:test";
+import * as domain from "../src/index.ts";
+
+function accepts(text: string): void {
+	deepStrictEqual(domain.webAddress(text), { ok: true, value: text });
+}
+
+function refuses(text: string, reason: domain.WebAddressRefusal): void {
+	const refused = { ok: false, reason };
+	deepStrictEqual(domain.webAddress(text), refused, JSON.stringify(text));
+}
+
+test("webAddress accepts the https address of a domain name", () => {
+	ok("webAddress" in domain);
+	const hosts = ["www.winter-market.example", "a.b", "2027.example"];
+	for (const host of [...hosts, "a--b.example", "xn--a.xn--r8jz45g"]) {
+		accepts(`https://${host}/`);
+	}
+});
+
+test("webAddress refuses another scheme", () => {
+	ok("webAddress" in domain);
+	const starts = ["", "//", "http://", "HTTPS://", "https:/", " https://"];
+	for (const start of starts) {
+		refuses(`${start}market.example/`, "not-https");
+	}
+});
+
+test("webAddress refuses a host that is no domain name", () => {
+	ok("webAddress" in domain);
+	const labels = ["", "localhost", ".example", "a..example", "a.example."];
+	const edges = ["-a.example", "a-.example", "a.-example", "a.example-"];
+	const signs = ["A.example", "a_b.example", "a b.example", "%61.example"];
+	const numbers = ["127.0.0.1", "[::1]", "market.0x1", "market.1b"];
+	for (const host of [...labels, ...edges, ...signs, ...numbers]) {
+		refuses(`https://${host}/`, "malformed-host");
+	}
+});
+
+test("webAddress refuses an address without a path", () => {
+	ok("webAddress" in domain);
+	refuses("https://market.example", "missing-path");
+});
+
+test("webAddress refuses the path characters that a serializer changes", () => {
+	ok("webAddress" in domain);
+	refuses("https://market.example/a^b", "forbidden-path-character");
+});

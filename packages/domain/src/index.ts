@@ -43,3 +43,8 @@ export {
 	type TimeRefusal,
 } from "./schedule.ts";
 export { type Line, type LineRefusal, line } from "./text.ts";
+export {
+	type WebAddress,
+	type WebAddressRefusal,
+	webAddress,
+} from "./web-address.ts";
