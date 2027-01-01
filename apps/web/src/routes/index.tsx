@@ -7,6 +7,7 @@ import { page } from "../ui/page.css.ts";
 import { PageTitle } from "../ui/page-title.tsx";
 
 export const Route = createFileRoute("/")({
+	staticData: { part: "events" },
 	loader: (): CivilDate => civilDate(today(systemClock)),
 	component: FirstPage,
 });

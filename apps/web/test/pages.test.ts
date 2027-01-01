@@ -68,6 +68,10 @@ test("the navigation marks the part of the site that holds the open page", async
 	deepStrictEqual(await markedLinks("/"), ["イベント"]);
 });
 
+test("an unknown address belongs to no part of the site", async () => {
+	deepStrictEqual(await markedLinks("/nowhere"), []);
+});
+
 test("the server answers only GET and HEAD requests", async () => {
 	const written = await fetch(origin, { method: "POST" });
 	strictEqual(written.status, 405);

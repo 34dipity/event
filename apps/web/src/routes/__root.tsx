@@ -3,10 +3,18 @@ import {
 	HeadContent,
 	Outlet,
 	Scripts,
+	useMatches,
 } from "@tanstack/react-router";
 import type { ReactElement, ReactNode } from "react";
 import { SiteHeader } from "../ui/site-header.tsx";
+import type { SitePart } from "../ui/site-parts.ts";
 import { body } from "../ui/theme.css.ts";
+
+declare module "@tanstack/react-router" {
+	interface StaticDataRouteOption {
+		readonly part: SitePart | undefined;
+	}
+}
 
 export const Route = createRootRoute({
 	head: () => ({
@@ -15,6 +23,7 @@ export const Route = createRootRoute({
 			{ name: "viewport", content: "width=device-width, initial-scale=1" },
 		],
 	}),
+	staticData: { part: undefined },
 	shellComponent: Document,
 	component: Frame,
 });
@@ -38,9 +47,12 @@ function Document({
 }
 
 function Frame(): ReactElement {
+	const openPart = useMatches({
+		select: (matches) => matches.at(-1)?.staticData.part,
+	});
 	return (
 		<>
-			<SiteHeader openPart="events" />
+			<SiteHeader openPart={openPart} />
 			<main>
 				<Outlet />
 			</main>
