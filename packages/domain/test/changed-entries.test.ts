@@ -1,7 +1,7 @@
 import { deepStrictEqual, ok } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../src/index.ts";
-import { at, between, day, STATUSES, span } from "./schedule-values.ts";
+import { at, between, day, hours, STATUSES, span } from "./schedule-values.ts";
 import { event, lasting, listed, once, shown } from "./view-values.ts";
 
 test("changedEntries lists each cancelled or postponed occurrence", () => {
@@ -147,4 +147,19 @@ test("changedEntries lists no postponed entry after the range", () => {
 	};
 	deepStrictEqual(listedBy(20_822), []);
 	deepStrictEqual(listedBy(20_823), events.toReversed());
+});
+
+test("changedEntries lists each cancelled day of a run that takes place", () => {
+	ok("changedEntries" in domain);
+	const run = lasting(span(20_820, 20_829, [20_825]), {
+		cancelledDays: [20_820, 20_822, 20_823, 20_828].map(day),
+		specialHours: [hours(20_823)],
+		status: "movedOnline",
+	});
+	const fair = event("a", run);
+	const shared = { lastDay: undefined, status: "cancelled", event: fair };
+	deepStrictEqual(domain.changedEntries([fair], between(20_821, 20_827)), [
+		{ day: 20_822, rank: at(10), end: at(18), ...shared },
+		{ day: 20_823, rank: "unstated", end: undefined, ...shared },
+	]);
 });
