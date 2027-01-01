@@ -37,10 +37,11 @@ test("the spelling gate rejects a planted misspelling", () => {
 });
 
 test("the TOML gate rejects a planted layout", () => {
-	const file = planted("planted.toml", "answer   =   1\n");
-	const checked = run(`${command("toml-format", "taplo format")} ${file}`);
-	match(checked.stderr, /not properly formatted/);
-	strictEqual(checked.status, 1);
+	const gate = command("toml-format", "taplo format");
+	const aligned = planted("planted.toml", "answer = 1\n");
+	const spaced = planted("planted.toml", "answer   =   1\n");
+	strictEqual(run(`${gate} ${aligned}`).status, 0);
+	strictEqual(run(`${gate} ${spaced}`).status, 1);
 });
 
 test("the format gate rejects a planted layout", () => {
