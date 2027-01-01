@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 
 const PATHS = {
+	"Arrow down": "M12 3V20M19 13L12 20L5 13",
 	Coverage: "M2 14L12 19.5L22 14M12 3L22 8.5L12 14L2 8.5L12 3Z",
 	"External link": "M10 4H4V20H20V14M20 11V4H13M20 4L10 14",
 	Information:

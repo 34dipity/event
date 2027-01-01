@@ -53,6 +53,10 @@ test("the first link of a page leads past the header to its title", async () => 
 	const document = await (await fetch(origin)).text();
 	const first = /<body[^>]*><a ([^>]*)>(.*?)<\/a><header/.exec(document);
 	match(first?.[1] ?? "", /href="#page-title"/);
+	match(
+		first?.[2] ?? "",
+		/^<svg [^>]*aria-hidden="true"[^>]*><path d="M12 3V20M19 13L12 20L5 13">/,
+	);
 	strictEqual(plainText(first?.[2]), "本文へ移動");
 });
 
