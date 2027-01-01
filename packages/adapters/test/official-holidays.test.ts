@@ -42,9 +42,13 @@ test("readPublicHolidays names the first line without a day", () => {
 		"2041-1-20",
 		"2041-001-20",
 		"2041-01-2",
+		"2041-01-020",
 		"2041-01-20 ",
 		"2041/01/20",
 		"２０４１-01-20",
+		"2e03-01-20",
+		"2041-+1-20",
+		"2041-01-+2",
 		"2041-00-20",
 		"2041-13-20",
 		"2041-01-00",
@@ -99,6 +103,7 @@ test("readPublicHolidays refuses a year with fewer than ten holidays", () => {
 	const mixed = [...tenDaysOf(2043), ...nineOfTheNextYear, "2043-12-31"];
 	const incomplete: [days: string[], line: number][] = [
 		[["2041-01-20"], 2],
+		[["2041-01-20", "2042-01-20"], 2],
 		[ten.slice(1), 10],
 		[["2041-01-20", ...tenDaysOf(2042)], 2],
 		[[...ten.slice(1), ...tenDaysOf(2042)], 10],

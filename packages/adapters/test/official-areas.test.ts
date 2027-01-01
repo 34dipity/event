@@ -25,6 +25,7 @@ test("readAreaTable names the first line that breaks the form of a list", () => 
 		["", 1, "wrong-header"],
 		["code,name", 1, "wrong-header"],
 		["name,code\n45,星見県\n", 1, "wrong-header"],
+		["Code,Name\n45,星見県\n", 1, "wrong-header"],
 		["code,name,kana\n45,星見県\n", 1, "wrong-header"],
 		["\ncode,name\n45,星見県\n", 1, "wrong-header"],
 		["\uFEFFcode,name\n45,星見県\n", 1, "wrong-header"],
