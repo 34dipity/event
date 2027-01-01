@@ -1,4 +1,4 @@
-import { deepStrictEqual, ok } from "node:assert/strict";
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../src/index.ts";
 import { between } from "./schedule-values.ts";
@@ -46,5 +46,24 @@ test("selectDays refuses a range that is reversed or outside its period", () => 
 	for (const [selectors, reason] of refused) {
 		const made = domain.selectDays(selectors, between(4, 31));
 		deepStrictEqual(made, { ok: false, reason });
+	}
+});
+
+const EVERY = { kind: "weekday" } as const;
+
+test("selectDays lists each weekday of its period", () => {
+	ok("selectDays" in domain);
+	const listed = [
+		["monday", "4 11 18"],
+		["tuesday", "5 12 19"],
+		["wednesday", "6 13 20"],
+		["thursday", "7 14 21"],
+		["friday", "8 15 22"],
+		["saturday", "9 16 23"],
+		["sunday", "10 17"],
+	] as const;
+	for (const [weekday, expected] of listed) {
+		const found = selected([{ ...EVERY, weekday }], between(4, 23));
+		strictEqual(found.join(" "), expected);
 	}
 });

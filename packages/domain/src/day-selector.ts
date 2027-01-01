@@ -1,12 +1,25 @@
 import { type DayNumber, daysBetween } from "./calendar.ts";
 import type { DayRange } from "./schedule.ts";
+import { fallsOn, type Weekday } from "./weekday.ts";
 
 interface RangeSelector extends DayRange {
 	readonly kind: "days";
 }
 
-export type DaySelector = RangeSelector;
+interface WeekdaySelector {
+	readonly kind: "weekday";
+	readonly weekday: Weekday;
+}
 
-export function daysOf(selector: DaySelector): readonly DayNumber[] {
-	return daysBetween(selector.first, selector.last);
+export type DaySelector = RangeSelector | WeekdaySelector;
+
+export function daysOf(
+	selector: DaySelector,
+	period: DayRange,
+): readonly DayNumber[] {
+	if (selector.kind === "days") {
+		return daysBetween(selector.first, selector.last);
+	}
+	const inside = daysBetween(period.first, period.last);
+	return inside.filter((day) => fallsOn(day, selector.weekday));
 }

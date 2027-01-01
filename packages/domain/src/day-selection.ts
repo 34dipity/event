@@ -19,12 +19,13 @@ function selectionRefusal(
 	if (length > LONGEST_PERIOD_IN_DAYS) {
 		return "too-long";
 	}
-	if (!selectors.every(({ first, last }) => first <= last)) {
+	const ranges = selectors.filter((each) => each.kind === "days");
+	if (!ranges.every(({ first, last }) => first <= last)) {
 		return "range-reversed";
 	}
 	const isInside = ({ first, last }: DayRange): boolean =>
 		first >= period.first && last <= period.last;
-	return selectors.every(isInside) ? undefined : "range-outside-period";
+	return ranges.every(isInside) ? undefined : "range-outside-period";
 }
 
 export function selectDays(
@@ -35,7 +36,9 @@ export function selectDays(
 	if (refusal !== undefined) {
 		return refuse(refusal);
 	}
-	const chosen = new Set(selectors.flatMap((selector) => daysOf(selector)));
+	const chosen = new Set(
+		selectors.flatMap((selector) => daysOf(selector, period)),
+	);
 	const inside = daysBetween(period.first, period.last);
 	return accept(inside.filter((day) => chosen.has(day)));
 }
