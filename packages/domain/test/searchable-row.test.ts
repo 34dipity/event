@@ -65,3 +65,30 @@ test("searchable offers every text of the venue and none for an online event", (
 		strictEqual(domain.searchable(row).text.anywhere, expected.anywhere);
 	}
 });
+
+test("searchable offers an area from its prefecture, its city, and its ward", () => {
+	ok("searchable" in domain);
+	const table = areaTableOf(
+		["45", "星見県"],
+		["45100", "青葉野市"],
+		["45102", "青葉野市西区"],
+		["45301", "冬森町"],
+		["45302", "星見県町"],
+		["46", "海辺都"],
+		["46101", "若葉区"],
+	);
+	const paths: [area: string, texts: string[]][] = [
+		["45", ["星見県"]],
+		["45100", ["星見県青葉野市", "青葉野市"]],
+		["45102", ["星見県青葉野市西区", "青葉野市西区", "西区"]],
+		["45301", ["星見県冬森町", "冬森町"]],
+		["45302", ["星見県星見県町", "星見県町"]],
+		["46101", ["海辺都若葉区", "若葉区"]],
+	];
+	for (const [area, texts] of paths) {
+		const row = rowWith({ attendance: visitIn(area) }, table);
+		const expected = domain.searchText([], texts);
+		strictEqual(domain.searchable(row).text.fromStart, expected.fromStart);
+	}
+	strictEqual(domain.searchable(rowWith({})).text.fromStart, "");
+});
