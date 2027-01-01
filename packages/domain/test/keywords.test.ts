@@ -18,6 +18,23 @@ test("keywords splits a query at each blank and folds every word", () => {
 	}
 });
 
+test("keywords ends a word at each bracket and at each quotation mark", () => {
+	ok("keywords" in domain);
+	const signs = '()[]{}（）［］｛｝「」｢｣『』【】〔〕〈〉《》〝〟"“”＂';
+	for (const sign of signs) {
+		deepStrictEqual(domain.keywords(`ソラ${sign}市`), ["そら", "市"]);
+	}
+	const queries: [query: string, words: string[]][] = [
+		["ソラ館（星見県冬森町）", ["そら館", "星見県冬森町"]],
+		["「ソラ」と『星』の市", ["そら", "と", "星", "の市"]],
+		["（「”【", []],
+		["Café d'Or d’Or", ["cafe", "dor"]],
+	];
+	for (const [query, words] of queries) {
+		deepStrictEqual(domain.keywords(query), words);
+	}
+});
+
 test("keywords drops a word that holds neither a letter nor a digit", () => {
 	ok("keywords" in domain);
 	const queries: [query: string, words: string[]][] = [
