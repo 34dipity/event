@@ -1,4 +1,4 @@
-import { match, strictEqual } from "node:assert/strict";
+import { deepStrictEqual, match, strictEqual } from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -17,19 +17,13 @@ function workflows(...paths: string[]): {
 	return { status: gate.status, output: gate.stdout + gate.stderr };
 }
 
-test("the hosted checks run every check recipe", () => {
+test("the hosted checks run the fast gates and the build alone", () => {
 	const hosted = readFileSync(
 		new URL(".github/workflows/checks.yml", root),
 		"utf8",
 	);
-	for (const recipe of [
-		"check",
-		"check-build",
-		"check-sweeps",
-		'check-mutation "origin/\\$GITHUB_BASE_REF"',
-	]) {
-		match(hosted, new RegExp(`^ +run: mise x -- just ${recipe}$`, "m"));
-	}
+	const calls = [...hosted.matchAll(/\bjust (.+)$/gm)].map(([, call]) => call);
+	deepStrictEqual(calls, ["check", "check-build"]);
 });
 
 test("the workflow gate accepts the workflows of the repository", () => {
