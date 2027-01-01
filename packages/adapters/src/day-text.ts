@@ -7,9 +7,9 @@ export interface DayParts {
 	readonly weekday: string;
 }
 
-export function dayParts(held: DayNumber, seen: DayNumber): DayParts {
+function partsAfter(seenYear: number | undefined, held: DayNumber): DayParts {
 	const { year, month, day } = civilDate(held);
-	const shownYear = year === civilDate(seen).year ? "" : `${year}年`;
+	const shownYear = year === seenYear ? "" : `${year}年`;
 	return {
 		month: `${shownYear}${month}月`,
 		day: `${day}`,
@@ -17,7 +17,18 @@ export function dayParts(held: DayNumber, seen: DayNumber): DayParts {
 	};
 }
 
-export function dayText(held: DayNumber, seen: DayNumber): string {
-	const { month, day, weekday } = dayParts(held, seen);
+export function dayParts(day: DayNumber, seen: DayNumber): DayParts {
+	return partsAfter(civilDate(seen).year, day);
+}
+
+export function dayPartsWithYear(day: DayNumber): DayParts {
+	return partsAfter(undefined, day);
+}
+
+export function withWeekday({ month, day, weekday }: DayParts): string {
 	return `${month}${day}${weekday}`;
+}
+
+export function dayText(day: DayNumber, seen: DayNumber): string {
+	return withWeekday(dayParts(day, seen));
 }
