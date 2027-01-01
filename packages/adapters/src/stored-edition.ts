@@ -1,7 +1,11 @@
-import type { CatalogFailure, Edition } from "@event/application";
+import type {
+	CatalogFailure,
+	Edition,
+	PublishedEvent,
+} from "@event/application";
 import type { Result, Row } from "@event/domain";
 import type { FilePath } from "./file-path.ts";
-import type { Manifest } from "./manifest.ts";
+import type { IndexEntry, IndexPart, Manifest } from "./manifest.ts";
 import { type ReadFile, storedContent } from "./stored-file.ts";
 
 type Answer<Value> = Promise<Result<Value, CatalogFailure>>;
@@ -36,14 +40,37 @@ async function joinedRows(
 	return { ok: true, value: rows };
 }
 
+async function publishedEvent(
+	read: ReadFile,
+	entry: IndexEntry | undefined,
+): Answer<PublishedEvent> {
+	if (entry === undefined) {
+		return { ok: true, value: { kind: "unknown" } };
+	}
+	const document = await storedContent(read, entry.path);
+	return document.ok
+		? { ok: true, value: { kind: "document", document: document.value } }
+		: document;
+}
+
 export function storedEdition(read: ReadFile, manifest: Manifest): Edition {
-	const { publishedAt, months, areas } = manifest;
+	const { publishedAt, months, areas, index } = manifest;
 	const shards = new Map(months.map((month) => [month.first, month.shards]));
+	const partAt = keeping((path: FilePath<IndexPart>) =>
+		storedContent(read, path),
+	);
 	return {
 		publishedAt,
 		months: months.map(({ first }) => first),
 		areas,
 		rows: keeping((month) => joinedRows(read, shards.get(month) ?? [])),
-		event: async () => ({ ok: true, value: { kind: "unknown" } }),
+		event: async (id) => {
+			const path = index[id.charAt(0)];
+			if (path === undefined) {
+				return publishedEvent(read, undefined);
+			}
+			const part = await partAt(path);
+			return part.ok ? publishedEvent(read, part.value[id]) : part;
+		},
 	};
 }

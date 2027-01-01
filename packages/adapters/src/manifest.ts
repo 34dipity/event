@@ -2,7 +2,7 @@ import type { EventDocument } from "@event/application";
 import type { DayNumber, Instant, NamedArea, Row } from "@event/domain";
 import type { FilePath } from "./file-path.ts";
 
-interface IndexEntry {
+export interface IndexEntry {
 	readonly kind: "document";
 	readonly path: FilePath<EventDocument>;
 }

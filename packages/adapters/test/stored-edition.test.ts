@@ -62,6 +62,41 @@ test("an edition reads a month again after a failure and for a request beside", 
 	strictEqual(store.readsSinceLastTime(), "shards shards");
 });
 
+test("an edition gives back each document and knows no other event", async () => {
+	ok("storedCatalog" in adapters);
+	const content = contentOf(sampleEvents());
+	const edition = await keptEdition(await storeWith(content));
+	for (const document of content.documents) {
+		const event = accepted(await edition.event(document.record.id));
+		const expected = { kind: "document", document: presentFields(document) };
+		deepStrictEqual(event, expected);
+	}
+	for (const id of ["k00000000000", "a00000000000"]) {
+		const event = accepted(await edition.event(known(eventId(id))));
+		deepStrictEqual(event, { kind: "unknown" });
+	}
+});
+
+test("an edition reads a part of its index once and keeps no document", async () => {
+	ok("storedCatalog" in adapters);
+	const store = await storeWith(contentOf(sampleEvents()));
+	const edition = await keptEdition(store);
+	store.readsSinceLastTime();
+	const steps = [
+		["k3v9x0m2p7qd", "index events"],
+		["k3v9x0m2p7qd", "events"],
+		["k8d2y5jq1stb", "events"],
+		["r5b0g9k4ydwj", "index events"],
+		["k3v9x0m2p7qd", "events"],
+		["k00000000000", ""],
+		["a00000000000", ""],
+	] as const;
+	for (const [id, reads] of steps) {
+		accepted(await edition.event(known(eventId(id))));
+		strictEqual(store.readsSinceLastTime(), reads);
+	}
+});
+
 test("an edition without an event gives its time and lists nothing", async () => {
 	ok("storedCatalog" in adapters);
 	const edition = await keptEdition(await storeWith(contentOf([])));
