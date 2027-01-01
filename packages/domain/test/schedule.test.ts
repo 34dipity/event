@@ -167,7 +167,7 @@ test("dated refuses an empty list and a repeated occurrence", () => {
 });
 
 function span(first: number, last: number, closed: number[] = []): domain.Span {
-	const times = { start: at(10), end: at(18), status: scheduled };
+	const times = { ...basic, start: at(10), end: at(18) };
 	return {
 		first: day(first),
 		last: day(last),
@@ -207,6 +207,23 @@ test("spanning turns a shorter span into an occurrence for each open day", () =>
 	const single = domain.spanning(span(20_800, 20_800));
 	ok(single.ok && single.value.kind === "dated");
 	strictEqual(single.value.occurrences.length, 1);
+});
+
+test("spanning keeps the last entry time of a span", () => {
+	ok("spanning" in domain);
+	const lastEntry = at(17, 30);
+	const run = domain.spanning({ ...span(20_800, 20_807), lastEntry });
+	ok(run.ok && run.value.kind === "run");
+	strictEqual(run.value.lastEntry, lastEntry);
+	const short = domain.spanning({ ...span(20_800, 20_801), lastEntry });
+	ok(short.ok && short.value.kind === "dated");
+	const entries = short.value.occurrences.map((each) => each.lastEntry);
+	deepStrictEqual(entries, [lastEntry, lastEntry]);
+	const late = { ...span(20_800, 20_807), lastEntry: at(18, 1) };
+	const refused = { ok: false, reason: "last-entry-after-end" };
+	deepStrictEqual(domain.spanning(late), refused);
+	const shut = { ...span(20_800, 20_800, [20_800]), lastEntry: at(19) };
+	deepStrictEqual(domain.spanning(shut), { ok: false, reason: "no-open-day" });
 });
 
 test("spanning refuses a span that no schedule can hold", () => {

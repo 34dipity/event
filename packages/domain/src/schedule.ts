@@ -143,12 +143,10 @@ export function dated(
 	return accept(gather(ordered));
 }
 
-export interface Span {
+export interface Span extends Hours {
 	readonly first: DayNumber;
 	readonly last: DayNumber;
 	readonly closed: readonly DayNumber[];
-	readonly start: MinuteOfDay | undefined;
-	readonly end: MinuteOfDay | undefined;
 	readonly status: Status;
 }
 
@@ -176,16 +174,12 @@ function spanRefusal(span: Span, days: number): SpanRefusal | undefined {
 	if (new Set(span.closed).size < span.closed.length) {
 		return "closed-day-repeated";
 	}
-	const lastEntry = undefined;
-	return span.closed.length === days
-		? "no-open-day"
-		: timeRefusal({ start: span.start, end: span.end, lastEntry });
+	return span.closed.length === days ? "no-open-day" : timeRefusal(span);
 }
 
 function sessions(span: Span): Occurrence[] {
-	const { start, end } = span;
+	const { start, end, lastEntry } = span;
 	const status = copied(span.status);
-	const lastEntry = undefined;
 	const made: Occurrence[] = [];
 	for (let value: number = span.first; value <= span.last; value += 1) {
 		const day = dayNumber(value);
@@ -211,11 +205,12 @@ export function spanning(span: Span): Result<Schedule, SpanRefusal> {
 	if (days < SHORTEST_RUN_IN_DAYS) {
 		return eachOpenDay(span);
 	}
-	const { first, last, start, end } = span;
+	const { first, last, start, end, lastEntry } = span;
 	const status = copied(span.status);
 	const closed = [...span.closed].sort((left, right) => left - right);
 	const kind = "run";
-	const made: Run = assume({ kind, first, last, closed, start, end, status });
+	const period = { first, last, closed };
+	const made: Run = assume({ kind, ...period, start, end, lastEntry, status });
 	return accept(made);
 }
 
