@@ -4,7 +4,7 @@
 	"ignoreDependencies": ["@biomejs/biome"],
 	"workspaces": {
 		".": {
-			"entry": ["test/gates/*.test.ts"],
+			"entry": ["test/gates/*.test.ts", "test/gates/deadline.ts"],
 			"project": ["test/gates/*.ts"]
 		},
 		"apps/web": {
