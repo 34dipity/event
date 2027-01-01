@@ -36,3 +36,22 @@ test("addressKey drops a fragment unless a slash or an exclamation mark starts i
 		}
 	}
 });
+
+test("addressKey decodes the escapes of letters, digits, and four signs alone", () => {
+	ok("addressKey" in domain);
+	const letters = "abcdefghijklmnopqrstuvwxyz";
+	const decoded = `${letters}${letters.toUpperCase()}0123456789-._~`;
+	const inEachPart = (shown: string): string =>
+		`https://market.example/a${shown}?b${shown}=${shown}#/${shown}`;
+	for (let byte = 0; byte < 256; byte += 1) {
+		const sign = String.fromCharCode(byte);
+		const escaped = `%${byte.toString(16).padStart(2, "0")}`;
+		const capital = escaped.toUpperCase();
+		const key = inEachPart(decoded.includes(sign) ? sign : capital);
+		strictEqual(keyOf(inEachPart(escaped)), key);
+		strictEqual(keyOf(inEachPart(capital)), key);
+	}
+	strictEqual(keyOf("https://a.b/%61%2Db%eF%Ef"), "https://a.b/a-b%EF%EF");
+	strictEqual(keyOf("https://a.b/%25%34%31"), "https://a.b/%2541");
+	strictEqual(keyOf("https://a.b/%2541"), "https://a.b/%2541");
+});
