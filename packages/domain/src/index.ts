@@ -48,6 +48,7 @@ export {
 	type EventRefusal,
 	eventRecord,
 } from "./event-record.ts";
+export { type FoldedText, foldedText } from "./folded-text.ts";
 export {
 	type DayHours,
 	type DayHoursFields,
@@ -73,6 +74,7 @@ export {
 	permission,
 	permittedUses,
 } from "./image.ts";
+export { keywords } from "./keywords.ts";
 export type { Licence } from "./licence.ts";
 export { type MinuteOfDay, minuteOfDay } from "./minute-of-day.ts";
 export { type Names, names } from "./names.ts";
@@ -103,6 +105,7 @@ export {
 	meets,
 	type Schedule,
 } from "./schedule.ts";
+export { findsEvery, type SearchText, searchText } from "./search-text.ts";
 export {
 	type DisplayBasis,
 	type Source,
