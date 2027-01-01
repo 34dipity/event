@@ -493,10 +493,24 @@ test("spanning refuses two open days that start at one instant", () => {
 	]);
 });
 
-function opens(schedule: domain.Schedule, on: number): boolean {
-	if (schedule.kind === "dated") {
-		return schedule.occurrences.some((each) => each.day === on);
+test("meets finds one occurrence of a list inside the range", () => {
+	ok("meets" in domain);
+	const made = domain.dated([held(20_827, at(19)), held(20_830, at(19))]);
+	ok(made.ok);
+	const cases: [boolean, domain.DayRange][] = [
+		[false, between(20_820, 20_826)],
+		[true, between(20_826, 20_828)],
+		[false, between(20_828, 20_829)],
+		[true, between(20_830, 20_831)],
+		[false, between(20_831, 20_840)],
+		[true, between(20_820, 20_840)],
+	];
+	for (const [expected, range] of cases) {
+		strictEqual(domain.meets(made.value, range), expected);
 	}
+});
+
+function opens(schedule: domain.Spanned, on: number): boolean {
 	const inside = on >= schedule.firstDay && on <= schedule.lastDay;
 	const shut = schedule.closedDays ?? [];
 	return inside && !shut.some((closed) => closed === on);
