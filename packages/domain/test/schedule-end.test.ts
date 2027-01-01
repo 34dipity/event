@@ -13,7 +13,6 @@ import {
 	spanned,
 } from "./schedule-values.ts";
 
-const moved = { start: at(19), previous: [moment(20_700)] };
 const OTHERS: readonly domain.Status[] = [
 	"scheduled",
 	"cancelled",
@@ -41,6 +40,7 @@ test("hasEnded waits until the last day of a schedule has passed", () => {
 
 function once(on: number, status: domain.Status): domain.Occurrence {
 	const fields = { ...basic, key: key(`on-${on}`), day: day(on), status };
+	const moved = { start: at(19), previous: [moment(20_700)] };
 	const made = domain.occurrence({ ...fields, ...moved });
 	ok(made.ok);
 	return made.value;
