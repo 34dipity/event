@@ -1,7 +1,7 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../../src/index.ts";
-import { basic, day, span } from "../schedule-values.ts";
+import { basic, day, key, span } from "../schedule-values.ts";
 
 interface Input {
 	readonly last: number;
@@ -64,7 +64,8 @@ function found({ last, usual, on, own, shut }: Input): string {
 		return made.reason;
 	}
 	const listed = domain.openDays(made.value).map((each) => {
-		const one = domain.occurrence({ ...basic, ...each });
+		const name = key(`day-${each.day}`);
+		const one = domain.occurrence({ ...basic, ...each, key: name });
 		ok(one.ok);
 		return one.value;
 	});

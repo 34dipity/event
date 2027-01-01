@@ -23,6 +23,10 @@ export function at(hour: number, minute = 0): domain.MinuteOfDay {
 	return known(domain.minuteOfDay(hour, minute));
 }
 
+export function key(text: string): domain.OccurrenceKey {
+	return known(domain.occurrenceKey(text));
+}
+
 const scheduled: domain.Status = { kind: "scheduled" };
 
 export const basic = {
@@ -34,8 +38,10 @@ export const basic = {
 export function held(
 	on: number,
 	start?: domain.MinuteOfDay,
+	name = `${on}-${start ?? "untimed"}`,
 ): domain.Occurrence {
-	return accepted(domain.occurrence({ ...basic, day: day(on), start }));
+	const fields = { ...basic, key: key(name), day: day(on), start };
+	return accepted(domain.occurrence(fields));
 }
 
 export function hours(

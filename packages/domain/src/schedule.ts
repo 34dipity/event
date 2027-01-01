@@ -2,6 +2,7 @@ import { assume, type Brand } from "./brand.ts";
 import { type DayNumber, daysFrom } from "./calendar.ts";
 import { type Hours, type TimeRefusal, timeRefusal } from "./hours.ts";
 import { MINUTES_IN_A_DAY, type MinuteOfDay } from "./minute-of-day.ts";
+import type { OccurrenceKey } from "./occurrence-key.ts";
 import { accept, type Result, refuse } from "./result.ts";
 
 export interface Moment {
@@ -28,6 +29,7 @@ export interface DayHoursFields extends Hours {
 export type DayHours = Brand<DayHoursFields, "DayHours">;
 
 export interface OccurrenceFields extends DayHoursFields {
+	readonly key: OccurrenceKey;
 	readonly status: Status;
 }
 
@@ -52,9 +54,10 @@ export function occurrence(
 	if (refusal !== undefined) {
 		return refuse(refusal);
 	}
-	const { day, start, end, lastEntry } = fields;
+	const { key, day, start, end, lastEntry } = fields;
 	const status = copied(fields.status);
-	const made: Occurrence = assume({ day, start, end, lastEntry, status });
+	const times = { day, start, end, lastEntry };
+	const made: Occurrence = assume({ key, ...times, status });
 	return accept(made);
 }
 

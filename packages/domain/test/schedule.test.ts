@@ -18,6 +18,7 @@ import {
 	day,
 	held,
 	hours,
+	key,
 	reasonOf,
 	span,
 	spanned,
@@ -58,11 +59,12 @@ test("minuteOfDay returns a zero without a sign", () => {
 	strictEqual(domain.minuteOfDay(0, -0), 0);
 });
 
-test("occurrence keeps its day, its times, and its status", () => {
+test("occurrence keeps its key, its day, its times, and its status", () => {
 	ok("occurrence" in domain);
 	const replaced = { day: day(20_827), start: at(19) };
 	const fields: domain.OccurrenceFields = {
 		...basic,
+		key: key("first-night"),
 		day: day(20_834),
 		start: at(19),
 		end: at(19, 30),
@@ -78,7 +80,7 @@ test("occurrence keeps its day, its times, and its status", () => {
 
 test("occurrence refuses an end that is not after its start", () => {
 	ok("occurrence" in domain);
-	const base = { ...basic, day: day(20_827) };
+	const base = { ...basic, key: key("a"), day: day(20_827) };
 	const reasons = [
 		domain.occurrence({ ...base, start: at(17), end: at(17) }),
 		domain.occurrence({ ...base, start: at(17), end: at(10) }),
@@ -97,7 +99,8 @@ test("occurrence refuses an end that is not after its start", () => {
 
 test("occurrence keeps a last entry time between its start and its end", () => {
 	ok("occurrence" in domain);
-	const base = { ...basic, day: day(20_827), start: at(10), end: at(18) };
+	const times = { start: at(10), end: at(18) };
+	const base = { ...basic, key: key("a"), day: day(20_827), ...times };
 	const fields = { ...base, lastEntry: at(17, 30) };
 	deepStrictEqual(domain.occurrence(fields), { ok: true, value: fields });
 	ok(domain.occurrence({ ...base, lastEntry: at(18) }).ok);
@@ -197,7 +200,7 @@ test("dayHours and occurrence agree on every combination of times", () => {
 	);
 	for (const fields of all) {
 		const listed = domain.dayHours(fields);
-		const one = domain.occurrence({ ...basic, ...fields });
+		const one = domain.occurrence({ ...basic, key: key("a"), ...fields });
 		strictEqual(reasonOf(listed), reasonOf(one));
 	}
 });
@@ -484,7 +487,7 @@ test("a schedule keeps its status when its input changes later", () => {
 	const replaced = { day: day(20_790), start: at(10) };
 	const status: domain.Status = { kind: "rescheduled", replaced };
 	const kept = structuredClone(status);
-	const now = { day: day(20_834), start: at(19) };
+	const now = { key: key("a"), day: day(20_834), start: at(19) };
 	const one = domain.occurrence({ ...basic, ...now, status });
 	const run = spanned({ ...span(20_800, 20_807), status });
 	Object.assign(replaced, { day: day(20_000) });
