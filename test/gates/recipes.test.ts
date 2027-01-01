@@ -14,5 +14,9 @@ function prerequisites(recipe: string): string[] {
 }
 
 test("check runs every fast gate", () => {
-	deepStrictEqual(prerequisites("check"), ["toml-format", "typos"]);
+	deepStrictEqual(prerequisites("check"), [
+		"toml-format",
+		"typos",
+		"typecheck",
+	]);
 });
