@@ -14,7 +14,11 @@ import {
 
 type AreaListRefusal = FormRefusal | "not-a-code" | AreaTableRefusal;
 
-const FORM = { keyIn: area, keyRefusal: "not-a-code" } as const;
+const FORM = {
+	header: "code,name",
+	keyIn: area,
+	keyRefusal: "not-a-code",
+} as const;
 
 export function readAreaTable(
 	text: string,

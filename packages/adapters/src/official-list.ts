@@ -5,7 +5,13 @@ export interface ListProblem<Reason> {
 	readonly reason: Reason;
 }
 
-export type FormRefusal = `name-${LineRefusal}`;
+export type FormRefusal =
+	| "wrong-header"
+	| "line-feed-missing"
+	| "quotation-mark"
+	| "not-two-fields"
+	| `name-${LineRefusal}`
+	| "no-entry";
 
 export interface Entry<Key> {
 	readonly line: number;
@@ -13,7 +19,10 @@ export interface Entry<Key> {
 	readonly name: Line;
 }
 
+type Entries<Key> = readonly [Entry<Key>, ...Entry<Key>[]];
+
 interface ListForm<Key, KeyRefusal> {
+	readonly header: string;
 	readonly keyIn: (field: string) => Key | undefined;
 	readonly keyRefusal: KeyRefusal;
 }
@@ -27,11 +36,25 @@ export function refusedAt<Reason extends string>(
 	return { ok: false, reason: { line: at, reason } };
 }
 
+function rowRefusal(row: string): FormRefusal | undefined {
+	if (!row.endsWith("\n")) {
+		return "line-feed-missing";
+	}
+	if (row.includes('"')) {
+		return "quotation-mark";
+	}
+	return row.split(",").length === 2 ? undefined : "not-two-fields";
+}
+
 function entryIn<Key, KeyRefusal extends string>(
 	row: string,
 	at: number,
 	{ keyIn, keyRefusal }: ListForm<Key, KeyRefusal>,
 ): Result<Entry<Key>, ListProblem<FormRefusal | KeyRefusal>> {
+	const refusal = rowRefusal(row);
+	if (refusal !== undefined) {
+		return refusedAt(at, refusal);
+	}
 	const comma = row.indexOf(",");
 	const key = keyIn(row.slice(0, comma));
 	if (key === undefined) {
@@ -46,8 +69,11 @@ function entryIn<Key, KeyRefusal extends string>(
 export function readEntries<Key, KeyRefusal extends string>(
 	text: string,
 	form: ListForm<Key, KeyRefusal>,
-): Result<readonly Entry<Key>[], ListProblem<FormRefusal | KeyRefusal>> {
-	const [, ...rows] = text.split(AFTER_A_LINE_FEED);
+): Result<Entries<Key>, ListProblem<FormRefusal | KeyRefusal>> {
+	const [header, ...rows] = text.split(AFTER_A_LINE_FEED);
+	if (header !== `${form.header}\n`) {
+		return refusedAt(1, "wrong-header");
+	}
 	const entries: Entry<Key>[] = [];
 	for (const [index, row] of rows.entries()) {
 		const read = entryIn(row, index + 2, form);
@@ -56,5 +82,8 @@ export function readEntries<Key, KeyRefusal extends string>(
 		}
 		entries.push(read.value);
 	}
-	return { ok: true, value: entries };
+	const [first, ...others] = entries;
+	return first === undefined
+		? refusedAt(1, "no-entry")
+		: { ok: true, value: [first, ...others] };
 }
