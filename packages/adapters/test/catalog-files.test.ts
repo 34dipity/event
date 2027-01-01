@@ -1,6 +1,8 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { test } from "node:test";
-import { type EventFields, eventRecord, line } from "@event/domain";
+import { gzipSync } from "node:zlib";
+import { type EventFields, eventRecord, type Line, line } from "@event/domain";
 import { sampleEvents } from "@event/samples";
 import { assert, asyncProperty, shuffledSubarray } from "fast-check";
 import * as adapters from "../src/index.ts";
@@ -48,6 +50,30 @@ test("a shard holds at most 200 rows in the order of the month", async () => {
 		const { texts } = await adapters.catalogFiles(content);
 		deepStrictEqual(shardsIn(texts), shardsIn(expectedFiles(content, ends)));
 	}
+});
+
+function irregularLine(seed: string): Line {
+	const digest = createHash("sha256").update(seed).digest();
+	const ideographs = Array.from(digest, (byte) => 0x4e00 + byte);
+	return accepted(line(String.fromCodePoint(...ideographs)));
+}
+
+test("a full shard of long texts stays below 150 KB after gzip", async () => {
+	ok("catalogFiles" in adapters);
+	const records = copiesOfOneEvent(200).map((record) => {
+		const fields: EventFields = record;
+		const name = irregularLine(`name of ${record.id}`);
+		const aliases = ["first", "second", "third", "fourth"].map((place) =>
+			irregularLine(`${place} alias of ${record.id}`),
+		);
+		return accepted(eventRecord({ ...fields, name, aliases }));
+	});
+	const { texts } = await adapters.catalogFiles(contentOf(records));
+	const [path, ...others] = shardsIn(texts);
+	deepStrictEqual(others, []);
+	const shard = Buffer.from(known(texts.get(known(path))));
+	ok(shard.length > 150_000);
+	ok(gzipSync(shard).length < 150_000);
 });
 
 test("the order of the records changes no byte of the files", async () => {
