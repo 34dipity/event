@@ -179,6 +179,7 @@ const CHECKED_FACTS: [plain: string, checked: string][] = [
 	["readonly [d.Category, ...d.Category[]]", "Categories"],
 	["{ kind: 'permission'; uses: readonly d.ImageUse[] }", "Permission"],
 	["readonly [d.Source, ...d.Source[]]", "Sources"],
+	["readonly d.NamedArea[]", "AreaTable"],
 ];
 
 test("the type check refuses a plain value as each checked fact", () => {
@@ -192,7 +193,7 @@ test("the type check refuses a plain value as each checked fact", () => {
 	]);
 	const lines = [...result.matchAll(/\((\d+),\d+\): error/g)];
 	const found = lines.map((line) => line[1]).join(" ");
-	strictEqual(found, "2 3 4 5 6 7 8 9 10 11 12 13");
+	strictEqual(found, "2 3 4 5 6 7 8 9 10 11 12 13 14");
 });
 
 test("the type check accepts each checked fact as its plain value", () => {
@@ -274,6 +275,8 @@ const PARTS: [fact: string, part: string, ...refused: string[]][] = [
 	["d.Source", "attribution", "string", "undefined"],
 	["d.Source", "processed", "string", "undefined"],
 	["d.Source", "checkedAt", "number"],
+	["d.NamedArea", "area", "string", "undefined"],
+	["d.NamedArea", "name", "string", "undefined"],
 ];
 
 const COMPARED_AREAS = [
@@ -281,6 +284,8 @@ const COMPARED_AREAS = [
 	"(held: string): Parameters<typeof d.contains>[1] => held",
 	"(held: ReadonlyMap<string, d.Area>): Parameters<typeof d.contains>[2] => held",
 	"(held: ReadonlyMap<d.Area, string>): Parameters<typeof d.contains>[2] => held",
+	"(held: string): Parameters<typeof d.areaPath>[0] => held",
+	"(held: d.NamedArea[]): Parameters<typeof d.areaPath>[1] => held",
 ];
 
 test("the type check refuses a plain value in the place of a checked one", () => {
