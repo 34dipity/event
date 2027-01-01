@@ -77,12 +77,17 @@ export function areaTable(
 export function areaPath(
 	area: Area,
 	table: AreaTable,
-): readonly NamedArea[] | undefined {
+): readonly [NamedArea, ...NamedArea[]] | undefined {
 	const held = table.find((each) => each.area === area);
 	if (held === undefined) {
 		return undefined;
 	}
-	const city = WARD_OF_A_CITY.test(held.name) ? cityOf(held, table) : held;
-	const path = new Set([prefectureOf(held, table), city, held]);
-	return [...path].filter((each) => each !== undefined);
+	const isWard = WARD_OF_A_CITY.test(held.name);
+	const city = isWard ? cityOf(held, table) : undefined;
+	const [prefecture = held, ...below] = new Set([
+		prefectureOf(held, table) ?? held,
+		city ?? held,
+		held,
+	]);
+	return [prefecture, ...below];
 }
