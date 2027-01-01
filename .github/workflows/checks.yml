@@ -40,6 +40,8 @@ jobs:
         run: mise x -- just check-build
       - name: Sweep the input spaces that the fast gates sample
         run: mise x -- just check-sweeps
+      - name: Require the domain tests to detect every mutant
+        run: mise x -- just check-mutation "origin/$GITHUB_BASE_REF"
   gate:
     name: Checks
     if: always()
