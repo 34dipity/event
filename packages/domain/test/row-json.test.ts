@@ -1,6 +1,8 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
+import { assert, integer, property } from "fast-check";
 import * as domain from "../src/index.ts";
+import { eventsOfEveryKind } from "./arbitrary-event.ts";
 import { chargeOf, lineOf } from "./checked-values.ts";
 import {
 	areaTableOf,
@@ -117,4 +119,15 @@ test("a row of each kind answers the same after a journey as JSON", () => {
 		strictEqual(new Set(over).size, 2);
 		checkRestored(event, days);
 	}
+});
+
+test("generated rows of every kind keep their facts as JSON", async () => {
+	ok("rowOf" in domain);
+	const check = (events: domain.EventFields[], today: number): void => {
+		for (const event of events) {
+			checkRestored(event, [today]);
+		}
+	};
+	const todays = integer({ min: 0, max: 120 });
+	await assert(property(eventsOfEveryKind(), todays, check));
 });
