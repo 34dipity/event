@@ -1,3 +1,5 @@
+campaign_inputs := "packages/domain test/gates/mutation-report.ts stryker.config.json justfile mise.toml mise.lock pnpm-lock.yaml"
+
 default:
     @just --list
 
@@ -16,6 +18,10 @@ check-sweeps:
 mutation *files:
     stryker run {{ if files == "" { "" } else { "--mutate " + replace(files, " ", ",") } }}
     node test/gates/mutation-report.ts reports/mutation/mutation.json {{ files }}
+
+# Run the mutation campaign unless the base revision holds the same inputs.
+check-mutation base:
+    git diff --quiet {{ quote(base + "...") }} -- {{ campaign_inputs }} || just mutation
 
 # Check the formatting of TOML files.
 toml-format:
