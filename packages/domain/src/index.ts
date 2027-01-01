@@ -42,6 +42,7 @@ export {
 	type ChargeFields,
 	charge,
 } from "./charge.ts";
+export { type Conditions, satisfies } from "./conditions.ts";
 export { dailyEntries } from "./daily-entries.ts";
 export { type Dated, type DatedRefusal, dated } from "./dated.ts";
 export { type DaysDescription, describeDays } from "./day-description.ts";
@@ -126,6 +127,7 @@ export {
 } from "./schedule.ts";
 export { eventCount, type Scheduled } from "./scheduled.ts";
 export { findsEvery, type SearchText, searchText } from "./search-text.ts";
+export { type SearchableRow, searchable } from "./searchable-row.ts";
 export {
 	type DisplayBasis,
 	type Source,

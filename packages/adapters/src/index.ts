@@ -12,6 +12,8 @@ export { dayEntryText, runEntryText } from "./entry-text.ts";
 export { hoursText } from "./hours-text.ts";
 export { laterDaysText } from "./later-days-text.ts";
 export { modeText } from "./mode-text.ts";
+export { readAreaTable } from "./official-areas.ts";
+export { readPublicHolidays } from "./official-holidays.ts";
 export { periodText, periodTextWithYear } from "./period-text.ts";
 export { type PlaceParts, placeParts } from "./place-parts.ts";
 export { priceSummaryText } from "./price-text.ts";
