@@ -5,6 +5,8 @@ import {
 	type Attendance,
 	area,
 	type NamedArea,
+	type Row,
+	type Venue,
 	venue,
 } from "@event/domain";
 import * as adapters from "../src/index.ts";
@@ -25,17 +27,58 @@ function pathOf(...names: [code: string, name: string][]): NamedArea[] {
 	}));
 }
 
-test("placeParts puts the prefecture and the last area behind the venue", () => {
-	ok("placeParts" in adapters);
-	const gallery = accepted(
+function venueIn(code: string, name: string): Venue {
+	return accepted(
 		venue({
-			name: text("青葉ギャラリー"),
+			name: text(name),
 			space: text("2階"),
 			address: undefined,
-			area: areaOf("45102"),
+			area: areaOf(code),
 			aliases: [],
 		}),
 	);
+}
+
+test("placeParts writes a place in Tokyo and one in Yokohama", () => {
+	ok("placeParts" in adapters);
+	const gallery = venueIn("13113", "青葉ギャラリー");
+	const hall = venueIn("13101", "丸の内ホール");
+	const harbor = venueIn("14103", "みなと展示場");
+	const places: [Pick<Row, "attendance" | "areas">, adapters.PlaceParts][] = [
+		[
+			{
+				attendance: { mode: "onsite", venue: gallery },
+				areas: pathOf(["13", "東京都"], ["13113", "渋谷区"]),
+			},
+			{ name: "青葉ギャラリー", area: "（東京都渋谷区）" },
+		],
+		[
+			{
+				attendance: { mode: "mixed", venue: hall },
+				areas: pathOf(["13", "東京都"], ["13101", "千代田区"]),
+			},
+			{ name: "丸の内ホール", area: "（東京都千代田区）と配信" },
+		],
+		[
+			{
+				attendance: { mode: "onsite", venue: harbor },
+				areas: pathOf(
+					["14", "神奈川県"],
+					["14100", "横浜市"],
+					["14103", "横浜市西区"],
+				),
+			},
+			{ name: "みなと展示場", area: "（神奈川県横浜市西区）" },
+		],
+	];
+	for (const [place, parts] of places) {
+		deepStrictEqual(adapters.placeParts(place), parts);
+	}
+});
+
+test("placeParts puts the prefecture and the last area behind the venue", () => {
+	ok("placeParts" in adapters);
+	const gallery = venueIn("45102", "青葉ギャラリー");
 	const streams: Record<Exclude<Attendance["mode"], "online">, string> = {
 		onsite: "",
 		mixed: "と配信",

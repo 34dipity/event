@@ -40,6 +40,9 @@ test("priceSummaryText puts a comma before every three digits of an amount", () 
 		const others = { kind: "amountAndOthers", amount } as const;
 		strictEqual(adapters.priceSummaryText(others), `${shown}ほか`);
 	}
+	const amount = known(yen(1400));
+	const lowest = { kind: "amountAndOthers", amount } as const;
+	strictEqual(adapters.priceSummaryText(lowest), "1,400円ほか");
 });
 
 function chargeOf(

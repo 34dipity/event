@@ -66,6 +66,16 @@ test("earlierPeriodTexts gives each earlier period with what it states", () => {
 	);
 });
 
+test("earlierPeriodTexts gives both days of a period that moved", () => {
+	ok("earlierPeriodTexts" in adapters);
+	const previous = [period("2027-01-08", "2027-03-28")];
+	const parts = { status: "rescheduled", previous } as const;
+	const spring = span("2027-01-15", "2027-04-04", parts);
+	deepStrictEqual(adapters.earlierPeriodTexts(spring, on("2027-01-02")), [
+		"変更前: 1月8日（金）〜3月28日（日）",
+	]);
+});
+
 test("earlierMomentTexts gives each earlier day with the start that it had", () => {
 	ok("earlierMomentTexts" in adapters);
 	const previous: Moment[] = [
