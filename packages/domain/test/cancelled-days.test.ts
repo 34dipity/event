@@ -3,11 +3,13 @@ import { test } from "node:test";
 import * as domain from "../src/index.ts";
 import {
 	at,
+	between,
 	day,
 	hours,
 	period,
 	reasonOf,
 	span,
+	spanned,
 	unstatedSpan,
 } from "./schedule-values.ts";
 
@@ -90,4 +92,30 @@ test("spanning refuses a span whose open days are all cancelled", () => {
 	strictEqual(reasonOf(domain.spanning(both)), "every-open-day-cancelled");
 	const earlier = domain.spanning({ ...both, previous: [period()] });
 	strictEqual(reasonOf(earlier), "every-open-day-cancelled");
+});
+
+test("openDays gives a cancelled day the status cancelled", () => {
+	ok("openDays" in domain);
+	const made = spanned({
+		...span(20_800, 20_803, [20_801]),
+		cancelledDays: [day(20_802)],
+		specialHours: [hours(20_802, 9, 17)],
+		status: "movedOnline",
+	});
+	const usual = { start: at(10), end: at(18), lastEntry: undefined };
+	const own = { start: at(9), end: at(17), lastEntry: undefined };
+	deepStrictEqual(domain.openDays(made), [
+		{ day: 20_800, ...usual, status: "movedOnline" },
+		{ day: 20_802, ...own, status: "cancelled" },
+		{ day: 20_803, ...usual, status: "movedOnline" },
+	]);
+});
+
+test("meets counts a cancelled day of a span", () => {
+	ok("meets" in domain);
+	const cancelledDays = [day(20_801), day(20_802)];
+	const made = spanned({ ...span(20_800, 20_804, [20_803]), cancelledDays });
+	strictEqual(domain.meets(made, between(20_801, 20_801)), true);
+	strictEqual(domain.meets(made, between(20_802, 20_803)), true);
+	strictEqual(domain.meets(made, between(20_803, 20_803)), false);
 });

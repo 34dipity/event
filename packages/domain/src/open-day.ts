@@ -14,6 +14,8 @@ export function openDays(span: Spanned): OpenDay[] {
 		.filter((day) => !closed.includes(day))
 		.map((day) => {
 			const { start, end, lastEntry } = hoursOn(span, day);
-			return { day, start, end, lastEntry, status: span.status };
+			const cancelled = span.cancelledDays.includes(day);
+			const status = cancelled ? "cancelled" : span.status;
+			return { day, start, end, lastEntry, status };
 		});
 }
