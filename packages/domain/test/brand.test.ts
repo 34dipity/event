@@ -1,4 +1,4 @@
-import { match, strictEqual } from "node:assert/strict";
+import { deepStrictEqual, match, strictEqual } from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -165,4 +165,70 @@ test("the type check refuses an image reference or a licence with a missing part
 	]);
 	const lines = [...result.matchAll(/\((\d+),\d+\): error/g)];
 	strictEqual(lines.map((found) => found[1]).join(" "), "4 5 6 7 8");
+});
+
+const CHECKED_FACTS: [plain: string, checked: string][] = [
+	["string", "Area"],
+	["string", "Reading"],
+	["number", "Yen"],
+	["readonly d.Line[]", "Names<d.Line>"],
+	["d.VenueFields", "Venue"],
+	["d.ChargeFields", "Charge"],
+	["d.PriceFields", "Price"],
+	["d.BookingFields", "Booking"],
+	["readonly [d.Category, ...d.Category[]]", "Categories"],
+	["{ kind: 'permission'; uses: readonly d.ImageUse[] }", "Permission"],
+	["readonly [d.Source, ...d.Source[]]", "Sources"],
+];
+
+test("the type check refuses a plain value as each checked fact", () => {
+	const result = check([
+		`import type * as d from ${JSON.stringify(domain)};`,
+		...CHECKED_FACTS.map(
+			([plain, checked], place) =>
+				`export const f${place} = (held: ${plain}): d.${checked} => held;`,
+		),
+		"export const copy = (held: d.Venue): d.Venue => ({ ...held });",
+	]);
+	const lines = [...result.matchAll(/\((\d+),\d+\): error/g)];
+	const found = lines.map((line) => line[1]).join(" ");
+	strictEqual(found, "2 3 4 5 6 7 8 9 10 11 12 13");
+});
+
+test("the type check accepts each checked fact as its plain value", () => {
+	const result = check([
+		`import type * as d from ${JSON.stringify(domain)};`,
+		...CHECKED_FACTS.map(
+			([plain, checked], place) =>
+				`export const f${place} = (held: d.${checked}): ${plain} => held;`,
+		),
+	]);
+	strictEqual(result, "0 ");
+});
+
+function withoutError(functions: readonly string[], code: string): string[] {
+	const result = check([
+		`import type * as d from ${JSON.stringify(domain)};`,
+		...functions.map((text, place) => `export const f${place} = ${text};`),
+	]);
+	const errors = [...result.matchAll(/\((\d+),\d+\): error (TS\d+)/g)];
+	const refused = errors.filter((found) => found[2] === code);
+	const lines = refused.map((found) => Number(found[1]));
+	return functions.filter((_, place) => !lines.includes(place + 2));
+}
+
+const EXCLUDED_FACTS = [
+	"(days: d.BookingDays): d.BookingFields => ({ rule: 'offered', days, note: undefined })",
+	"(days: d.BookingDays): d.BookingFields => ({ rule: 'optional', days, note: undefined })",
+	"(days: d.BookingDays): d.BookingFields => ({ rule: 'notNeeded', days, note: undefined })",
+	"(listed: d.DayNumber[]): d.BookingDays => ({ kind: 'every', listed })",
+	"(listed: d.DayNumber[]): d.BookingDays => ({ kind: 'unnamed', listed })",
+	"(charges: d.Charge[]): d.PriceFields => ({ kind: 'free', charges })",
+	"(amount: d.Yen): d.PriceSummary => ({ kind: 'paid', amount })",
+	"(name: d.Line): d.DisplayBasis => ({ kind: 'facts', name })",
+	"(uses: d.ImageUse[]): d.ImageBasis => ({ kind: 'searchPreview', uses })",
+];
+
+test("the type check refuses a fact beside a kind that excludes it", () => {
+	deepStrictEqual(withoutError(EXCLUDED_FACTS, "TS2353"), []);
 });
