@@ -18,7 +18,8 @@ import {
 } from "./official-list.ts";
 import { refusedLine } from "./refused-line.ts";
 
-type HolidayListRefusal = FormRefusal | "not-a-day" | PublicHolidaysRefusal;
+type HolidayListRefusal =
+	FormRefusal | "not-a-day" | PublicHolidaysRefusal | "year-incomplete";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -45,6 +46,39 @@ function periodOf([first, ...others]: Entries<DayNumber>): DayRange {
 	};
 }
 
+function holidaysOf(
+	entries: Entries<DayNumber>,
+): Result<PublicHolidays, ListProblem<PublicHolidaysRefusal>> {
+	const period = periodOf(entries);
+	const judge = (listed: readonly Entry<DayNumber>[]) =>
+		publicHolidays({ ...period, days: listed.map(({ key }) => key) });
+	const made = judge(entries);
+	return made.ok
+		? made
+		: refusedAt(refusedLine(made.reason, entries, judge), made.reason);
+}
+
+const FEWEST_HOLIDAYS_OF_A_YEAR = 10;
+
+function incompleteYear(holidays: PublicHolidays): number | undefined {
+	const first = civilDate(holidays.first).year;
+	const length = civilDate(holidays.last).year - first + 1;
+	const years = Array.from({ length }, (_, index) => first + index);
+	const listed = holidays.days.map((day) => civilDate(day).year);
+	return years.find(
+		(year) =>
+			listed.filter((each) => each === year).length < FEWEST_HOLIDAYS_OF_A_YEAR,
+	);
+}
+
+function lastLineUntil(
+	year: number,
+	[first, ...others]: Entries<DayNumber>,
+): number {
+	const last = others.findLast((each) => yearOf(each) <= year) ?? first;
+	return last.line;
+}
+
 export function readPublicHolidays(
 	text: string,
 ): Result<PublicHolidays, ListProblem<HolidayListRefusal>> {
@@ -52,16 +86,12 @@ export function readPublicHolidays(
 	if (!read.ok) {
 		return read;
 	}
-	const entries = read.value;
-	const period = periodOf(entries);
-	const holidaysOf = (
-		listed: readonly Entry<DayNumber>[],
-	): Result<PublicHolidays, PublicHolidaysRefusal> =>
-		publicHolidays({ ...period, days: listed.map(({ key }) => key) });
-	const made = holidaysOf(entries);
-	if (made.ok) {
+	const made = holidaysOf(read.value);
+	if (!made.ok) {
 		return made;
 	}
-	const { reason } = made;
-	return refusedAt(refusedLine(reason, entries, holidaysOf), reason);
+	const year = incompleteYear(made.value);
+	return year === undefined
+		? made
+		: refusedAt(lastLineUntil(year, read.value), "year-incomplete");
 }

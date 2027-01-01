@@ -91,3 +91,25 @@ test("readPublicHolidays names the first line that its period refuses", () => {
 		deepStrictEqual(read, { ok: false, reason: { line, reason } });
 	}
 });
+
+test("readPublicHolidays refuses a year with fewer than ten holidays", () => {
+	ok("readPublicHolidays" in adapters);
+	const ten = tenDaysOf(2041);
+	const nineOfTheNextYear = tenDaysOf(2042).slice(1);
+	const mixed = [...tenDaysOf(2043), ...nineOfTheNextYear, "2043-12-31"];
+	const incomplete: [days: string[], line: number][] = [
+		[["2041-01-20"], 2],
+		[ten.slice(1), 10],
+		[["2041-01-20", ...tenDaysOf(2042)], 2],
+		[[...ten.slice(1), ...tenDaysOf(2042)], 10],
+		[[...ten, ...nineOfTheNextYear], 20],
+		[[...ten, ...tenDaysOf(2043)], 11],
+		[[...ten, ...tenDaysOf(2044)], 11],
+		[[...ten, ...mixed], 30],
+	];
+	for (const [days, line] of incomplete) {
+		const read = adapters.readPublicHolidays(listOf(days));
+		const reason = { line, reason: "year-incomplete" };
+		deepStrictEqual(read, { ok: false, reason });
+	}
+});
