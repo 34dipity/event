@@ -19,7 +19,7 @@ test("the built Worker renders the first page", async () => {
 	);
 });
 
-test("the built page links a style sheet that sets the reading layout", async () => {
+test("the built page links a style sheet with both color schemes", async () => {
 	const page = await fetch(origin);
 	const href = /<link rel="stylesheet" href="([^"]+)"/.exec(
 		await page.text(),
@@ -27,7 +27,13 @@ test("the built page links a style sheet that sets the reading layout", async ()
 	ok(href !== undefined, "The page links no style sheet.");
 	const sheet = await fetch(new URL(href, origin));
 	strictEqual(sheet.status, 200);
-	match(await sheet.text(), /line-height:1\.75/);
+	const rules = await sheet.text();
+	match(rules, /^:root\{[^}]*--color-paper:#fff;/);
+	match(
+		rules,
+		/@media \(prefers-color-scheme:dark\)\{:root\{[^}]*--color-paper:#000;/,
+	);
+	match(rules, /background-color:var\(--color-paper\)/);
 });
 
 test("the first view transfers at most 200 kB", async () => {

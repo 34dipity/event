@@ -5,6 +5,7 @@ import {
 	Scripts,
 } from "@tanstack/react-router";
 import type { ReactElement, ReactNode } from "react";
+import { body } from "../ui/theme.css.ts";
 
 export const Route = createRootRoute({
 	head: () => ({
@@ -27,7 +28,7 @@ function Document({
 			<head>
 				<HeadContent />
 			</head>
-			<body>
+			<body className={body}>
 				{children}
 				<Scripts />
 			</body>
