@@ -1,8 +1,9 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../../src/index.ts";
-import { areaOf } from "../checked-values.ts";
+import { areaOf, chargeOf } from "../checked-values.ts";
 import { rowWith, smallCountry, visitIn, wanting } from "../row-values.ts";
+import { accepted } from "../schedule-values.ts";
 import { arrangements } from "./enumeration.ts";
 
 const PLACES = new Map<string, readonly string[]>([
@@ -26,6 +27,7 @@ const FITTING: Record<(typeof WANTED_MODES)[number], readonly string[]> = {
 interface Event {
 	readonly place: string;
 	readonly mode: (typeof MODES)[number];
+	readonly price: domain.Price | undefined;
 }
 
 type Part = readonly [
@@ -34,8 +36,17 @@ type Part = readonly [
 ];
 
 function everyEvent(): Event[] {
+	const charges = [chargeOf("一般", 1500)];
+	const charged = ["paid", "conditional", "order"] as const;
+	const prices = [
+		undefined,
+		accepted(domain.price({ kind: "free" })),
+		...charged.map((kind) => accepted(domain.price({ kind, charges }))),
+	];
 	return MODES.flatMap((mode) =>
-		(mode === "online" ? [""] : CODES).map((place) => ({ place, mode })),
+		(mode === "online" ? [""] : CODES).flatMap((place) =>
+			prices.map((price) => ({ place, mode, price })),
+		),
 	);
 }
 
@@ -70,6 +81,25 @@ function modeParts(): Part[] {
 	});
 }
 
+function otherParts(): Part[][] {
+	return [
+		[
+			[{ isFree: false }, () => true],
+			[{ isFree: true }, ({ price }) => price?.kind === "free"],
+		],
+		[
+			[{ words: domain.keywords("") }, () => true],
+			[{ words: domain.keywords("ソラ") }, () => true],
+			[{ words: domain.keywords("花火") }, () => false],
+		],
+		[
+			[{ categories: [] }, () => true],
+			[{ categories: ["festival"] }, () => true],
+			[{ categories: ["cafe"] }, () => false],
+		],
+	];
+}
+
 function joined(starts: readonly Part[], ends: readonly Part[]): Part[] {
 	return starts.flatMap(([start, before]) =>
 		ends.map(([end, after]): Part => {
@@ -81,18 +111,18 @@ function joined(starts: readonly Part[], ends: readonly Part[]): Part[] {
 test("satisfies agrees with a model for every mix of facts and conditions", () => {
 	ok("satisfies" in domain);
 	const areas = [true, false].flatMap(areaParts);
-	const mixes = joined(areas, modeParts()).map(
-		([part, fits]) => [wanting(part), fits] as const,
-	);
+	const mixes = [modeParts(), ...otherParts()]
+		.reduce(joined, areas)
+		.map(([part, fits]) => [wanting(part), fits] as const);
 	const events = everyEvent();
-	strictEqual(events.length, 15);
-	strictEqual(mixes.length, 114 * 7);
+	strictEqual(events.length, 75);
+	strictEqual(mixes.length, 114 * 7 * 2 * 3 * 3);
 	const wrong: object[] = [];
 	let found = 0;
 	for (const event of events) {
-		const { place, mode } = event;
+		const { place, mode, price } = event;
 		const attendance = mode === "online" ? { mode } : visitIn(place, {}, mode);
-		const row = rowWith({ attendance }, smallCountry());
+		const row = rowWith({ attendance, price }, smallCountry());
 		const searched = domain.searchable(row);
 		for (const [conditions, fits] of mixes) {
 			const isFound = domain.satisfies(searched, conditions);
@@ -103,5 +133,5 @@ test("satisfies agrees with a model for every mix of facts and conditions", () =
 		}
 	}
 	deepStrictEqual(wrong.slice(0, 5), []);
-	strictEqual(found, 418 * 5 + 418 * 7 + 2 * 5);
+	strictEqual(found, (418 * 5 + 418 * 7 + 2 * 5) * 6 * 2 * 2);
 });
