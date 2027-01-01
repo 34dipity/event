@@ -19,6 +19,11 @@ export {
 	type Occurrence,
 	type OccurrenceFields,
 	occurrence,
+	type Run,
+	type Schedule,
+	type Span,
+	type SpanRefusal,
 	type Status,
+	spanning,
 	type TimeRefusal,
 } from "./schedule.ts";

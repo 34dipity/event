@@ -107,3 +107,51 @@ test("dated refuses an empty list and a repeated occurrence", () => {
 		"accepted",
 	]);
 });
+
+function span(first: number, last: number, closed: number[] = []): domain.Span {
+	const times = { start: at(10), end: at(18), status: scheduled };
+	return {
+		first: day(first),
+		last: day(last),
+		closed: closed.map(day),
+		...times,
+	};
+}
+
+test("spanning keeps a span of eight days or more as one run", () => {
+	ok("spanning" in domain);
+	const made = domain.spanning(span(20_800, 20_807, [20_805, 20_803]));
+	const ordered = span(20_800, 20_807, [20_803, 20_805]);
+	deepStrictEqual(made, { ok: true, value: { kind: "run", ...ordered } });
+});
+
+test("spanning turns a shorter span into an occurrence for each open day", () => {
+	ok("spanning" in domain);
+	const made = domain.spanning(span(20_800, 20_806, [20_803]));
+	ok(made.ok && made.value.kind === "dated");
+	const days = made.value.occurrences.map((each) => each.day);
+	deepStrictEqual(days, [20_800, 20_801, 20_802, 20_804, 20_805, 20_806]);
+	const open = { start: at(10), end: at(18), status: scheduled };
+	deepStrictEqual(made.value.occurrences[0], { day: day(20_800), ...open });
+});
+
+test("spanning refuses a span that no schedule can hold", () => {
+	ok("spanning" in domain);
+	const reasons = [
+		span(20_807, 20_800),
+		span(20_800, 20_807, [20_808]),
+		span(20_800, 20_807, [20_803, 20_803]),
+		span(20_800, 20_801, [20_800, 20_801]),
+		{ ...span(20_800, 20_807), start: undefined },
+	].map((each) => {
+		const made = domain.spanning(each);
+		return made.ok ? "accepted" : made.reason;
+	});
+	deepStrictEqual(reasons, [
+		"last-before-first",
+		"closed-day-outside-span",
+		"closed-day-repeated",
+		"no-open-day",
+		"end-without-start",
+	]);
+});

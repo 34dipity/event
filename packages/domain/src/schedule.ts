@@ -1,5 +1,5 @@
 import { assume, type Brand } from "./brand.ts";
-import type { DayNumber } from "./calendar.ts";
+import { type DayNumber, dayNumber } from "./calendar.ts";
 import { accept, type Result, refuse } from "./result.ts";
 
 export type MinuteOfDay = Brand<number, "MinuteOfDay">;
@@ -98,4 +98,67 @@ export function dated(
 		return refuse("repeated-occurrence");
 	}
 	return accept(gather(ordered));
+}
+
+export interface Span {
+	readonly first: DayNumber;
+	readonly last: DayNumber;
+	readonly closed: readonly DayNumber[];
+	readonly start: MinuteOfDay | undefined;
+	readonly end: MinuteOfDay | undefined;
+	readonly status: Status;
+}
+
+export type Run = Brand<Span & { readonly kind: "run" }, "Run">;
+
+export type Schedule = Dated | Run;
+
+export type SpanRefusal =
+	| TimeRefusal
+	| "last-before-first"
+	| "closed-day-outside-span"
+	| "closed-day-repeated"
+	| "no-open-day";
+
+const SHORTEST_RUN_IN_DAYS = 8;
+
+function spanRefusal(span: Span, days: number): SpanRefusal | undefined {
+	if (days < 1) {
+		return "last-before-first";
+	}
+	if (span.closed.some((day) => day < span.first || day > span.last)) {
+		return "closed-day-outside-span";
+	}
+	if (new Set(span.closed).size < span.closed.length) {
+		return "closed-day-repeated";
+	}
+	return span.closed.length === days
+		? "no-open-day"
+		: timeRefusal(span.start, span.end);
+}
+
+function sessions(span: Span): Occurrence[] {
+	const { start, end, status } = span;
+	const made: Occurrence[] = [];
+	for (let value: number = span.first; value <= span.last; value += 1) {
+		const day = dayNumber(value);
+		if (day !== undefined && !span.closed.includes(day)) {
+			made.push(assume({ day, start, end, status }));
+		}
+	}
+	return made;
+}
+
+export function spanning(span: Span): Result<Schedule, SpanRefusal> {
+	const days = span.last - span.first + 1;
+	const refusal = spanRefusal(span, days);
+	if (refusal !== undefined) {
+		return refuse(refusal);
+	}
+	if (days < SHORTEST_RUN_IN_DAYS) {
+		return accept(gather(sessions(span)));
+	}
+	const closed = [...span.closed].sort((left, right) => left - right);
+	const made: Run = assume({ ...span, kind: "run", closed });
+	return accept(made);
 }
