@@ -29,47 +29,51 @@ function periodFaults(): Part[] {
 	return [lengths, closures, usualHours];
 }
 
-const SPECIAL: Part = [
-	[],
-	[hours(12, 9)],
-	[hours(14, 9)],
-	[hours(9, 9)],
-	[hours(11, 9)],
-	[hours(12, 9), hours(12, 11)],
-	[hours(12, 34)],
-	[hours(14, 9), hours(14, 9)],
-	[hours(12, 34), hours(12, 34)],
-	[hours(11, 9), hours(14, 9)],
-	[hours(11, 9), hours(11, 9)],
-].map((specialHours) => ({ specialHours }));
-const CANCELLED: Part = [
-	[],
-	[12],
-	[14],
-	[9],
-	[11],
-	[12, 12],
-	[10, 11, 12, 13],
-	[13, 12, 10],
-	[11, 11],
-	[11, 14],
-	[10, 12, 13, 13],
-].map((days) => ({ cancelledDays: days.map(day) }));
-const EARLIER: Part = [
-	[],
-	[period(8, 11)],
-	[period(10, 12)],
-	[period(), period(15, 14), period(10, 13)],
-	[period(15, 14), period(10, 13), period(10, 13)],
-	[period(10, 13), period(10, 13)],
-	[period(10, 13)],
-	[period(undefined, 12)],
-].map((previous) => ({ previous }));
+function listFaults(): Part[] {
+	const special = [
+		[],
+		[hours(12, 9)],
+		[hours(14, 9)],
+		[hours(9, 9)],
+		[hours(11, 9)],
+		[hours(12, 9), hours(12, 11)],
+		[hours(12, 34)],
+		[hours(14, 9), hours(14, 9)],
+		[hours(12, 34), hours(12, 34)],
+		[hours(11, 9), hours(14, 9)],
+		[hours(11, 9), hours(11, 9)],
+	].map((specialHours) => ({ specialHours }));
+	const cancelled = [
+		[],
+		[12],
+		[14],
+		[9],
+		[11],
+		[12, 12],
+		[10, 11, 12, 13],
+		[13, 12, 10],
+		[11, 11],
+		[11, 14],
+		[10, 12, 13, 13],
+	].map((days) => ({ cancelledDays: days.map(day) }));
+	const earlier = [
+		[],
+		[period(8, 11)],
+		[period(10, 12)],
+		[period(), period(15, 14), period(10, 13)],
+		[period(15, 14), period(10, 13), period(10, 13)],
+		[period(10, 13), period(10, 13)],
+		[period(10, 13)],
+		[period(undefined, 12)],
+	].map((previous) => ({ previous }));
+	return [special, cancelled, earlier];
+}
+
 const STATUSES: Part = [{ status: "scheduled" }, { status: "rescheduled" }];
 
 test("spanning names the first broken rule of every combination of faults", () => {
 	ok("spanning" in domain);
-	const parts = [...periodFaults(), SPECIAL, CANCELLED, EARLIER, STATUSES];
+	const parts = [...periodFaults(), ...listFaults(), STATUSES];
 	const spans = parts.reduce<domain.Span[]>(
 		(all, part) =>
 			all.flatMap((each) => part.map((stated) => ({ ...each, ...stated }))),
