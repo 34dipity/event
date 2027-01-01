@@ -1,4 +1,5 @@
 import * as domain from "../../src/index.ts";
+import { hasPassed } from "./last-minute.ts";
 
 type Ends = Pick<domain.Span, "firstDay" | "lastDay">;
 
@@ -29,9 +30,7 @@ export function opensIn(
 }
 
 export function endedOn(span: domain.Span, today: domain.DayNumber): boolean {
-	return span.status === "postponed"
-		? CALENDAR.slice(span.firstDay, today).length >= 90
-		: daysOf(span).every((each) => each < today);
+	return hasPassed(openDaysOf(span), span.status, today);
 }
 
 export function keptFrom(span: domain.Span): object {
@@ -57,7 +56,7 @@ function continues(
 	begun: readonly domain.DayNumber[],
 ): boolean {
 	const begins = begun.every((each, at) => each === days[at]);
-	return begins && days.length > begun.length;
+	return begins && begun.length > 0 && days.length > begun.length;
 }
 
 export function changeOf(span: domain.Span): domain.PeriodChange | undefined {

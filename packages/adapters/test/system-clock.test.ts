@@ -9,7 +9,10 @@ test("systemClock reports the host time as an instant", (context) => {
 	strictEqual(adapters.systemClock.now(), newYearInJapan);
 });
 
-test("systemClock refuses a host time outside the supported range", (context) => {
+test("systemClock names the host clock when it refuses its time", (context) => {
 	context.mock.method(Date, "now", () => Number.NaN);
-	throws(() => adapters.systemClock.now(), RangeError);
+	throws(() => adapters.systemClock.now(), {
+		name: "RangeError",
+		message: "The host clock is outside the supported range.",
+	});
 });

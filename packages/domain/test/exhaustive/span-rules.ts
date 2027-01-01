@@ -1,4 +1,5 @@
 import type * as domain from "../../src/index.ts";
+import { day } from "../schedule-values.ts";
 import { daysOf, openDaysOf } from "./span-model.ts";
 
 type Days = readonly domain.DayNumber[];
@@ -24,8 +25,8 @@ function specialDays(span: domain.Span): Days {
 }
 
 function starts(span: domain.Span): number[] {
-	return openDaysOf(span).flatMap(({ day, start }) =>
-		start === undefined ? [] : [day * 24 * 60 + start],
+	return openDaysOf(span).flatMap(({ day: on, start }) =>
+		start === undefined ? [] : [on * 24 * 60 + start],
 	);
 }
 
@@ -35,6 +36,15 @@ function named({ firstDay, lastDay }: domain.Period): string {
 
 function agrees(stated: number | undefined, current: number): boolean {
 	return stated === undefined || stated === current;
+}
+
+function moved({ firstDay, lastDay, previous }: domain.Span): boolean {
+	const possibleFirstDays = previous.map((each) =>
+		each.firstDay === undefined
+			? daysOf({ firstDay: day(0), lastDay: each.lastDay ?? lastDay })
+			: [each.firstDay],
+	);
+	return possibleFirstDays.some((days) => !days.includes(firstDay));
 }
 
 const RULES: readonly Rule[] = [
@@ -110,8 +120,11 @@ const RULES: readonly Rule[] = [
 	],
 	[
 		"rescheduled-without-move",
-		({ previous, firstDay, status }) =>
-			status === "rescheduled" && agrees(previous.at(-1)?.firstDay, firstDay),
+		(span) => span.status === "rescheduled" && !moved(span),
+	],
+	[
+		"scheduled-after-move",
+		(span) => span.status === "scheduled" && moved(span),
 	],
 ];
 

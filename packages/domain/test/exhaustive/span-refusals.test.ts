@@ -105,6 +105,7 @@ test("spanning names the first broken rule of every combination of faults", () =
 		"previous-repeated": 32,
 		"previous-unchanged": 32,
 		"rescheduled-without-move": 48,
-		accepted: 80,
+		"scheduled-after-move": 16,
+		accepted: 64,
 	});
 });

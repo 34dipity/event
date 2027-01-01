@@ -4,6 +4,7 @@ import * as domain from "../../src/index.ts";
 import {
 	at,
 	day,
+	earlierEntriesFor,
 	hours,
 	period,
 	STATUSES,
@@ -30,7 +31,6 @@ function spanOf(kinds: readonly Kind[]): domain.Span {
 			...on("untimed").map((each) => hours(each)),
 			...on("early").map((each) => hours(each, 0)),
 		],
-		previous: [period(5)],
 	};
 }
 
@@ -73,14 +73,15 @@ test("meets agrees with a list of days on every range around a span", () => {
 
 test("hasEnded agrees with a list of days on every day around a span", () => {
 	ok("hasEnded" in domain);
-	const todays = Array.from({ length: 110 }, (_, index) => day(8 + index));
+	const todays = Array.from({ length: 185 }, (_, index) => day(8 + index));
 	const lasts = [11, 12, 13, 14, 15, 16, 17, 18, 97, 98, 99, 100, 101];
 	const spans = lasts.flatMap((last) =>
 		STATUSES.map((status) => {
-			return { ...span(10, last), previous: [period(5)], status };
+			const previous = earlierEntriesFor(status, period(5));
+			return { ...span(10, last), previous, status };
 		}),
 	);
-	strictEqual(spans.length * todays.length, 7_150);
+	strictEqual(spans.length * todays.length, 12_025);
 	for (const each of spans) {
 		const made = spanned(each);
 		for (const today of todays) {
@@ -93,9 +94,10 @@ test("a span of up to nine days agrees with a list of its days", () => {
 	ok("calendarEntries" in domain);
 	const plain = plainSpans();
 	strictEqual(plain.length, 30_545);
-	const spans = STATUSES.flatMap((status) =>
-		plain.map((each) => ({ ...each, status })),
-	);
+	const spans = STATUSES.flatMap((status) => {
+		const previous = earlierEntriesFor(status, period(5));
+		return plain.map((each) => ({ ...each, previous, status }));
+	});
 	deepStrictEqual(countsOf(spans, judged), {
 		"single-day": 25,
 		"boundary-day-closed": 82_000,

@@ -20,6 +20,7 @@ Each decision record stays proposed until the project accepts it.
 
 [Publish the catalog as immutable files](adr/publish-the-catalog-as-immutable-files.md) explains why the project has no database.
 [Run one query function on server and browser](adr/run-one-query-function-on-server-and-browser.md) describes search without a search endpoint.
+[Fold texts for the search](search-folding.md) explains how a typed word finds a name that a page prints in another form.
 [Keep the domain free of platform dependencies](adr/keep-the-domain-free-of-platform-dependencies.md) defines the layers and the checks on their dependencies.
 [Collect events in a scheduled Worker and replay them offline](adr/ingest-on-cloudflare-workflows-and-replay-offline.md) places scheduled collection on Cloudflare.
 
@@ -28,5 +29,5 @@ Each decision record stays proposed until the project accepts it.
 [Target baseline browsers and require JavaScript](adr/target-baseline-browsers-with-javascript.md) sets the supported browsers and the transfer budget.
 [Style with typed tokens from Figma](adr/style-with-typed-tokens-from-figma.md) names the token format and the style compiler.
 [Test with the Node test runner](adr/test-with-the-node-test-runner.md) explains the choice of test runner.
-[Detect every mutant of the domain](adr/detect-every-mutant-of-the-domain.md) describes the check on the domain tests themselves.
+[Detect every mutant of the packages](adr/detect-every-mutant-of-the-packages.md) describes the check on the tests themselves.
 [Generate the route tree instead of versioning it](adr/generate-the-route-tree-instead-of-versioning-it.md) explains why a fresh checkout lacks one generated file.
