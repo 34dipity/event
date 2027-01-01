@@ -165,10 +165,7 @@ export type SpanRefusal =
 	| "special-day-outside-span"
 	| "special-day-closed"
 	| "special-day-repeated"
-	| "start-repeated"
-	| "replaced-moment-shared";
-
-const SHORTEST_RUN_IN_DAYS = 8;
+	| "start-repeated";
 
 function lengthOf(span: Span): number {
 	return span.lastDay - span.firstDay + 1;
@@ -257,7 +254,7 @@ export interface OpenDay extends DayHoursFields {
 	readonly status: Status;
 }
 
-function openDaysOf(span: Span): OpenDay[] {
+export function openDays(span: Spanned): OpenDay[] {
 	const closed = statedClosures(span);
 	return daysFrom(span.firstDay, lengthOf(span))
 		.filter((day) => !closed.includes(day))
@@ -265,21 +262,6 @@ function openDaysOf(span: Span): OpenDay[] {
 			const { start, end, lastEntry } = hoursOn(span, day);
 			return { day, start, end, lastEntry, status: span.status };
 		});
-}
-
-export function openDays(span: Spanned): OpenDay[] {
-	return openDaysOf(span);
-}
-
-function sessions(span: Span): Occurrence[] {
-	const status = copied(span.status);
-	return openDaysOf({ ...span, status }).map((each) => assume(each));
-}
-
-function eachOpenDay(span: Span): Result<Schedule, SpanRefusal> {
-	return span.status.kind === "rescheduled"
-		? refuse("replaced-moment-shared")
-		: accept(gather(sessions(span)));
 }
 
 function kept(span: Span): Spanned {
@@ -295,14 +277,9 @@ function kept(span: Span): Spanned {
 	return assume({ kind: "spanned", ...period, ...hours, status });
 }
 
-export function spanning(span: Span): Result<Schedule, SpanRefusal> {
+export function spanning(span: Span): Result<Spanned, SpanRefusal> {
 	const refusal = spanRefusal(span);
-	if (refusal !== undefined) {
-		return refuse(refusal);
-	}
-	return lengthOf(span) < SHORTEST_RUN_IN_DAYS
-		? eachOpenDay(span)
-		: accept(kept(span));
+	return refusal === undefined ? accept(kept(span)) : refuse(refusal);
 }
 
 export interface DayRange {

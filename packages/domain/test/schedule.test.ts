@@ -246,7 +246,7 @@ function hours(
 
 function spanned(fields: domain.Span): domain.Spanned {
 	const made = domain.spanning(fields);
-	ok(made.ok && made.value.kind === "spanned");
+	ok(made.ok);
 	return made.value;
 }
 
@@ -270,14 +270,13 @@ test("spanning copies only the fields of a span", () => {
 	deepStrictEqual(made, { ok: true, value: { kind: "spanned", ...plain } });
 });
 
-test("spanning turns a shorter span into an occurrence for each open day", () => {
+test("spanning keeps a shorter span as one period", () => {
 	ok("spanning" in domain);
-	const made = domain.spanning(span(20_800, 20_806, [20_803]));
-	ok(made.ok && made.value.kind === "dated");
-	const days = made.value.occurrences.map((each) => each.day);
-	deepStrictEqual(days, [20_800, 20_801, 20_802, 20_804, 20_805, 20_806]);
-	const open = { ...basic, start: at(10), end: at(18) };
-	deepStrictEqual(made.value.occurrences[0], { day: day(20_800), ...open });
+	for (const last of [20_801, 20_806]) {
+		const made = domain.spanning(span(20_800, last));
+		const value = { kind: "spanned", ...span(20_800, last) };
+		deepStrictEqual(made, { ok: true, value });
+	}
 });
 
 test("spanning keeps the last entry time of a span", () => {
@@ -285,10 +284,6 @@ test("spanning keeps the last entry time of a span", () => {
 	const lastEntry = at(17, 30);
 	const run = spanned({ ...span(20_800, 20_807), lastEntry });
 	strictEqual(run.lastEntry, lastEntry);
-	const short = domain.spanning({ ...span(20_800, 20_801), lastEntry });
-	ok(short.ok && short.value.kind === "dated");
-	const entries = short.value.occurrences.map((each) => each.lastEntry);
-	deepStrictEqual(entries, [lastEntry, lastEntry]);
 	const late = { ...span(20_800, 20_807), lastEntry: at(18, 1) };
 	const refused = { ok: false, reason: "last-entry-after-end" };
 	deepStrictEqual(domain.spanning(late), refused);
@@ -319,10 +314,6 @@ test("spanning keeps closures that a page does not state as not stated", () => {
 	const own = { ...long, specialHours: [hours(20_803, 9, 17)] };
 	const kept = { ok: true, value: { kind: "spanned", ...own } };
 	deepStrictEqual(domain.spanning(own), kept);
-	const short = domain.spanning(unstatedSpan(20_800, 20_802));
-	ok(short.ok && short.value.kind === "dated");
-	const days = short.value.occurrences.map((each) => each.day);
-	deepStrictEqual(days, [20_800, 20_801, 20_802]);
 });
 
 test("spanning refuses a span that no schedule can hold", () => {
@@ -407,19 +398,19 @@ test("spanning refuses a span that is closed on its first or last day", () => {
 	strictEqual(reasonOf(domain.spanning(untimed)), "boundary-day-closed");
 });
 
-test("spanning gives each day of a shorter span the hours of that day", () => {
-	ok("spanning" in domain);
+test("openDays gives each day of a shorter span the hours of that day", () => {
+	ok("openDays" in domain);
 	const eve = { start: at(10), end: at(15), lastEntry: at(14, 30) };
 	const specialHours = [hours(20_802, 10, 15, eve.lastEntry), hours(20_801)];
 	const short = { ...span(20_800, 20_803), lastEntry: at(17), specialHours };
-	const made = domain.spanning(short);
-	ok(made.ok && made.value.kind === "dated");
-	const usual = { ...basic, start: at(10), end: at(18), lastEntry: at(17) };
-	deepStrictEqual(made.value.occurrences, [
-		{ day: day(20_800), ...usual },
-		{ day: day(20_801), ...basic, start: undefined },
-		{ day: day(20_802), ...eve, status: scheduled },
-		{ day: day(20_803), ...usual },
+	const { status } = basic;
+	const usual = { start: at(10), end: at(18), lastEntry: at(17), status };
+	const none = { start: undefined, end: undefined, lastEntry: undefined };
+	deepStrictEqual(domain.openDays(spanned(short)), [
+		{ day: 20_800, ...usual },
+		{ day: 20_801, ...none, status },
+		{ day: 20_802, ...eve, status },
+		{ day: 20_803, ...usual },
 	]);
 	const every = [hours(20_800, 10, 20), hours(20_801, 9, 17)];
 	ok(domain.spanning({ ...span(20_800, 20_801), specialHours: every }).ok);
@@ -484,29 +475,6 @@ test("spanning refuses a day with its own hours that the span cannot hold", () =
 	const same = [hours(20_801, 10, 20), hours(20_801, 9, 17)];
 	const twice = { ok: false, reason: "special-day-repeated" };
 	deepStrictEqual(domain.spanning({ ...open, specialHours: same }), twice);
-});
-
-test("spanning refuses days that would share one replaced moment", () => {
-	ok("spanning" in domain);
-	const replaced = { day: day(20_790), start: at(10) };
-	const status: domain.Status = { kind: "rescheduled", replaced };
-	const moved = domain.spanning({ ...span(20_800, 20_802), status });
-	const reason = moved.ok ? "accepted" : moved.reason;
-	strictEqual(reason, "replaced-moment-shared");
-	const specialHours = [hours(20_803, 10, 20)];
-	const listed = { ...span(20_800, 20_802), specialHours, status };
-	const outside = { ok: false, reason: "special-day-outside-span" };
-	deepStrictEqual(domain.spanning(listed), outside);
-	const same = [hours(20_801, 10, 20), hours(20_801, 9, 17)];
-	const twice = { ...span(20_800, 20_802), specialHours: same, status };
-	const repeated = { ok: false, reason: "special-day-repeated" };
-	deepStrictEqual(domain.spanning(twice), repeated);
-	const late = { ...span(20_800, 20_802), start: undefined, status };
-	const untimed = { ok: false, reason: "end-without-start" };
-	deepStrictEqual(domain.spanning(late), untimed);
-	const run = domain.spanning({ ...span(20_800, 20_807), status });
-	ok(run.ok && run.value.kind === "spanned");
-	deepStrictEqual(run.value.status, status);
 });
 
 test("spanning refuses two open days that start at one instant", () => {

@@ -70,12 +70,16 @@ function found({ last, usual, on, own, shut }: Input): string {
 	if (!made.ok) {
 		return made.reason;
 	}
-	ok(made.value.kind === "dated");
-	const again = domain.dated(made.value.occurrences);
+	const listed = domain.openDays(made.value).map((each) => {
+		const one = domain.occurrence(each);
+		ok(one.ok);
+		return one.value;
+	});
+	const again = domain.dated(listed);
 	return again.ok ? "accepted" : `dated: ${again.reason}`;
 }
 
-test("dated accepts every list of occurrences that spanning builds", () => {
+test("dated accepts the open days of every span that spanning accepts", () => {
 	strictEqual(INPUTS.length, 686);
 	const results = INPUTS.map(found);
 	deepStrictEqual(results, INPUTS.map(expected));
