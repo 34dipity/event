@@ -37,6 +37,13 @@ function agrees(stated: number | undefined, current: number): boolean {
 	return stated === undefined || stated === current;
 }
 
+function firstDays({ firstDay, previous }: domain.Span): Set<number> {
+	return new Set([
+		firstDay,
+		...previous.flatMap((each) => each.firstDay ?? []),
+	]);
+}
+
 const RULES: readonly Rule[] = [
 	["last-before-first", (_, days) => days.length === 0],
 	["single-day", (_, days) => days.length === 1],
@@ -110,8 +117,7 @@ const RULES: readonly Rule[] = [
 	],
 	[
 		"rescheduled-without-move",
-		({ previous, firstDay, status }) =>
-			status === "rescheduled" && agrees(previous.at(-1)?.firstDay, firstDay),
+		(span) => span.status === "rescheduled" && firstDays(span).size === 1,
 	],
 ];
 

@@ -232,16 +232,21 @@ test("spanning refuses an earlier period that repeats or changes nothing", () =>
 test("spanning refuses the status rescheduled without a moved first day", () => {
 	ok("spanning" in domain);
 	const moved = period(20_790, 20_796);
+	const shorter = period(20_800, 20_805);
+	const longer = period(undefined, 20_807);
 	const cases: [string, domain.Period[]][] = [
 		["rescheduled-without-move", []],
-		["rescheduled-without-move", [period(20_800, 20_805)]],
-		["rescheduled-without-move", [period(undefined, 20_805)]],
-		["rescheduled-without-move", [moved, period(20_800, 20_805)]],
+		["rescheduled-without-move", [shorter]],
+		["rescheduled-without-move", [longer]],
+		["rescheduled-without-move", [period(undefined, 20_790), shorter]],
 		["previous-unchanged", [period(20_800)]],
+		["previous-unchanged", [moved, period(20_800)]],
 		["accepted", [moved]],
 		["accepted", [period(20_801)]],
 		["accepted", [period(20_799, 20_806)]],
-		["accepted", [period(20_800, 20_805), moved]],
+		["accepted", [shorter, moved]],
+		["accepted", [moved, shorter]],
+		["accepted", [shorter, moved, longer, shorter]],
 	];
 	for (const [expected, previous] of cases) {
 		const fields = { ...week(), previous };

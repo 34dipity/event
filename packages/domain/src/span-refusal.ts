@@ -1,7 +1,7 @@
 import type { DayNumber } from "./calendar.ts";
 import { type TimeRefusal, timeRefusal } from "./hours.ts";
 import { MINUTES_IN_A_DAY } from "./minute-of-day.ts";
-import { type PreviousRefusal, previousRefusal } from "./previous.ts";
+import { hasMoved, type PreviousRefusal, previousRefusal } from "./previous.ts";
 import { hoursOn, lengthOf, type Span, statedClosures } from "./span.ts";
 
 export type SpanRefusal =
@@ -111,9 +111,9 @@ function periodRefusal({ previous }: Span): SpanRefusal | undefined {
 function changeRefusal(span: Span): SpanRefusal | undefined {
 	const { firstDay, lastDay, status, previous } = span;
 	const periods = previous.map((each) => [each.firstDay, each.lastDay]);
+	const firstDays = previous.map((each) => [each.firstDay]);
 	const refusal = previousRefusal(periods, [firstDay, lastDay]);
-	const start = previous.at(-1)?.firstDay ?? firstDay;
-	const unmoved = status === "rescheduled" && start === firstDay;
+	const unmoved = status === "rescheduled" && !hasMoved(firstDays, [firstDay]);
 	return refusal ?? (unmoved ? "rescheduled-without-move" : undefined);
 }
 
