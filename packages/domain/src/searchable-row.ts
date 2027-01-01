@@ -6,8 +6,22 @@ export interface SearchableRow {
 	readonly text: SearchText;
 }
 
-function textOf({ name, aliases, readings, organizers }: Row): SearchText {
-	return searchText([name, ...aliases, ...readings, ...organizers], []);
+function eventTexts(row: Row): readonly string[] {
+	const { name, aliases, readings, organizers } = row;
+	return [name, ...aliases, ...readings, ...organizers];
+}
+
+function venueTexts({ attendance }: Row): readonly string[] {
+	if (attendance.mode === "online") {
+		return [];
+	}
+	const { name, space, aliases, address } = attendance.venue;
+	const texts = [name, space, ...aliases, address];
+	return texts.filter((text) => text !== undefined);
+}
+
+function textOf(row: Row): SearchText {
+	return searchText([...eventTexts(row), ...venueTexts(row)], []);
 }
 
 export function searchable(row: Row): SearchableRow {

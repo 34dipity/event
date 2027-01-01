@@ -2,8 +2,8 @@ import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../src/index.ts";
 import { lineOf } from "./checked-values.ts";
-import { readingOf } from "./event-values.ts";
-import { rowWith } from "./row-values.ts";
+import { areaTableOf, readingOf } from "./event-values.ts";
+import { rowWith, visitIn } from "./row-values.ts";
 
 test("searchable offers the names, the readings, and the organizers of an event", () => {
 	ok("searchable" in domain);
@@ -41,4 +41,27 @@ test("searchable computes the text when a search reads it first and keeps it", (
 	strictEqual(searched.text, text);
 	strictEqual(searched.row, row);
 	strictEqual(reads, 1);
+});
+
+test("searchable offers every text of the venue and none for an online event", () => {
+	ok("searchable" in domain);
+	const table = areaTableOf(["45", "星見県"]);
+	const space = lineOf("第二会議室");
+	const address = lineOf("星見県青葉野市若葉町1-2-3");
+	const aliases = [lineOf("Winter Hall"), lineOf("冬森会館")];
+	const hall = { name: lineOf("冬森ホール"), space, address, aliases };
+	const all = [hall.name, space, ...aliases, address];
+	const visits: [attendance: domain.Attendance, texts: string[]][] = [
+		[visitIn("45", hall), all],
+		[visitIn("45", hall, "mixed"), all],
+		[visitIn("45", { space }), ["ソラホール", "第二会議室"]],
+		[visitIn("45", { address }), ["ソラホール", address]],
+		[visitIn("45"), ["ソラホール"]],
+		[{ mode: "online" }, []],
+	];
+	for (const [attendance, texts] of visits) {
+		const row = rowWith({ attendance }, table);
+		const expected = domain.searchText(["ソラまつり", ...texts], []);
+		strictEqual(domain.searchable(row).text.anywhere, expected.anywhere);
+	}
 });
