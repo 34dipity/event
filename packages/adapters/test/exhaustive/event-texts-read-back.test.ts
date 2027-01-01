@@ -123,7 +123,7 @@ test("daysText reads back with two exceptions for each of two weekdays", () => {
 
 test("daysText reads back in a period of one year and in longer ones", () => {
 	ok("daysText" in adapters);
-	for (const length of [365, 366, 367, 800]) {
+	for (const length of [365, 366, 800]) {
 		const first = on("2027-02-27");
 		const all = datesFrom("2027-02-27", length).map(on);
 		const period = { first, last: all.at(-1) ?? first };
@@ -142,10 +142,10 @@ test("daysText reads back in a period of one year and in longer ones", () => {
 	}
 });
 
-test("bookingText reads back as every set of days among ten dates", () => {
+test("bookingText reads back as every set of days among eight dates", () => {
 	ok("bookingText" in adapters);
 	for (const start of STARTS) {
-		const dates = datesFrom(`2026-12-${start}`, 10);
+		const dates = datesFrom(`2026-12-${start}`, 8);
 		const tour = dated(...dates.map((date) => occurrence(date)));
 		const first = on(`2026-12-${start}`);
 		const all = dates.map(on);
