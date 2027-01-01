@@ -7,20 +7,16 @@ import {
 	type TimeRefusal,
 	timeRefusal,
 } from "./hours.ts";
-import { MINUTES_IN_A_DAY, type MinuteOfDay } from "./minute-of-day.ts";
+import { MINUTES_IN_A_DAY } from "./minute-of-day.ts";
 import type { OccurrenceKey } from "./occurrence-key.ts";
+import {
+	type Moment,
+	type Period,
+	type PreviousRefusal,
+	previousRefusal,
+} from "./previous.ts";
 import { accept, type Result, refuse } from "./result.ts";
 import type { Status } from "./status.ts";
-
-export interface Moment {
-	readonly day: DayNumber;
-	readonly start: MinuteOfDay | undefined;
-}
-
-export interface Period {
-	readonly firstDay: DayNumber | undefined;
-	readonly lastDay: DayNumber | undefined;
-}
 
 export interface OccurrenceFields extends DayHoursFields {
 	readonly key: OccurrenceKey;
@@ -30,10 +26,13 @@ export interface OccurrenceFields extends DayHoursFields {
 
 export type Occurrence = Brand<OccurrenceFields, "Occurrence">;
 
+export type OccurrenceRefusal = TimeRefusal | PreviousRefusal;
+
 export function occurrence(
 	fields: OccurrenceFields,
-): Result<Occurrence, TimeRefusal> {
-	const refusal = timeRefusal(fields);
+): Result<Occurrence, OccurrenceRefusal> {
+	const moments = fields.previous.map((each) => [each.day, each.start]);
+	const refusal = timeRefusal(fields) ?? previousRefusal(moments);
 	if (refusal !== undefined) {
 		return refuse(refusal);
 	}

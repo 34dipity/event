@@ -30,6 +30,30 @@ test("occurrence keeps its earlier moments in the given order", () => {
 	deepStrictEqual(none, { ok: true, value: { ...evening, previous: [] } });
 });
 
+test("occurrence refuses two equal neighbors among its earlier moments", () => {
+	ok("occurrence" in domain);
+	const first = moment(20_827, 19);
+	const second = moment(20_828, 19);
+	const cases: [string, domain.Moment[]][] = [
+		["accepted", [first]],
+		["accepted", [first, second]],
+		["accepted", [first, second, first]],
+		["accepted", [first, moment(20_827, 18), moment(20_827)]],
+		["accepted", [moment(20_827), first]],
+		["accepted", [moment(1, 1), moment(16, 0)]],
+		["previous-repeated", [first, first]],
+		["previous-repeated", [first, first, second]],
+		["previous-repeated", [second, first, first]],
+		["previous-repeated", [moment(20_827), moment(20_827)]],
+	];
+	for (const [expected, previous] of cases) {
+		const made = domain.occurrence({ ...evening, previous });
+		strictEqual(reasonOf(made), expected);
+	}
+	const late = { ...evening, end: at(18), previous: [first, first] };
+	strictEqual(reasonOf(domain.occurrence(late)), "end-not-after-start");
+});
+
 const week = span(20_800, 20_806);
 
 test("spanning keeps its earlier periods in the given order", () => {
