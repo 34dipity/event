@@ -129,3 +129,21 @@ test("foldedText drops every sign, every blank, and every control character", ()
 		strictEqual(domain.foldedText(text), fold);
 	}
 });
+
+test("foldedText drops a mark behind a dropped sign and at the start of a text", () => {
+	ok("foldedText" in domain);
+	const folds: [text: string, fold: string][] = [
+		["か\u3099き", "がき"],
+		["か★\u3099き", "かき"],
+		["か\u309Bき", "かき"],
+		["か\u200B\u309A\u3099き", "かき"],
+		["\u0E01\u3000\u0E48", "\u0E01"],
+		["\u3099\u309Aか", "か"],
+		["\u0301\u3099か", "か"],
+		["★\u3099", ""],
+		["\u3099", ""],
+	];
+	for (const [text, fold] of folds) {
+		strictEqual(domain.foldedText(text), fold);
+	}
+});
