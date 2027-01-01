@@ -6,23 +6,24 @@ import { accepted, between, day } from "./schedule-values.ts";
 const LAST = 3659;
 
 function cost(work: () => unknown): number {
-	const samples = Array.from({ length: 5 }, () => {
-		const before = process.threadCpuUsage();
+	const samples = Array.from({ length: 10 }, () => {
+		const before = performance.now();
 		work();
-		const { user, system } = process.threadCpuUsage(before);
-		return user + system;
+		return performance.now() - before;
 	});
 	return Math.min(...samples);
 }
 
-function takesLessThanTenPasses(work: () => unknown): void {
+function takesLessThanTenPasses(
+	work: (period: domain.DayRange) => unknown,
+): void {
 	const period = between(0, LAST);
 	const unstated = { ...between(0, 0), days: [] };
 	const table = accepted(domain.publicHolidays(unstated));
 	const weekends = [{ kind: "weekend" }] as const;
 	const limit = 10 * cost(() => domain.selectDays(weekends, period, table));
-	const spent = cost(work);
-	ok(spent < limit, `${spent} of ${limit} microseconds`);
+	const spent = cost(() => work(period));
+	ok(spent < limit, `${spent} of ${limit} milliseconds`);
 }
 
 test("describeDays takes less time than ten passes over the longest period", () => {
@@ -30,8 +31,7 @@ test("describeDays takes less time than ten passes over the longest period", () 
 	const everySecond = Array.from({ length: 1830 }, (_, index) =>
 		day(index * 2),
 	);
-	const period = between(0, LAST);
-	takesLessThanTenPasses(() => domain.describeDays(everySecond, period));
+	takesLessThanTenPasses((period) => domain.describeDays(everySecond, period));
 });
 
 test("selectDays takes less time than ten passes over the longest period", () => {
@@ -45,6 +45,5 @@ test("selectDays takes less time than ten passes over the longest period", () =>
 		ordinalInMonth: undefined,
 		onHoliday: "moved",
 	} as const;
-	const period = between(0, LAST);
-	takesLessThanTenPasses(() => domain.selectDays([rule], period, table));
+	takesLessThanTenPasses((period) => domain.selectDays([rule], period, table));
 });
