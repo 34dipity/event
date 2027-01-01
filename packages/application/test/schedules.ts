@@ -1,6 +1,14 @@
 import * as domain from "@event/domain";
 import { accepted, known } from "./checked.ts";
 
+export const STATUSES: readonly domain.Status[] = [
+	"scheduled",
+	"cancelled",
+	"postponed",
+	"rescheduled",
+	"movedOnline",
+];
+
 const EPOCH = Temporal.PlainDate.from("1970-01-01");
 
 export function on(date: string): domain.DayNumber {
@@ -19,14 +27,16 @@ export function once(
 	date: string,
 	stated: Partial<domain.OccurrenceFields> = {},
 ): domain.Occurrence {
+	const key = `on-${date}-${stated.start ?? "unstated"}`;
+	const moved = { day: on("2026-11-01"), start: undefined };
 	const fields: domain.OccurrenceFields = {
-		key: known(domain.occurrenceKey(`on-${date}`)),
+		key: known(domain.occurrenceKey(key)),
 		day: on(date),
 		start: undefined,
 		end: undefined,
 		lastEntry: undefined,
 		status: "scheduled",
-		previous: [],
+		previous: stated.status === "rescheduled" ? [moved] : [],
 		...stated,
 	};
 	return accepted(domain.occurrence(fields));

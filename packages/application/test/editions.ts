@@ -8,8 +8,13 @@ export function eventOf(
 	schedule: domain.Schedule,
 ): domain.EventRecord {
 	const sample: domain.EventFields = known(sampleEvents()[0]);
-	const id = known(domain.eventId(name.padStart(12, "0")));
-	const fields = { ...sample, id, schedule, booking: undefined };
+	const fields: domain.EventFields = {
+		...sample,
+		id: known(domain.eventId(name.padStart(12, "0"))),
+		schedule,
+		attendance: { mode: "online" },
+		booking: undefined,
+	};
 	return accepted(domain.eventRecord(fields));
 }
 
