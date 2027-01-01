@@ -157,6 +157,7 @@ export type Schedule = Dated | Run;
 export type SpanRefusal =
 	| TimeRefusal
 	| "last-before-first"
+	| "single-day"
 	| "too-long"
 	| "closed-day-outside-span"
 	| "closed-day-repeated"
@@ -187,6 +188,9 @@ function lengthRefusal(span: Span): SpanRefusal | undefined {
 	const days = lengthOf(span);
 	if (days < 1) {
 		return "last-before-first";
+	}
+	if (days === 1) {
+		return "single-day";
 	}
 	return days > LONGEST_SPAN_IN_DAYS ? "too-long" : undefined;
 }

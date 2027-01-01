@@ -42,6 +42,9 @@ function follows(early: number | undefined, late: number | undefined): boolean {
 }
 
 function expected({ last, usual, on, own, shut }: Input): string {
+	if (last === 0) {
+		return "single-day";
+	}
 	const next = on < last && shut !== on + 1 && follows(own, usual);
 	const previous = on > 0 && shut !== on - 1 && follows(usual, own);
 	return next || previous ? "start-repeated" : "accepted";

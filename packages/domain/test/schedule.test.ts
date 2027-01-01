@@ -272,9 +272,6 @@ test("spanning turns a shorter span into an occurrence for each open day", () =>
 	deepStrictEqual(days, [20_800, 20_801, 20_802, 20_804, 20_805, 20_806]);
 	const open = { ...basic, start: at(10), end: at(18) };
 	deepStrictEqual(made.value.occurrences[0], { day: day(20_800), ...open });
-	const single = domain.spanning(span(20_800, 20_800));
-	ok(single.ok && single.value.kind === "dated");
-	strictEqual(single.value.occurrences.length, 1);
 });
 
 test("spanning keeps the last entry time of a span", () => {
@@ -290,7 +287,8 @@ test("spanning keeps the last entry time of a span", () => {
 	const late = { ...span(20_800, 20_807), lastEntry: at(18, 1) };
 	const refused = { ok: false, reason: "last-entry-after-end" };
 	deepStrictEqual(domain.spanning(late), refused);
-	const shut = { ...span(20_800, 20_800, [20_800]), lastEntry: at(19) };
+	const every = [20_800, 20_801];
+	const shut = { ...span(20_800, 20_801, every), lastEntry: at(19) };
 	deepStrictEqual(domain.spanning(shut), { ok: false, reason: "no-open-day" });
 });
 
@@ -368,6 +366,19 @@ test("spanning refuses a span that no schedule can hold", () => {
 function reasonOf(made: domain.Result<unknown, string>): string {
 	return made.ok ? "accepted" : made.reason;
 }
+
+test("spanning refuses a span of one day", () => {
+	ok("spanning" in domain);
+	const cases: [string, domain.Span][] = [
+		["last-before-first", span(20_800, 20_799)],
+		["single-day", span(20_800, 20_800)],
+		["accepted", span(20_800, 20_801)],
+		["single-day", span(20_800, 20_800, [20_801])],
+	];
+	for (const [expected, fields] of cases) {
+		strictEqual(reasonOf(domain.spanning(fields)), expected);
+	}
+});
 
 test("spanning refuses a span of more than 3660 days", () => {
 	ok("spanning" in domain);
@@ -544,7 +555,7 @@ test("a schedule keeps its status when its input changes later", () => {
 	const kept = structuredClone(status);
 	const fields = { ...basic, day: day(20_834), start: at(19), status };
 	const one = domain.occurrence(fields);
-	const short = domain.spanning({ ...span(20_800, 20_800), status });
+	const short = domain.spanning({ ...span(20_800, 20_801, [20_801]), status });
 	const run = domain.spanning({ ...span(20_800, 20_807), status });
 	Object.assign(replaced, { day: day(20_000) });
 	Object.assign(status, { kind: "cancelled" });
