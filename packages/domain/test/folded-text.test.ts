@@ -92,3 +92,16 @@ test("foldedText gives an old kana the form of its modern kana", () => {
 		strictEqual(domain.foldedText(text), fold);
 	}
 });
+
+test("foldedText gives the last sigma of a word the form of every other sigma", () => {
+	ok("foldedText" in domain);
+	const folds: [text: string, fold: string][] = [
+		["\u03A3", "\u03C3"],
+		["\u03B1\u03C2", "\u03B1\u03C3"],
+		["\u0391\u03A3", "\u03B1\u03C3"],
+		["\u0391\u03A3\u0391", "\u03B1\u03C3\u03B1"],
+	];
+	for (const [text, fold] of folds) {
+		strictEqual(domain.foldedText(text), fold);
+	}
+});

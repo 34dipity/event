@@ -17,6 +17,7 @@ export function foldedText(text: string): FoldedText {
 	const folded = text
 		.normalize("NFKD")
 		.toLowerCase()
+		.replaceAll("ς", "σ")
 		.replace(ACCENTS, "")
 		.replace(LISTED, representative)
 		.normalize("NFC");
