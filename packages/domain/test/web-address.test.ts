@@ -88,3 +88,18 @@ test("webAddress refuses the path characters that a serializer changes", () => {
 		refuses(`https://market.example/a${sign}b`, "forbidden-path-character");
 	}
 });
+
+test("webAddress refuses a path segment of one or two dots", () => {
+	ok("webAddress" in domain);
+	const places = (segment: string): string[] =>
+		[segment, `${segment}/`, `a/${segment}/b`].map(
+			(path) => `https://market.example/${path}`,
+		);
+	const kept = ["...", ".a", "a.", "..a", "a..", ".a.", "index.html"];
+	for (const text of kept.flatMap(places)) {
+		accepts(text);
+	}
+	for (const text of [".", ".."].flatMap(places)) {
+		refuses(text, "dot-segment");
+	}
+});
