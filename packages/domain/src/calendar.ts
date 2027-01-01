@@ -4,19 +4,19 @@ export type DayNumber = Brand<number, "DayNumber">;
 
 const FURTHEST_DAY = 100_000_000;
 
-function isDayNumber(value: number): value is DayNumber {
+function isDayNumber(value: number): boolean {
 	return Number.isInteger(value) && Math.abs(value) <= FURTHEST_DAY;
 }
 
 export function dayNumber(value: number): DayNumber | undefined {
-	return isDayNumber(value) ? value : undefined;
+	return isDayNumber(value) ? assume(value + 0) : undefined;
 }
 
 export type Instant = Brand<number, "Instant">;
 
 const FURTHEST_MILLISECOND = 8_640_000_000_000_000;
 
-function isInstant(epochMilliseconds: number): epochMilliseconds is Instant {
+function isInstant(epochMilliseconds: number): boolean {
 	return (
 		Number.isInteger(epochMilliseconds) &&
 		Math.abs(epochMilliseconds) <= FURTHEST_MILLISECOND
@@ -24,7 +24,9 @@ function isInstant(epochMilliseconds: number): epochMilliseconds is Instant {
 }
 
 export function instant(epochMilliseconds: number): Instant | undefined {
-	return isInstant(epochMilliseconds) ? epochMilliseconds : undefined;
+	return isInstant(epochMilliseconds)
+		? assume(epochMilliseconds + 0)
+		: undefined;
 }
 
 const MILLISECONDS_PER_DAY = 86_400_000;
