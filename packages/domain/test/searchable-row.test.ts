@@ -22,3 +22,23 @@ test("searchable offers the names, the readings, and the organizers of an event"
 		domain.searchText([...names, ...organizers], []),
 	);
 });
+
+test("searchable computes the text when a search reads it first and keeps it", () => {
+	ok("searchable" in domain);
+	const plain = rowWith({});
+	let reads = 0;
+	const row: domain.Row = {
+		...plain,
+		get name() {
+			reads += 1;
+			return plain.name;
+		},
+	};
+	const searched = Object.freeze(domain.searchable(row));
+	strictEqual(reads, 0);
+	const { text } = searched;
+	strictEqual(reads, 1);
+	strictEqual(searched.text, text);
+	strictEqual(searched.row, row);
+	strictEqual(reads, 1);
+});

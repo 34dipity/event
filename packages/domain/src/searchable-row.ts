@@ -6,8 +6,17 @@ export interface SearchableRow {
 	readonly text: SearchText;
 }
 
+function textOf({ name, aliases, readings, organizers }: Row): SearchText {
+	return searchText([name, ...aliases, ...readings, ...organizers], []);
+}
+
 export function searchable(row: Row): SearchableRow {
-	const { name, aliases, readings, organizers } = row;
-	const texts = [name, ...aliases, ...readings, ...organizers];
-	return { row, text: searchText(texts, []) };
+	let text: SearchText | undefined;
+	return {
+		row,
+		get text() {
+			text ??= textOf(row);
+			return text;
+		},
+	};
 }
