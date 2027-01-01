@@ -2,9 +2,11 @@ import { ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../src/index.ts";
 import {
+	accepted,
 	at,
 	basic,
 	day,
+	earlierEntriesFor,
 	held,
 	key,
 	moment,
@@ -39,11 +41,9 @@ test("hasEnded waits until the last day of a schedule has passed", () => {
 });
 
 function once(on: number, status: domain.Status): domain.Occurrence {
-	const fields = { ...basic, key: key(`on-${on}`), day: day(on), status };
-	const moved = { start: at(19), previous: [moment(20_700)] };
-	const made = domain.occurrence({ ...fields, ...moved });
-	ok(made.ok);
-	return made.value;
+	const now = { ...moment(on, 19), key: key(`on-${on}`), status };
+	const previous = earlierEntriesFor(status, moment(20_700));
+	return accepted(domain.occurrence({ ...basic, ...now, previous }));
 }
 
 test("hasEnded keeps a postponed entry for 90 days from its first day", () => {
@@ -64,8 +64,8 @@ test("hasEnded keeps a postponed entry for 90 days from its first day", () => {
 
 test("hasEnded waits only until the last day for every other status", () => {
 	ok("hasEnded" in domain);
-	const previous = [period(20_700)];
 	for (const status of OTHERS) {
+		const previous = earlierEntriesFor(status, period(20_700));
 		const one = listed(once(20_806, status));
 		const week = spanned({ ...span(20_800, 20_806), previous, status });
 		for (const schedule of [one, week]) {

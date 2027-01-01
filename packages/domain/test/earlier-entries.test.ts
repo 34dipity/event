@@ -15,7 +15,8 @@ import {
 } from "./schedule-values.ts";
 
 function evening(): domain.OccurrenceFields {
-	return { ...basic, key: key("evening"), day: day(20_834), start: at(19) };
+	const now = { ...moment(20_834, 19), key: key("evening") };
+	return { ...basic, ...now, status: "cancelled" };
 }
 
 test("occurrence keeps its earlier moments in the given order", () => {
@@ -98,7 +99,7 @@ test("occurrence refuses the status rescheduled without an earlier moment", () =
 });
 
 function week(): domain.Span {
-	return span(20_800, 20_806);
+	return { ...span(20_800, 20_806), status: "cancelled" };
 }
 
 test("spanning keeps its earlier periods in the given order", () => {
@@ -257,8 +258,9 @@ test("periodChange names no change when the first day moved too", () => {
 		const made = spanned({ ...week(), previous });
 		strictEqual(domain.periodChange(made), expected);
 	}
-	const first = spanned({ ...span(1, 9), previous: [period(0, 8)] });
-	strictEqual(domain.periodChange(first), undefined);
+	const first = { ...span(1, 9), previous: [period(0, 8)] };
+	const moved = spanned({ ...first, status: "rescheduled" });
+	strictEqual(domain.periodChange(moved), undefined);
 });
 
 test("a schedule keeps its earlier entries when its input changes later", () => {
