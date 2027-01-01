@@ -1,5 +1,6 @@
 import { assume, type Brand } from "./brand.ts";
 import { type DayNumber, daysFrom } from "./calendar.ts";
+import { type Hours, type TimeRefusal, timeRefusal } from "./hours.ts";
 import { MINUTES_IN_A_DAY, type MinuteOfDay } from "./minute-of-day.ts";
 import { accept, type Result, refuse } from "./result.ts";
 
@@ -20,12 +21,6 @@ function copied(status: Status): Status {
 	return { kind: status.kind, replaced: { day, start } };
 }
 
-export interface Hours {
-	readonly start: MinuteOfDay | undefined;
-	readonly end: MinuteOfDay | undefined;
-	readonly lastEntry: MinuteOfDay | undefined;
-}
-
 export interface DayHoursFields extends Hours {
 	readonly day: DayNumber;
 }
@@ -37,41 +32,6 @@ export interface OccurrenceFields extends DayHoursFields {
 }
 
 export type Occurrence = Brand<OccurrenceFields, "Occurrence">;
-
-export type TimeRefusal =
-	| "end-without-start"
-	| "end-not-after-start"
-	| "last-entry-without-start"
-	| "last-entry-not-after-start"
-	| "last-entry-after-end";
-
-function endRefusal(hours: Hours): TimeRefusal | undefined {
-	if (hours.end === undefined) {
-		return undefined;
-	}
-	if (hours.start === undefined) {
-		return "end-without-start";
-	}
-	return hours.end > hours.start ? undefined : "end-not-after-start";
-}
-
-function entryRefusal(hours: Hours): TimeRefusal | undefined {
-	const { start, end, lastEntry } = hours;
-	if (lastEntry === undefined) {
-		return undefined;
-	}
-	if (start === undefined) {
-		return "last-entry-without-start";
-	}
-	if (lastEntry <= start) {
-		return "last-entry-not-after-start";
-	}
-	return lastEntry > (end ?? lastEntry) ? "last-entry-after-end" : undefined;
-}
-
-function timeRefusal(hours: Hours): TimeRefusal | undefined {
-	return endRefusal(hours) ?? entryRefusal(hours);
-}
 
 export function dayHours(
 	fields: DayHoursFields,
@@ -280,6 +240,12 @@ function kept(span: Span): Spanned {
 export function spanning(span: Span): Result<Spanned, SpanRefusal> {
 	const refusal = spanRefusal(span);
 	return refusal === undefined ? accept(kept(span)) : refuse(refusal);
+}
+
+const SHORTEST_RUN_IN_DAYS = 8;
+
+export function isRun(span: Spanned): boolean {
+	return lengthOf(span) >= SHORTEST_RUN_IN_DAYS;
 }
 
 export interface DayRange {

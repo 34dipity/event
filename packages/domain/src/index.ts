@@ -33,6 +33,7 @@ export {
 	charge,
 } from "./charge.ts";
 export type { Description } from "./description.ts";
+export type { Hours, TimeRefusal } from "./hours.ts";
 export {
 	type EventId,
 	eventId,
@@ -72,7 +73,7 @@ export {
 	type DayRange,
 	dated,
 	dayHours,
-	type Hours,
+	isRun,
 	type Moment,
 	meets,
 	type Occurrence,
@@ -86,7 +87,6 @@ export {
 	type SpanRefusal,
 	type Status,
 	spanning,
-	type TimeRefusal,
 } from "./schedule.ts";
 export {
 	type DisplayBasis,

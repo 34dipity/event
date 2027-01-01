@@ -398,6 +398,20 @@ test("spanning refuses a span that is closed on its first or last day", () => {
 	strictEqual(reasonOf(domain.spanning(untimed)), "boundary-day-closed");
 });
 
+test("isRun is true for a span of eight days or more", () => {
+	ok("isRun" in domain);
+	const cases: [boolean, domain.Span][] = [
+		[false, span(20_800, 20_801)],
+		[false, span(20_800, 20_806)],
+		[true, span(20_800, 20_807)],
+		[true, span(20_800, 20_808)],
+		[true, span(20_800, 20_807, [20_801, 20_803])],
+	];
+	for (const [expected, fields] of cases) {
+		strictEqual(domain.isRun(spanned(fields)), expected);
+	}
+});
+
 test("openDays gives each day of a shorter span the hours of that day", () => {
 	ok("openDays" in domain);
 	const eve = { start: at(10), end: at(15), lastEntry: at(14, 30) };
