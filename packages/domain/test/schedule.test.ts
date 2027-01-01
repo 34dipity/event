@@ -176,6 +176,20 @@ test("dated refuses an empty list and a repeated occurrence", () => {
 	deepStrictEqual(domain.dated([]), { ok: false, reason: "no-occurrence" });
 });
 
+test("dated refuses a key that two occurrences share", () => {
+	ok("dated" in domain);
+	const first = held(20_827, at(19), "a");
+	const second = held(20_828, at(19), "b");
+	const cases: [string, domain.Occurrence[]][] = [
+		["accepted", [first, second]],
+		["repeated-key", [first, second, held(20_829, at(19), "a")]],
+		["repeated-occurrence", [first, held(20_827, at(19), "a")]],
+	];
+	for (const [expected, list] of cases) {
+		strictEqual(reasonOf(domain.dated(list)), expected);
+	}
+});
+
 test("dayHours keeps a day with its own times", () => {
 	ok("dayHours" in domain);
 	const times = { start: at(9), end: at(17), lastEntry: at(16, 30) };

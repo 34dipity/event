@@ -32,6 +32,7 @@ export {
 	type ChargeFields,
 	charge,
 } from "./charge.ts";
+export { type Dated, type DatedRefusal, dated } from "./dated.ts";
 export type { Description } from "./description.ts";
 export {
 	type DayHours,
@@ -80,10 +81,7 @@ export {
 export { type Reading, reading } from "./reading.ts";
 export type { Result } from "./result.ts";
 export {
-	type Dated,
-	type DatedRefusal,
 	type DayRange,
-	dated,
 	isRun,
 	meets,
 	type OpenDay,

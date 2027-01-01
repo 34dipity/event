@@ -1,5 +1,6 @@
 import { assume, type Brand } from "./brand.ts";
 import { type DayNumber, daysFrom } from "./calendar.ts";
+import type { Dated } from "./dated.ts";
 import {
 	type DayHours,
 	type DayHoursFields,
@@ -8,54 +9,9 @@ import {
 	timeRefusal,
 } from "./hours.ts";
 import { MINUTES_IN_A_DAY } from "./minute-of-day.ts";
-import type { Occurrence } from "./occurrence.ts";
 import type { Period } from "./previous.ts";
 import { accept, type Result, refuse } from "./result.ts";
 import type { Status } from "./status.ts";
-
-interface DatedFields {
-	readonly kind: "dated";
-	readonly occurrences: readonly Occurrence[];
-}
-
-export type Dated = Brand<DatedFields, "Dated">;
-
-export type DatedRefusal = "no-occurrence" | "repeated-occurrence";
-
-const BEFORE_THE_FIRST_MINUTE = -0.5;
-
-function placeInDay(held: Occurrence): number {
-	return held.start ?? BEFORE_THE_FIRST_MINUTE;
-}
-
-function inOrder(left: Occurrence, right: Occurrence): number {
-	return left.day - right.day || placeInDay(left) - placeInDay(right);
-}
-
-function repeats(occurrences: readonly Occurrence[]): boolean {
-	const instants = occurrences.map(
-		(held) => held.day * MINUTES_IN_A_DAY + placeInDay(held),
-	);
-	return new Set(instants).size < occurrences.length;
-}
-
-function gather(occurrences: readonly Occurrence[]): Dated {
-	const fields: DatedFields = { kind: "dated", occurrences };
-	return assume(fields);
-}
-
-export function dated(
-	occurrences: readonly Occurrence[],
-): Result<Dated, DatedRefusal> {
-	const ordered = [...occurrences].sort(inOrder);
-	if (ordered.length === 0) {
-		return refuse("no-occurrence");
-	}
-	if (repeats(ordered)) {
-		return refuse("repeated-occurrence");
-	}
-	return accept(gather(ordered));
-}
 
 export interface Span extends Hours {
 	readonly firstDay: DayNumber;
