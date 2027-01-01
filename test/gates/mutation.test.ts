@@ -1,6 +1,12 @@
-import { deepStrictEqual, match, ok, strictEqual } from "node:assert/strict";
+import {
+	deepStrictEqual,
+	doesNotMatch,
+	match,
+	ok,
+	strictEqual,
+} from "node:assert/strict";
 import { type SpawnSyncReturns, spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { globSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -27,6 +33,16 @@ test("the campaign leaves out no file of the domain", () => {
 	const config: unknown = JSON.parse(text);
 	ok(typeof config === "object" && config !== null && "mutate" in config);
 	deepStrictEqual(config.mutate, [CAMPAIGN]);
+});
+
+test("the domain holds no loop that a mutant could make endless", () => {
+	const counted = /\bwhile \(|\bfor \((?!const )/;
+	match("for (let day = 0; day < 9; day += 1) {", counted);
+	match("do { day += 1; } while (day < 9);", counted);
+	doesNotMatch("for (const day of days) {", counted);
+	for (const file of globSync(CAMPAIGN, { cwd: root })) {
+		doesNotMatch(readFileSync(join(root, file), "utf8"), counted, file);
+	}
 });
 
 test("the campaign draws the values of every property from one seed", () => {
