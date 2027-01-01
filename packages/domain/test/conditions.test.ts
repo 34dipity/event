@@ -2,7 +2,8 @@ import { ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../src/index.ts";
 import { lineOf } from "./checked-values.ts";
-import { rowWith, wanting } from "./row-values.ts";
+import { areaTableOf } from "./event-values.ts";
+import { rowWith, visitIn, wanting } from "./row-values.ts";
 import { accepted } from "./schedule-values.ts";
 
 test("satisfies finds a row that holds every wanted word", () => {
@@ -41,5 +42,28 @@ test("satisfies finds an event that has one of the wanted categories", () => {
 	for (const [wanted, fits] of lists) {
 		const conditions = wanting({ categories: wanted });
 		strictEqual(domain.satisfies(searched, conditions), fits);
+	}
+});
+
+test("satisfies finds an event whose mode is one of the wanted modes", () => {
+	ok("satisfies" in domain);
+	const table = areaTableOf(["45", "星見県"]);
+	const online = { mode: "online" } as const;
+	const attendances = [visitIn("45"), visitIn("45", {}, "mixed"), online];
+	const lists: [modes: domain.Attendance["mode"][], found: string][] = [
+		[[], "onsite mixed online"],
+		[["onsite"], "onsite"],
+		[["mixed"], "mixed"],
+		[["online"], "online"],
+		[["online", "onsite"], "onsite online"],
+		[["mixed", "online"], "mixed online"],
+		[["onsite", "online", "mixed"], "onsite mixed online"],
+	];
+	for (const [modes, found] of lists) {
+		const fitting = attendances.filter((attendance) => {
+			const searched = domain.searchable(rowWith({ attendance }, table));
+			return domain.satisfies(searched, wanting({ modes }));
+		});
+		strictEqual(fitting.map(({ mode }) => mode).join(" "), found);
 	}
 });
