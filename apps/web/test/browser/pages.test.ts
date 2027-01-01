@@ -2,7 +2,7 @@ import { deepStrictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import type { Browser } from "playwright-core";
 import { serveBuiltSite } from "../build/built-site.ts";
-import { alike, inEveryEngine } from "./browsers.ts";
+import { alike, byEngine, inEveryEngine } from "./browsers.ts";
 import { findings } from "./findings.ts";
 
 const origin = await serveBuiltSite();
@@ -33,6 +33,18 @@ test("each part of the site has no finding in the light and the dark scheme", as
 			about: await visits(browser, "/about"),
 		})),
 		alike({ events: clean, coverage: clean, about: clean }),
+	);
+});
+
+test("the page for an unknown address has no finding but the report of its status", async () => {
+	const report =
+		"Failed to load resource: the server responded with a status of 404 (Not Found)";
+	deepStrictEqual(
+		await inEveryEngine((browser) => visits(browser, "/nowhere")),
+		byEngine((name) => {
+			const errors = name === "firefox" ? [] : [report];
+			return { light: { ...CLEAN, errors }, dark: { ...CLEAN, errors } };
+		}),
 	);
 });
 
