@@ -58,3 +58,22 @@ export function changeOf(span: domain.Span): domain.PeriodChange | undefined {
 	}
 	return daysOf(span).some((each) => each > last) ? "extended" : "shortened";
 }
+
+export function entriesOf(
+	event: domain.EventId,
+	span: domain.Span,
+): domain.CalendarEntry[] {
+	const { firstDay, lastDay, status } = span;
+	if (runs(span)) {
+		const untimed = { start: undefined, end: undefined };
+		return [{ identifier: event, firstDay, lastDay, ...untimed, status }];
+	}
+	return openDaysOf(span).map(({ day: on, start, end, status: held }) => ({
+		identifier: `${event}-day-${daysOf(span).indexOf(on) + 1}`,
+		firstDay: on,
+		lastDay: on,
+		start,
+		end,
+		status: held,
+	}));
+}

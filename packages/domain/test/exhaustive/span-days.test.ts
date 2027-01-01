@@ -1,8 +1,9 @@
-import { ok, strictEqual } from "node:assert/strict";
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../../src/index.ts";
 import { day, period, STATUSES, span, spanned } from "../schedule-values.ts";
-import { arrangements } from "./enumeration.ts";
+import { arrangements, countsOf } from "./enumeration.ts";
+import { judged } from "./span-comparison.ts";
 import { endedOn, opensIn } from "./span-model.ts";
 
 type Kind = "open" | "closed" | "cancelled";
@@ -70,4 +71,18 @@ test("hasEnded agrees with a list of days on every day around a span", () => {
 			strictEqual(domain.hasEnded(made, today), endedOn(each, today));
 		}
 	}
+});
+
+test("a span of up to nine days agrees with a list of its days", () => {
+	ok("calendarEntries" in domain);
+	strictEqual(PLAIN.length, 30_545);
+	const spans = STATUSES.flatMap((status) =>
+		PLAIN.map((each) => ({ ...each, status })),
+	);
+	deepStrictEqual(countsOf(spans, judged), {
+		"single-day": 25,
+		"boundary-day-closed": 82_000,
+		"every-open-day-cancelled": 1_315,
+		accepted: 69_385,
+	});
 });
