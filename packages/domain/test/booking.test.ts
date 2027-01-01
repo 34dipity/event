@@ -12,7 +12,9 @@ test("booking keeps its rule, its days, and its note", () => {
 		{ rule: "required", days: { kind: "every" }, note },
 		{ rule: "required", days: { kind: "unnamed" }, note: undefined },
 		{ rule: "required", days: { kind: "listed", listed }, note },
-		{ rule: "offered", note },
+		{ rule: "offered", days: { kind: "every" }, note },
+		{ rule: "offered", days: { kind: "unnamed" }, note: undefined },
+		{ rule: "offered", days: { kind: "listed", listed }, note },
 		{ rule: "optional", note: undefined },
 		{ rule: "notNeeded", note: undefined },
 	];
@@ -26,7 +28,7 @@ test("booking drops days from a rule that needs no booking", () => {
 	ok("booking" in domain);
 	const note = lineOf("抽選");
 	const days = { kind: "listed", listed: [] } as const;
-	for (const rule of ["offered", "optional", "notNeeded"] as const) {
+	for (const rule of ["optional", "notNeeded"] as const) {
 		const noisy = { rule, days, note };
 		deepStrictEqual(domain.booking(noisy), { ok: true, value: { rule, note } });
 	}
@@ -72,8 +74,10 @@ test("booking refuses a list of days that is empty or repeats one", () => {
 		[[20_850, 9, 20_850], "listed-day-repeated"],
 	];
 	for (const [numbers, reason] of refused) {
-		const days = { kind: "listed", listed: numbers.map(dayFrom) } as const;
-		const made = domain.booking({ rule: "required", days, note: undefined });
-		deepStrictEqual(made, { ok: false, reason });
+		for (const rule of ["required", "offered"] as const) {
+			const days = { kind: "listed", listed: numbers.map(dayFrom) } as const;
+			const made = domain.booking({ rule, days, note: undefined });
+			deepStrictEqual(made, { ok: false, reason });
+		}
 	}
 });

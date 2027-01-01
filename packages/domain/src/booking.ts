@@ -9,12 +9,12 @@ export type BookingDays =
 
 export type BookingFields =
 	| {
-			readonly rule: "required";
+			readonly rule: "required" | "offered";
 			readonly days: BookingDays;
 			readonly note: Line | undefined;
 	  }
 	| {
-			readonly rule: "offered" | "optional" | "notNeeded";
+			readonly rule: "optional" | "notNeeded";
 			readonly note: Line | undefined;
 	  };
 
@@ -39,7 +39,7 @@ export function booking(
 	fields: BookingFields,
 ): Result<Booking, BookingRefusal> {
 	const { rule, note } = fields;
-	if (rule !== "required") {
+	if (rule === "optional" || rule === "notNeeded") {
 		return accept(assume<BookingFields, "Booking">({ rule, note }));
 	}
 	const days = checkedDays(fields.days);
@@ -50,24 +50,19 @@ export function booking(
 
 export type BookingMarker = "required" | "requiredOnSomeDays" | "offered";
 
-function requiredMarker(
-	days: BookingDays,
-	today: DayNumber,
-): BookingMarker | undefined {
-	if (days.kind === "every") {
-		return "required";
-	}
-	const ahead =
-		days.kind !== "listed" || days.listed.some((day) => day >= today);
-	return ahead ? "requiredOnSomeDays" : undefined;
+function isAhead(days: BookingDays, today: DayNumber): boolean {
+	return days.kind !== "listed" || days.listed.some((day) => day >= today);
 }
 
 export function bookingMarker(
 	held: Booking | undefined,
 	today: DayNumber,
 ): BookingMarker | undefined {
-	if (held?.rule === "required") {
-		return requiredMarker(held.days, today);
+	if (held === undefined || !("days" in held) || !isAhead(held.days, today)) {
+		return undefined;
 	}
-	return held?.rule === "offered" ? "offered" : undefined;
+	if (held.rule === "offered") {
+		return "offered";
+	}
+	return held.days.kind === "every" ? "required" : "requiredOnSomeDays";
 }

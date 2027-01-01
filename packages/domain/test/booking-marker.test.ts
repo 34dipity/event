@@ -20,7 +20,8 @@ test("bookingMarker names a booking that a visitor needs or can make", () => {
 			{ rule: "required", days: { kind: "unnamed" }, note },
 			"requiredOnSomeDays",
 		],
-		[{ rule: "offered", note }, "offered"],
+		[{ rule: "offered", days: { kind: "every" }, note }, "offered"],
+		[{ rule: "offered", days: { kind: "unnamed" }, note }, "offered"],
 		[{ rule: "optional", note }, undefined],
 		[{ rule: "notNeeded", note }, undefined],
 	];
@@ -32,17 +33,23 @@ test("bookingMarker names a booking that a visitor needs or can make", () => {
 
 test("bookingMarker names listed days up to the last one", () => {
 	ok("bookingMarker" in domain);
-	const rows: [number[], string | undefined][] = [
-		[[TODAY], "requiredOnSomeDays"],
-		[[TODAY + 1], "requiredOnSomeDays"],
-		[[TODAY - 1], undefined],
-		[[TODAY - 2, TODAY], "requiredOnSomeDays"],
-		[[TODAY - 2, TODAY - 1, TODAY + 9], "requiredOnSomeDays"],
-		[[TODAY - 9, TODAY - 1], undefined],
+	const markers = [
+		["required", "requiredOnSomeDays"],
+		["offered", "offered"],
+	] as const;
+	const rows: [number[], ahead: boolean][] = [
+		[[TODAY], true],
+		[[TODAY + 1], true],
+		[[TODAY - 1], false],
+		[[TODAY - 2, TODAY], true],
+		[[TODAY - 2, TODAY - 1, TODAY + 9], true],
+		[[TODAY - 9, TODAY - 1], false],
 	];
-	for (const [numbers, marker] of rows) {
+	for (const [numbers, ahead] of rows) {
 		const days = { kind: "listed", listed: numbers.map(dayFrom) } as const;
-		const found = markerOf({ rule: "required", days, note: undefined });
-		strictEqual(found, marker, numbers.join());
+		for (const [rule, marker] of markers) {
+			const found = markerOf({ rule, days, note: undefined });
+			strictEqual(found, ahead ? marker : undefined, numbers.join());
+		}
 	}
 });

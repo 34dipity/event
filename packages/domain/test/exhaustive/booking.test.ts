@@ -11,7 +11,9 @@ const MARKERS = new Map([
 	["required every", "required"],
 	["required listed", "requiredOnSomeDays"],
 	["required unnamed", "requiredOnSomeDays"],
-	["offered", "offered"],
+	["offered every", "offered"],
+	["offered listed", "offered"],
+	["offered unnamed", "offered"],
 ]);
 
 function everyDays(): domain.BookingDays[] {
@@ -37,7 +39,7 @@ function everyBooking(): domain.BookingFields[] {
 
 function held(fields: domain.BookingFields): unknown {
 	const { rule, note } = fields;
-	if (rule !== "required") {
+	if (rule === "optional" || rule === "notNeeded") {
 		return { rule, note };
 	}
 	const { days } = fields;
@@ -62,16 +64,18 @@ test("booking judges every rule with every case of its days", () => {
 		deepStrictEqual(made.ok ? made.value : made.reason, held(fields));
 		accepted += made.ok ? 1 : 0;
 	}
-	strictEqual(accepted, 2 * (2 + 40 + 3 * 87));
+	strictEqual(accepted, 2 * (2 * (2 + 40) + 2 * 87));
 });
 
 function markerFor(fields: domain.BookingFields, today: number): string {
-	if (fields.rule !== "required") {
-		return String(MARKERS.get(fields.rule));
+	const { rule } = fields;
+	if (rule === "optional" || rule === "notNeeded") {
+		return "undefined";
 	}
-	const { kind } = fields.days;
-	const last = kind === "listed" ? Math.max(...fields.days.listed) : today;
-	return String(today > last ? undefined : MARKERS.get(`required ${kind}`));
+	const { days } = fields;
+	const last = days.kind === "listed" ? Math.max(...days.listed) : today;
+	const marker = MARKERS.get(`${rule} ${days.kind}`);
+	return String(today > last ? undefined : marker);
 }
 
 test("bookingMarker agrees with the table of markers on every day", () => {
@@ -89,7 +93,7 @@ test("bookingMarker agrees with the table of markers on every day", () => {
 	deepStrictEqual(Object.fromEntries(counts), {
 		required: 2 * 8,
 		requiredOnSomeDays: 2 * (8 + 241),
-		offered: 2 * 87 * 8,
-		undefined: 2 * (2 * 87 * 8 + 79),
+		offered: 2 * (8 + 8 + 241),
+		undefined: 2 * (2 * 79 + 2 * 87 * 8),
 	});
 });
