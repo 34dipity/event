@@ -1,6 +1,13 @@
 import * as domain from "../src/index.ts";
-import { addressOf, lineOf, sourceOf } from "./checked-values.ts";
-import { accepted, day, held, known } from "./schedule-values.ts";
+import { addressOf, chargeOf, lineOf, sourceOf } from "./checked-values.ts";
+import {
+	accepted,
+	day,
+	held,
+	known,
+	span,
+	spanned,
+} from "./schedule-values.ts";
 
 export function readingOf(text: string): domain.Reading {
 	return known(domain.reading(text));
@@ -23,9 +30,27 @@ export function plainEvent(): domain.EventFields {
 		readings: [],
 		categories: accepted(domain.categories(["festival"])),
 		schedule: accepted(domain.dated([held(10)])),
+		hoursNote: undefined,
+		price: undefined,
 		booking: undefined,
 		organizers: [],
 		officialPage: addressOf("https://hoshimi.example/market"),
+		series: undefined,
 		sources: accepted(domain.sources([sourceOf("files", "market")])),
+	};
+}
+
+export function fullEvent(): domain.EventFields {
+	const charges = [chargeOf("一般", 1500), chargeOf("子ども", 0)];
+	return {
+		...plainEvent(),
+		aliases: [lineOf("ほしのいち"), lineOf("Hoshi Market")],
+		readings: [readingOf("ほしのいち"), readingOf("ほしいち")],
+		schedule: spanned(span(10, 13, [11])),
+		hoursNote: lineOf("ラストオーダーは閉店の30分前"),
+		price: accepted(domain.price({ kind: "paid", charges })),
+		booking: bookingOn("required", [10, 12]),
+		organizers: [lineOf("星見台文化財団"), lineOf("あおぞら市実行委員会")],
+		series: known(domain.seriesKey("hoshimi-market")),
 	};
 }

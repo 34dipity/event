@@ -2,7 +2,7 @@ import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../src/index.ts";
 import { lineOf } from "./checked-values.ts";
-import { bookingOn, plainEvent, readingOf } from "./event-values.ts";
+import { bookingOn, fullEvent, plainEvent, readingOf } from "./event-values.ts";
 import {
 	accepted,
 	basic,
@@ -18,9 +18,10 @@ import {
 
 test("eventRecord keeps the facts of an event and drops an unknown field", () => {
 	ok("eventRecord" in domain);
-	const fields = plainEvent();
-	const noisy = { ...fields, rank: 7 };
-	deepStrictEqual(domain.eventRecord(noisy), { ok: true, value: fields });
+	for (const fields of [plainEvent(), fullEvent()]) {
+		const noisy = { ...fields, rank: 7 };
+		deepStrictEqual(domain.eventRecord(noisy), { ok: true, value: fields });
+	}
 });
 
 test("eventRecord refuses an alias that repeats or equals the name", () => {

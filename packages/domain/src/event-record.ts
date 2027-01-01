@@ -2,8 +2,9 @@ import type { Booking } from "./booking.ts";
 import { assume, type Brand } from "./brand.ts";
 import type { DayNumber } from "./calendar.ts";
 import type { Categories } from "./category.ts";
-import type { EventId } from "./identifier.ts";
+import type { EventId, SeriesKey } from "./identifier.ts";
 import { names } from "./names.ts";
+import type { Price } from "./price.ts";
 import type { Reading } from "./reading.ts";
 import { accept, type Result, refuse } from "./result.ts";
 import { meets, type Schedule } from "./schedule.ts";
@@ -18,9 +19,12 @@ export interface EventFields {
 	readonly readings: readonly Reading[];
 	readonly categories: Categories;
 	readonly schedule: Schedule;
+	readonly hoursNote: Line | undefined;
+	readonly price: Price | undefined;
 	readonly booking: Booking | undefined;
 	readonly organizers: readonly Line[];
 	readonly officialPage: WebAddress;
+	readonly series: SeriesKey | undefined;
 	readonly sources: Sources;
 }
 
@@ -65,8 +69,8 @@ function contradiction(fields: EventFields): EventRefusal | undefined {
 }
 
 function kept(fields: EventFields): EventRecord {
-	const { id, name, categories, schedule, booking } = fields;
-	const { officialPage, sources } = fields;
+	const { id, name, categories, schedule, hoursNote, price, booking } = fields;
+	const { officialPage, series, sources } = fields;
 	return assume({
 		id,
 		name,
@@ -74,9 +78,12 @@ function kept(fields: EventFields): EventRecord {
 		readings: [...fields.readings],
 		categories,
 		schedule,
+		hoursNote,
+		price,
 		booking,
 		organizers: [...fields.organizers],
 		officialPage,
+		series,
 		sources,
 	});
 }
