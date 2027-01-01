@@ -46,3 +46,27 @@ test("findsEvery finds a word at the start of an area name and at no other place
 		strictEqual(domain.findsEvery(text, domain.keywords(query)), found);
 	}
 });
+
+test("findsEvery keeps a word about Kyoto out of the metropolis of Tokyo", () => {
+	ok("findsEvery" in domain);
+	const cases: [name: string, query: string, found: boolean][] = [
+		["東京都星空美術館", "京都", false],
+		["東京都星空美術館", "京都星空", false],
+		["東京都星空美術館", "京", true],
+		["東京都星空美術館", "東京", true],
+		["東京都星空美術館", "東京都星空", true],
+		["東京都星空美術館", "都星空", true],
+		["京都星空美術館", "京都", true],
+		["京都星空美術館", "京都星空", true],
+		["東京と京都の星空展", "京都", true],
+		["東京都・京都の星空展", "京都", true],
+		["京都・東京の星空展", "京都東京", true],
+		["京都東の星空展", "京都東京の星空", false],
+		["北京・東京都市写真展", "京都", false],
+		["関東・京都の星空展", "京都", false],
+	];
+	for (const [name, query, found] of cases) {
+		const text = domain.searchText([name], []);
+		strictEqual(domain.findsEvery(text, domain.keywords(query)), found);
+	}
+});

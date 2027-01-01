@@ -17,6 +17,16 @@ export function searchText(
 	return assume({ anywhere: joined(anywhere), fromStart: joined(fromStart) });
 }
 
+function maskTokyo(text: string): string {
+	return text.replaceAll("東京", "東 ");
+}
+
+function occursIn(texts: string, word: FoldedText): boolean {
+	return word.startsWith("京都")
+		? maskTokyo(texts).includes(maskTokyo(word))
+		: texts.includes(word);
+}
+
 function startsIn(texts: string, word: FoldedText): boolean {
 	return `\n${texts}`.includes(`\n${word}`);
 }
@@ -26,6 +36,6 @@ export function findsEvery(
 	words: readonly FoldedText[],
 ): boolean {
 	return words.every(
-		(word) => text.anywhere.includes(word) || startsIn(text.fromStart, word),
+		(word) => occursIn(text.anywhere, word) || startsIn(text.fromStart, word),
 	);
 }
