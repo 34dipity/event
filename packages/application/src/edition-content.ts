@@ -3,6 +3,7 @@ import {
 	type EventId,
 	type EventRecord,
 	type Instant,
+	type NamedArea,
 	type Result,
 	rowOf,
 } from "@event/domain";
@@ -10,6 +11,7 @@ import type { EventDocument } from "./catalog.ts";
 
 export interface EditionContent {
 	readonly publishedAt: Instant;
+	readonly areas: readonly NamedArea[];
 	readonly documents: readonly EventDocument[];
 }
 
@@ -46,5 +48,13 @@ export function editionContent(
 		}
 		documents.push({ record, areas: made.value.areas });
 	}
-	return { ok: true, value: { publishedAt, documents } };
+	const named = new Set(
+		documents.flatMap((each) => each.areas.map(({ area }) => area)),
+	);
+	const value = {
+		publishedAt,
+		areas: areas.filter(({ area }) => named.has(area)),
+		documents,
+	};
+	return { ok: true, value };
 }

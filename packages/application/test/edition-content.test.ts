@@ -82,3 +82,15 @@ test("an edition names the smallest event of the first fault that it finds", () 
 		strictEqual(fault.join(" "), expected);
 	}
 });
+
+test("an edition holds each area of its events once in the order of the codes", () => {
+	ok("editionContent" in application);
+	const events = sampleEvents();
+	const four = ["2h7zv3c8qmxt", "e6w1n4p9z0rk", "k3v9x0m2p7qd", "k8d2y5jq1stb"];
+	const content = contentOf(events.filter(({ id }) => four.includes(id)));
+	ok("areas" in content);
+	strictEqual(codesOf(content.areas), "13 13113 14 14100 14103");
+	strictEqual(content.areas.at(-1)?.name, "横浜市西区");
+	deepStrictEqual(contentOf(events).areas, [...sampleAreas()]);
+	deepStrictEqual(contentOf([]).areas, []);
+});
