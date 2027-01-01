@@ -42,6 +42,21 @@ test("check-sweeps ends the run of every sweep file at a deadline", () => {
 	);
 });
 
+test("mutation judges the report of the campaign that it ran", () => {
+	const planned = (...files: string[]): string[] => {
+		const line = ["--dry-run", "mutation", ...files];
+		const plan = spawnSync("just", line, { cwd: root, encoding: "utf8" });
+		return plan.stderr.split("\n").flatMap((each) => each.trim() || []);
+	};
+	const judge =
+		"node test/gates/mutation-report.ts reports/mutation/mutation.json";
+	deepStrictEqual(planned(), ["stryker run", judge]);
+	deepStrictEqual(planned("a.ts", "b.ts"), [
+		"stryker run --mutate a.ts,b.ts",
+		`${judge} a.ts b.ts`,
+	]);
+});
+
 test("check-build tests the built Worker within a time limit", () => {
 	match(
 		shown("check-build"),

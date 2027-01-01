@@ -12,6 +12,11 @@ check-build:
 check-sweeps:
     node test/gates/deadline.ts 300 node --test "packages/*/test/**/*.sweep.ts"
 
+# Require the tests to kill every mutant of the domain, or of the named files.
+mutation *files:
+    stryker run {{ if files == "" { "" } else { "--mutate " + replace(files, " ", ",") } }}
+    node test/gates/mutation-report.ts reports/mutation/mutation.json {{ files }}
+
 # Check the formatting of TOML files.
 toml-format:
     taplo format --check
