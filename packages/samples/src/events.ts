@@ -1,4 +1,5 @@
 import type { EventRecord } from "@event/domain";
+import { glassForestExhibition, moonlightCafe } from "./periods.ts";
 import {
 	childrensFair,
 	craftMarket,
@@ -11,6 +12,8 @@ import {
 
 export function sampleEvents(): readonly EventRecord[] {
 	return [
+		glassForestExhibition(),
+		moonlightCafe(),
 		darumaMarket(),
 		craftMarket(),
 		harborFireworks(),

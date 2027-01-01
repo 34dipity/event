@@ -39,3 +39,19 @@ test("the samples hold the events of the designed days", () => {
 		"780 960 rescheduled ものづくり見本市 冬",
 	]);
 });
+
+test("the samples hold the long runs of the designed days", () => {
+	ok("sampleEvents" in samples);
+	const day = january(9, 9);
+	const running = domain.runningEntries(samples.sampleEvents(), day);
+	deepStrictEqual(
+		running.map(({ lastDay, event }) => [
+			domain.civilDate(lastDay),
+			event.name,
+		]),
+		[
+			[{ year: 2027, month: 2, day: 7 }, "「月灯りの郵便局」コラボカフェ"],
+			[{ year: 2027, month: 3, day: 14 }, "原画展「硝子の森」"],
+		],
+	);
+});
