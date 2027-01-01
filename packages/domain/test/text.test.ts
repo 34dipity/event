@@ -77,6 +77,17 @@ test("line refuses invisible characters, noncharacters, and tag characters", () 
 	deepStrictEqual(domain.line(kept), { ok: true, value: kept });
 });
 
+test("line refuses annotation marks and the object replacement character", () => {
+	ok("line" in domain);
+	const refused = { ok: false, reason: "forbidden-character" };
+	for (const point of [0xfff9, 0xfffa, 0xfffb, 0xfffc]) {
+		const text = `東${String.fromCodePoint(point)}京`;
+		deepStrictEqual(domain.line(text), refused);
+	}
+	const kept = "東\uFFF8京";
+	deepStrictEqual(domain.line(kept), { ok: true, value: kept });
+});
+
 test("line refuses a mark or a variation selector without its base", () => {
 	ok("line" in domain);
 	const refused: [string, domain.LineRefusal][] = [

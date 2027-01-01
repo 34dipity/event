@@ -12,30 +12,26 @@ export type LineRefusal =
 	| "blank"
 	| "not-normalized";
 
-const LONGEST_LINE_IN_CODE_POINTS = 200;
-const CONTROLS = "\\p{Cc}\\p{Zl}\\p{Zp}\\p{Cs}\\p{Bidi_Control}";
-const NEVER_TEXT = "\\p{Noncharacter_Code_Point}\\uFFFD";
-const INVISIBLE = "\\u00AD\\u180E\\u200B\\u2060\\uFEFF\\u{E0000}-\\u{E007F}";
-const FORBIDDEN = new RegExp(`[${CONTROLS}${NEVER_TEXT}${INVISIBLE}]`, "u");
+const AT_MOST_200_CODE_POINTS = /^.{0,200}$/su;
+const CONTROL = /[\p{Cc}\p{Zl}\p{Zp}\p{Cs}\p{Bidi_Control}]/u;
+const NEVER_TEXT = /[\p{Noncharacter_Code_Point}\uFFF9-\uFFFD]/u;
+const INVISIBLE = /[\u00AD\u180E\u200B\u2060\uFEFF\u{E0000}-\u{E007F}]/u;
 const OUTER_SPACE = /^\s|\s$/u;
 const ORPHAN_MARK = /^\p{M}|\p{Variation_Selector}{2}/u;
 const VISIBLE = /[^\p{Default_Ignorable_Code_Point}\s\u2800]/u;
 
-function tooLong(text: string): boolean {
-	return (
-		text.length > 2 * LONGEST_LINE_IN_CODE_POINTS ||
-		Array.from(text).length > LONGEST_LINE_IN_CODE_POINTS
-	);
+function forbidden(text: string): boolean {
+	return CONTROL.test(text) || NEVER_TEXT.test(text) || INVISIBLE.test(text);
 }
 
 function lineRefusal(text: string): LineRefusal | undefined {
 	if (text === "") {
 		return "empty";
 	}
-	if (tooLong(text)) {
+	if (!AT_MOST_200_CODE_POINTS.test(text)) {
 		return "too-long";
 	}
-	if (FORBIDDEN.test(text)) {
+	if (forbidden(text)) {
 		return "forbidden-character";
 	}
 	if (OUTER_SPACE.test(text)) {
