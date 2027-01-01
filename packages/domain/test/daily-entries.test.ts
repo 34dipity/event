@@ -111,6 +111,21 @@ test("dailyEntries lists a run once on the day on which it opens", () => {
 	}
 });
 
+test("dailyEntries compares the days off of a run as numbers", () => {
+	ok("dailyEntries" in domain);
+	const cases: [first: number, last: number, opening: number][] = [
+		[-2, 5, 1],
+		[8, 15, 11],
+		[99_998, 100_005, 100_001],
+	];
+	for (const [first, last, opening] of cases) {
+		const cancelledDays = [first, first + 1, first + 2].map(day);
+		const fair = event("a", lasting(span(first, last), { cancelledDays }));
+		const entries = domain.dailyEntries([fair], between(first, last));
+		deepStrictEqual(shown(entries), [`${opening} run a`]);
+	}
+});
+
 test("dailyEntries lists no run that opens before or after the range", () => {
 	ok("dailyEntries" in domain);
 	const cancelledDays = [day(20_820)];
