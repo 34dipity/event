@@ -3,7 +3,7 @@ import type { Dated } from "./dated.ts";
 import type { Hours } from "./hours.ts";
 import { MINUTES_IN_A_DAY } from "./minute-of-day.ts";
 import type { OpenDay } from "./open-day.ts";
-import { statedClosures } from "./span.ts";
+import { hoursOn, statedClosures } from "./span.ts";
 import type { Spanned } from "./spanned.ts";
 
 export type Schedule = Dated | Spanned;
@@ -48,7 +48,10 @@ function isOver(entry: OpenDay, today: DayNumber): boolean {
 }
 
 export function hasEnded(schedule: Schedule, today: DayNumber): boolean {
-	return schedule.kind === "dated"
-		? schedule.occurrences.every((each) => isOver(each, today))
-		: isOver({ ...schedule, day: schedule.lastDay }, today);
+	if (schedule.kind === "dated") {
+		return schedule.occurrences.every((each) => isOver(each, today));
+	}
+	const { lastDay: day, status } = schedule;
+	const { start, end, lastEntry } = hoursOn(schedule, day);
+	return isOver({ day, start, end, lastEntry, status }, today);
 }

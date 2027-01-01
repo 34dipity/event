@@ -8,6 +8,7 @@ import {
 	day,
 	earlierEntriesFor,
 	held,
+	hours,
 	key,
 	moment,
 	period,
@@ -69,8 +70,28 @@ test("hasEnded waits one more day when the hours reach into the next day", () =>
 	}
 });
 
-function once(on: number, status: domain.Status): domain.Occurrence {
-	const now = { ...moment(on, 19), key: key(`on-${on}`), status };
+test("hasEnded takes the hours that hold on the last day of a span", () => {
+	ok("hasEnded" in domain);
+	const plain = span(20_804, 20_810);
+	const late = { ...plain, start: at(22), end: at(29) };
+	const lastNight = { ...plain, specialHours: [hours(20_810, 22, 29)] };
+	const cases: [number, domain.Span][] = [
+		[20_811, { ...plain, specialHours: [hours(20_809, 22, 29)] }],
+		[20_812, lastNight],
+		[20_812, { ...lastNight, cancelledDays: [day(20_810)] }],
+		[20_812, { ...late, specialHours: [hours(20_809, 10, 18)] }],
+		[20_811, { ...late, specialHours: [hours(20_810, 10, 18)] }],
+		[20_811, { ...late, specialHours: [hours(20_810)] }],
+	];
+	for (const [first, fields] of cases) {
+		const schedule = spanned(fields);
+		strictEqual(domain.hasEnded(schedule, day(first - 1)), false);
+		strictEqual(domain.hasEnded(schedule, day(first)), true);
+	}
+});
+
+function once(on: number, status: domain.Status, hour = 19): domain.Occurrence {
+	const now = { ...moment(on, hour), key: key(`on-${on}`), status };
 	const previous = earlierEntriesFor(status, moment(20_700));
 	return accepted(domain.occurrence({ ...basic, ...now, previous }));
 }
@@ -93,6 +114,21 @@ test("hasEnded keeps a postponed entry until 90 days after its last day", () => 
 	const mixed = listed(once(20_800, "postponed"), once(20_850, "scheduled"));
 	strictEqual(domain.hasEnded(mixed, day(20_851)), false);
 	strictEqual(domain.hasEnded(mixed, day(20_890)), true);
+});
+
+test("hasEnded keeps a postponed entry one day longer for late hours", () => {
+	ok("hasEnded" in domain);
+	const week: domain.Span = { ...span(20_800, 20_806), status: "postponed" };
+	const cases: [number, domain.Schedule][] = [
+		[20_890, listed(once(20_800, "postponed", 23))],
+		[20_891, listed(once(20_800, "postponed", 24))],
+		[20_896, spanned({ ...week, end: at(24) })],
+		[20_897, spanned({ ...week, end: at(24, 1) })],
+	];
+	for (const [first, schedule] of cases) {
+		strictEqual(domain.hasEnded(schedule, day(first - 1)), false);
+		strictEqual(domain.hasEnded(schedule, day(first)), true);
+	}
 });
 
 test("hasEnded waits only until the last day for every other status", () => {
