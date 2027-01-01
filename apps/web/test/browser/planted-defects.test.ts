@@ -22,12 +22,33 @@ async function serve(t: TestContext, body: string): Promise<string> {
 test("a document without a defect causes no finding", async (t) => {
 	const origin = await serve(t, "<h1>Plain text</h1>");
 	const clean = { foreign: [], errors: [], violations: [], undecided: [] };
+	const plain = { ...clean, unseen: ["style sheet", "script", "adoption"] };
 	deepStrictEqual(
 		await inEveryEngine(async (browser) => [
 			await findings(browser, origin, "light"),
 			await findings(browser, origin, "dark"),
 		]),
-		alike([clean, clean]),
+		alike([plain, plain]),
+	);
+});
+
+test("a page without text leaves the contrast unseen", async (t) => {
+	const origin = await serve(t, "");
+	deepStrictEqual(
+		await inEveryEngine(
+			async (browser) => (await findings(browser, origin)).unseen,
+		),
+		alike(["style sheet", "script", "adoption", "contrast"]),
+	);
+});
+
+test("a script that adopts no element leaves the adoption unseen", async (t) => {
+	const origin = await serve(t, `<h1>Static</h1><script src="/a.js"></script>`);
+	deepStrictEqual(
+		await inEveryEngine(
+			async (browser) => (await findings(browser, origin, "light", 500)).unseen,
+		),
+		alike(["style sheet", "adoption"]),
 	);
 });
 

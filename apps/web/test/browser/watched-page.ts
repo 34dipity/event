@@ -1,6 +1,7 @@
 import type { BrowserContext } from "playwright-core";
 
-export interface Traffic {
+interface Traffic {
+	readonly requests: readonly string[];
 	readonly foreign: readonly string[];
 	readonly errors: readonly string[];
 }
@@ -10,11 +11,13 @@ export async function watch(
 	context: BrowserContext,
 	origin: string,
 ): Promise<Traffic> {
+	const requests: string[] = [];
 	const foreign: string[] = [];
 	const errors: string[] = [];
 	const leaves = (url: URL): boolean =>
 		/^(?:http|ws)s?:$/.test(url.protocol) && url.origin !== origin;
 	const record = (address: string): void => {
+		requests.push(address);
 		if (leaves(new URL(address))) foreign.push(address);
 	};
 	context.on("request", (request) => record(request.url()));
@@ -24,5 +27,5 @@ export async function watch(
 	});
 	await context.route(leaves, (route) => route.abort());
 	await context.routeWebSocket(/^/, (socket) => record(socket.url()));
-	return { foreign, errors };
+	return { requests, foreign, errors };
 }
