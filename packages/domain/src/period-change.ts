@@ -1,14 +1,15 @@
+import { periodProvesAnotherStart } from "./previous.ts";
 import type { Spanned } from "./spanned.ts";
 
 export type PeriodChange = "extended" | "shortened";
 
 export function periodChange(span: Spanned): PeriodChange | undefined {
-	const stated = span.previous.findLast((each) => each.lastDay !== undefined);
-	const moved = (stated?.firstDay ?? span.firstDay) !== span.firstDay;
-	if (moved) {
+	const stated =
+		span.previous.findLast((each) => each.lastDay !== undefined) ?? span;
+	if (periodProvesAnotherStart(stated, span.firstDay)) {
 		return undefined;
 	}
-	const added = span.lastDay - (stated?.lastDay ?? span.lastDay);
+	const added = span.lastDay - (stated.lastDay ?? span.lastDay);
 	if (added > 0) {
 		return "extended";
 	}

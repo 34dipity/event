@@ -12,6 +12,7 @@ import {
 	reasonOf,
 } from "../schedule-values.ts";
 import { arrangements, countsOf } from "./enumeration.ts";
+import { hasPassed } from "./last-minute.ts";
 
 const NAMED: [string, domain.Status][] = [
 	["a", "scheduled"],
@@ -52,10 +53,6 @@ function reasonFor(list: readonly domain.Occurrence[]): string {
 	return twice(list.map((each) => each.key)) ? "repeated-key" : "accepted";
 }
 
-function ended({ day: on, status }: domain.Occurrence, today: number): boolean {
-	return status === "postponed" ? today > on + 89 : today > on;
-}
-
 function judged(
 	list: readonly domain.Occurrence[],
 	every: readonly domain.Occurrence[],
@@ -72,8 +69,8 @@ function judged(
 			return { identifier: `${event}-${own}`, ...days, start, end, status };
 		});
 		deepStrictEqual(domain.calendarEntries(event, made.value), entries);
-		for (const today of [9, 10, 11, 12, 99, 100, 101]) {
-			const over = list.every((each) => ended(each, today));
+		for (const today of [9, 10, 11, 12, 13, 99, 100, 101, 102]) {
+			const over = list.every((each) => hasPassed([each], each.status, today));
 			strictEqual(domain.hasEnded(made.value, day(today)), over);
 			const open = list.some((each) => each.day === today);
 			strictEqual(domain.meets(made.value, between(today, today)), open);

@@ -65,7 +65,9 @@ test("calendarEntries counts the days of a shorter span from its first day", () 
 		{ identifier: "0123456789ab-day-6", on: 20_805, ...off },
 		{ identifier: "0123456789ab-day-7", on: 20_806, ...usual },
 	].map(({ on, ...rest }) => ({ ...rest, firstDay: on, lastDay: on }));
-	deepStrictEqual(domain.calendarEntries(event, made), expected);
+	const entries = domain.calendarEntries(event, made);
+	strictEqual(entries.length, expected.length);
+	deepStrictEqual(entries, expected);
 });
 
 test("calendarEntries gives a run one entry without a time", () => {
