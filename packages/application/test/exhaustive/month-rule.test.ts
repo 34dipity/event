@@ -3,7 +3,7 @@ import { test } from "node:test";
 import * as application from "../../src/index.ts";
 import { eventOf } from "../editions.ts";
 import { listed, once } from "../schedules.ts";
-import { agreeInEachRange } from "../view-agreement.ts";
+import { agreeInEachRange, endWithTheMonths } from "../view-agreement.ts";
 import {
 	everyList,
 	everyRun,
@@ -42,5 +42,12 @@ test("each view of one event needs the months of its range alone", async () => {
 	ok("rowsWithin" in application);
 	for (const schedule of everySchedule()) {
 		await agreeInEachRange([eventOf("a", schedule)], DATES);
+	}
+});
+
+test("no view holds an entry of one event after its last month", () => {
+	ok("editionContent" in application);
+	for (const schedule of everySchedule()) {
+		endWithTheMonths([eventOf("a", schedule)], DATES);
 	}
 });

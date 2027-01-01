@@ -2,7 +2,7 @@ import { strictEqual } from "node:assert/strict";
 import * as domain from "@event/domain";
 import { sampleAreas } from "@event/samples";
 import * as application from "../src/index.ts";
-import { accepted } from "./checked.ts";
+import { accepted, known } from "./checked.ts";
 import { contentOf, editionOf } from "./editions.ts";
 import { dateOf, on } from "./schedules.ts";
 
@@ -59,5 +59,19 @@ export async function agreeInEachRange(
 		const held = accepted(await application.rowsWithin(edition, range));
 		agree(entryLines(held, range), entryLines(rows, range), range);
 		agree(runLines(held, range), runLines(rows, range), range);
+	}
+}
+
+export function endWithTheMonths(
+	records: readonly domain.EventRecord[],
+	dates: readonly string[],
+): void {
+	const rows = rowsOf(records);
+	const latest = known(contentOf(records).months.at(-1)).first;
+	for (const first of dates.map(on)) {
+		const ends = [first, latest].map(domain.lastDayOfMonth);
+		const [, last = first] = ends.sort((left, right) => left - right);
+		const open = { first, last: on("2100-01-01") };
+		agree(entryLines(rows, { first, last }), entryLines(rows, open), open);
 	}
 }
