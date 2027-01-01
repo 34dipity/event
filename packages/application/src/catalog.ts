@@ -28,3 +28,7 @@ export interface Edition {
 	readonly areas: readonly NamedArea[];
 	rows(month: DayNumber): Promise<Result<readonly Row[], CatalogFailure>>;
 }
+
+export interface Catalog {
+	edition(wanted: "kept" | "newest"): Promise<Result<Edition, CatalogFailure>>;
+}
