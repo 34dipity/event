@@ -1,15 +1,19 @@
-import { ok, strictEqual } from "node:assert/strict";
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import { eventId } from "@event/domain";
 import * as adapters from "../src/index.ts";
 import { contentOf, copiesOfOneEvent, known } from "./contents.ts";
+import { hashNamed } from "./expected-files.ts";
 import {
 	type Bytes,
 	bytesOf,
 	catalogOver,
 	failureOf,
+	keptEdition,
 	pathIn,
+	pathsIn,
 	type Store,
+	storeOf,
 	storeWith,
 } from "./stores.ts";
 
@@ -73,5 +77,49 @@ test("a file that the store does not hold is missing", async () => {
 		const path = pathIn(store, kind);
 		store.files.delete(path);
 		strictEqual(await failuresOfAVisit(store), `file-missing ${path}`);
+	}
+});
+
+test("a file without JSON is damaged even under the hash of its bytes", async () => {
+	ok("storedCatalog" in adapters);
+	const manifest = hashNamed("manifests/", "{");
+	const pointer = JSON.stringify({ format: 1, manifest });
+	const store = storeOf({ texts: new Map([[manifest, "{"]]), pointer });
+	strictEqual(await failuresOfAVisit(store), `file-damaged ${manifest}`);
+});
+
+test("the first shard that fails is the result of its month", async () => {
+	ok("storedCatalog" in adapters);
+	const store = await storeWith(contentOf(copiesOfOneEvent(401)));
+	const [first, second, third] = pathsIn(store, "shards");
+	const edition = await keptEdition(store);
+	const month = known(edition.months[0]);
+	store.files.delete(known(third));
+	strictEqual(await failureOf(edition.rows(month)), `file-missing ${third}`);
+	store.files.set(known(second), bytesOf("[]"));
+	strictEqual(await failureOf(edition.rows(month)), `file-damaged ${second}`);
+	store.silent.set(known(first), new Error("The network is down."));
+	strictEqual(await failureOf(edition.rows(month)), `unreachable ${first}`);
+});
+
+test("a failed read keeps nothing, so the next one succeeds", async () => {
+	ok("storedCatalog" in adapters);
+	const store = await storeWith(contentOf(copiesOfOneEvent(1)));
+	const edition = await keptEdition(store);
+	const month = known(edition.months[0]);
+	const event = known(eventId("000000000000"));
+	const requests = [
+		["shards", () => edition.rows(month)],
+		["index", () => edition.event(event)],
+		["events", () => edition.event(event)],
+	] as const;
+	for (const [kind, request] of requests) {
+		const path = pathIn(store, kind);
+		const cause = new Error("The network is down.");
+		store.silent.set(path, cause);
+		const reason = { kind: "unreachable", file: path, cause };
+		deepStrictEqual(await request(), { ok: false, reason });
+		store.silent.clear();
+		ok((await request()).ok);
 	}
 });

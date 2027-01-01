@@ -12,6 +12,7 @@ export type Bytes = Uint8Array<ArrayBuffer>;
 
 export interface Store {
 	readonly files: Map<string, Bytes>;
+	readonly silent: Map<string, Error>;
 	readonly read: adapters.ReadFile;
 	readonly readsSinceLastTime: () => string;
 }
@@ -31,11 +32,17 @@ export function storeOf({ texts, pointer }: adapters.CatalogFiles): Store {
 			bytesOf(text),
 		]),
 	);
+	const silent: Store["silent"] = new Map();
 	const reads: string[] = [];
 	return {
 		files,
+		silent,
 		read: async (path) => {
 			reads.push(path);
+			const error = silent.get(path);
+			if (error !== undefined) {
+				throw error;
+			}
 			return files.get(path)?.slice().buffer;
 		},
 		readsSinceLastTime: () => reads.splice(0).map(kindOf).join(" "),
@@ -46,8 +53,12 @@ export async function storeWith(content: EditionContent): Promise<Store> {
 	return storeOf(await adapters.catalogFiles(content));
 }
 
-export function pathIn({ files }: Store, kind: string): string {
-	return known([...files.keys()].find((path) => kindOf(path) === kind));
+export function pathsIn({ files }: Store, kind: string): string[] {
+	return [...files.keys()].filter((path) => kindOf(path) === kind);
+}
+
+export function pathIn(store: Store, kind: string): string {
+	return known(pathsIn(store, kind)[0]);
 }
 
 export function catalogOver({ read }: Store): Catalog {
