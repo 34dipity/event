@@ -8,6 +8,10 @@ export { modeText } from "./mode-text.ts";
 export { periodText, periodTextWithYear } from "./period-text.ts";
 export { type PlaceParts, placeParts } from "./place-parts.ts";
 export { priceSummaryText } from "./price-text.ts";
-export { cancelledDaysText, closedDaysText } from "./span-text.ts";
+export {
+	cancelledDaysText,
+	closedDaysText,
+	specialHoursTexts,
+} from "./span-text.ts";
 export { statusText } from "./status-text.ts";
 export { systemClock } from "./system-clock.ts";

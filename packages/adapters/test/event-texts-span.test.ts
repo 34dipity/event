@@ -1,7 +1,8 @@
-import { ok, strictEqual } from "node:assert/strict";
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
+import { type DayHours, dayHours, type Hours } from "@event/domain";
 import * as adapters from "../src/index.ts";
-import { on, span } from "./event-texts-values.ts";
+import { accepted, at, hours, on, span } from "./event-texts-values.ts";
 
 test("closedDaysText tells no closure from an unstated one", () => {
 	ok("closedDaysText" in adapters);
@@ -28,4 +29,48 @@ test("cancelledDaysText names the cancelled days and is absent without one", () 
 	};
 	strictEqual(textFor(), undefined);
 	strictEqual(textFor("2027-01-20"), "1月20日（水）");
+});
+
+function ownHours(date: string, own: Hours): DayHours {
+	return accepted(dayHours({ day: on(date), ...own }));
+}
+
+test("specialHoursTexts states what differs from the usual hours", () => {
+	ok("specialHoursTexts" in adapters);
+	const usual = hours(at(10), at(18), at(17, 30));
+	const differences: [own: Hours, text: string][] = [
+		[hours(at(10), at(20)), "20:00まで"],
+		[hours(at(10), at(20), at(19, 30)), "20:00まで（最終入場 19:30）"],
+		[hours(at(10), at(18), at(17)), "18:00まで（最終入場 17:00）"],
+		[hours(at(9), at(18)), "9:00〜18:00"],
+		[hours(at(13), at(20), at(19)), "13:00〜20:00（最終入場 19:00）"],
+		[hours(at(10)), "10:00〜"],
+		[hours(), "時刻の記載なし"],
+	];
+	for (const [own, text] of differences) {
+		const specialHours = [ownHours("2027-02-11", own)];
+		const parts = { ...usual, specialHours };
+		const show = span("2027-01-08", "2027-02-14", parts);
+		const expected = [`2月11日（木）は${text}`];
+		deepStrictEqual(adapters.specialHoursTexts(show), expected);
+	}
+});
+
+test("specialHoursTexts joins the days with the same hours", () => {
+	ok("specialHoursTexts" in adapters);
+	const late = hours(at(10), at(20));
+	const fridays = ["2027-01-15", "2027-01-22", "2027-01-29", "2027-02-05"];
+	const show = span("2027-01-09", "2027-02-11", {
+		specialHours: [
+			ownHours("2027-02-11", hours(at(10), at(17))),
+			ownHours("2027-01-09", late),
+			...fridays.map((date) => ownHours(date, late)),
+		],
+	});
+	deepStrictEqual(adapters.specialHoursTexts(show), [
+		"金曜日、1月9日（土）は20:00まで",
+		"2月11日（木）は17:00まで",
+	]);
+	const plain = span("2027-01-09", "2027-02-11");
+	deepStrictEqual(adapters.specialHoursTexts(plain), []);
 });
