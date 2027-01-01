@@ -11,6 +11,7 @@ test("the first page has no finding in the light and the dark scheme", async () 
 	const clean = {
 		foreign: [],
 		errors: [],
+		colors: [],
 		violations: [],
 		undecided: [],
 		unseen: [],
