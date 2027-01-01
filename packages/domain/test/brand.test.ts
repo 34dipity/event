@@ -228,6 +228,17 @@ const EXCLUDED_FACTS = [
 	"(uses: d.ImageUse[]): d.ImageBasis => ({ kind: 'searchPreview', uses })",
 ];
 
+test("the type check accepts days beside a required and an offered booking", () => {
+	const result = check([
+		`import type { BookingDays, BookingFields } from ${JSON.stringify(domain)};`,
+		"export function each(days: BookingDays): BookingFields[] {",
+		'\tconst rules = ["required", "offered"] as const;',
+		"\treturn rules.map((rule) => ({ rule, days, note: undefined }));",
+		"}",
+	]);
+	strictEqual(result, "0 ");
+});
+
 test("the type check refuses a fact beside a rule or a kind without it", () => {
 	deepStrictEqual(withoutError(EXCLUDED_FACTS, "TS2353"), []);
 });

@@ -39,7 +39,7 @@ function everyBooking(): domain.BookingFields[] {
 
 function held(fields: domain.BookingFields): unknown {
 	const { rule, note } = fields;
-	if (rule === "optional" || rule === "notNeeded") {
+	if (rule !== "required" && rule !== "offered") {
 		return { rule, note };
 	}
 	const { days } = fields;
@@ -64,12 +64,12 @@ test("booking judges every rule with every case of its days", () => {
 		deepStrictEqual(made.ok ? made.value : made.reason, held(fields));
 		accepted += made.ok ? 1 : 0;
 	}
-	strictEqual(accepted, 2 * (2 * (2 + 40) + 2 * 87));
+	strictEqual(accepted, 2 * 2 * (2 + 40 + 87));
 });
 
 function markerFor(fields: domain.BookingFields, today: number): string {
 	const { rule } = fields;
-	if (rule === "optional" || rule === "notNeeded") {
+	if (rule !== "required" && rule !== "offered") {
 		return "undefined";
 	}
 	const { days } = fields;
@@ -94,6 +94,6 @@ test("bookingMarker agrees with the table of markers on every day", () => {
 		required: 2 * 8,
 		requiredOnSomeDays: 2 * (8 + 241),
 		offered: 2 * (8 + 8 + 241),
-		undefined: 2 * (2 * 79 + 2 * 87 * 8),
+		undefined: 2 * 2 * (79 + 87 * 8),
 	});
 });

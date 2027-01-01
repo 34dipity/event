@@ -39,7 +39,7 @@ export function booking(
 	fields: BookingFields,
 ): Result<Booking, BookingRefusal> {
 	const { rule, note } = fields;
-	if (rule === "optional" || rule === "notNeeded") {
+	if (rule !== "required" && rule !== "offered") {
 		return accept(assume<BookingFields, "Booking">({ rule, note }));
 	}
 	const days = checkedDays(fields.days);
