@@ -8,11 +8,7 @@
 			"project": ["test/gates/*.ts"]
 		},
 		"apps/web": {
-			"entry": [
-				"write-route-tree.ts",
-				"src/routes/**/*.tsx",
-				"test/*.test.ts"
-			],
+			"entry": ["write-route-tree.ts", "src/routes/**/*.tsx", "test/*.test.ts"],
 			"project": ["*.ts", "src/**/*.{ts,tsx}", "test/**/*.ts"]
 		},
 		"packages/*": {
