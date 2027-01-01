@@ -5,6 +5,7 @@ import type { DayNumber } from "./calendar.ts";
 import type { Categories } from "./category.ts";
 import type { Description } from "./description.ts";
 import type { EventId, SeriesKey } from "./identifier.ts";
+import type { ImageBasis, ImageReference } from "./image.ts";
 import { names } from "./names.ts";
 import type { Price } from "./price.ts";
 import type { Reading } from "./reading.ts";
@@ -29,6 +30,7 @@ export interface EventFields {
 	readonly organizers: readonly Line[];
 	readonly officialPage: WebAddress;
 	readonly description: Description | undefined;
+	readonly image: ImageReference | undefined;
 	readonly series: SeriesKey | undefined;
 	readonly sources: Sources;
 }
@@ -99,9 +101,23 @@ function copiedDescription({ origin, text }: Description): Description {
 	return { origin, text };
 }
 
+function copiedBasis(basis: ImageBasis): ImageBasis {
+	if (basis.kind === "permission") {
+		return basis;
+	}
+	return basis.kind === "licence"
+		? { kind: basis.kind, name: basis.name, terms: basis.terms }
+		: { kind: basis.kind };
+}
+
+function copiedImage(image: ImageReference): ImageReference {
+	const { address, credit } = image;
+	return { address, credit, basis: copiedBasis(image.basis) };
+}
+
 function kept(fields: EventFields): EventRecord {
 	const { id, name, categories, schedule, hoursNote, price, booking } = fields;
-	const { officialPage, description, series, sources } = fields;
+	const { officialPage, description, image, series, sources } = fields;
 	return assume({
 		id,
 		name,
@@ -116,6 +132,7 @@ function kept(fields: EventFields): EventRecord {
 		organizers: [...fields.organizers],
 		officialPage,
 		description: description && copiedDescription(description),
+		image: image && copiedImage(image),
 		series,
 		sources,
 	});

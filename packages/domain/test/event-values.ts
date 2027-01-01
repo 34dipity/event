@@ -59,6 +59,7 @@ export function plainEvent(): domain.EventFields {
 		organizers: [],
 		officialPage: addressOf("https://hoshimi.example/market"),
 		description: undefined,
+		image: undefined,
 		series: undefined,
 		sources: accepted(domain.sources([sourceOf("files", "market")])),
 	};
@@ -78,6 +79,11 @@ export function fullEvent(): domain.EventFields {
 		booking: bookingOn("required", [10, 12]),
 		organizers: [lineOf("星見台文化財団"), lineOf("あおぞら市実行委員会")],
 		description: { origin: "licensed", text: lineOf("星の下で開く市。") },
+		image: {
+			address: addressOf("https://hoshimi.example/cover.png"),
+			credit: lineOf("星見台文化財団"),
+			basis: licence(),
+		},
 		series: known(domain.seriesKey("hoshimi-market")),
 		sources: accepted(domain.sources([sourceOf("files", "market"), city])),
 	};

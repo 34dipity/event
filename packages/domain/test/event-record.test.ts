@@ -109,6 +109,24 @@ test("eventRecord copies the known fields of a description", () => {
 	}
 });
 
+test("eventRecord copies the known fields of an image and of its basis", () => {
+	ok("eventRecord" in domain);
+	const { image } = fullEvent();
+	ok(image !== undefined);
+	const noise = { rank: 7 };
+	const permission = accepted(domain.permission(["list", "feeds"]));
+	const bases: [given: domain.ImageBasis, kept: domain.ImageBasis][] = [
+		[{ ...noise, ...licence() }, licence()],
+		[{ ...noise, kind: "searchPreview" }, { kind: "searchPreview" }],
+		[permission, permission],
+	];
+	for (const [given, basis] of bases) {
+		const noisy = { ...noise, ...image, basis: given };
+		const made = domain.eventRecord({ ...plainEvent(), image: noisy });
+		deepStrictEqual(made.ok && made.value.image, { ...image, basis });
+	}
+});
+
 test("eventRecord refuses a move online of an event without an online part", () => {
 	ok("eventRecord" in domain);
 	const venue = venueIn("45");
