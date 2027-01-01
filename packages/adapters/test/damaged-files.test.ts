@@ -57,6 +57,22 @@ test("a file with other bytes than its name promises is damaged", async () => {
 	}
 });
 
+test("a file is damaged when one digit of its name differs", async () => {
+	ok("storedCatalog" in adapters);
+	const store = await storeWith(contentOf([]));
+	const path = pathIn(store, "manifests");
+	const bytes = known(store.files.get(path));
+	for (const place of Array(64).keys()) {
+		const at = "manifests/".length + place;
+		const digit = path[at] === "0" ? "1" : "0";
+		const manifest = `${path.slice(0, at)}${digit}${path.slice(at + 1)}`;
+		store.files.set(manifest, bytes);
+		const pointer = JSON.stringify({ format: 1, manifest });
+		store.files.set("current.json", bytesOf(pointer));
+		strictEqual(await failuresOfAVisit(store), `file-damaged ${manifest}`);
+	}
+});
+
 test("one other byte in the pointer never gives an edition", async () => {
 	ok("storedCatalog" in adapters);
 	const store = await storeWith(contentOf([]));
