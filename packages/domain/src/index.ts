@@ -87,7 +87,6 @@ export {
 	type Span,
 	type Spanned,
 	type SpanRefusal,
-	type Status,
 	spanning,
 } from "./schedule.ts";
 export {
@@ -97,6 +96,7 @@ export {
 	type SourcesRefusal,
 	sources,
 } from "./source.ts";
+export type { Status } from "./status.ts";
 export { type Line, type LineRefusal, line } from "./text.ts";
 export {
 	type Venue,

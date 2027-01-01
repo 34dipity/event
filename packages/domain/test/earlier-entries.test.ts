@@ -1,13 +1,15 @@
-import { deepStrictEqual, ok } from "node:assert/strict";
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../src/index.ts";
 import {
 	at,
 	basic,
 	day,
+	hours,
 	key,
 	moment,
 	period,
+	reasonOf,
 	span,
 } from "./schedule-values.ts";
 
@@ -42,6 +44,27 @@ test("spanning keeps its earlier periods in the given order", () => {
 	const made = domain.spanning({ ...week, previous: noted });
 	const value = { kind: "spanned", ...week, previous };
 	deepStrictEqual(made, { ok: true, value });
+});
+
+test("spanning refuses an earlier period that states no day", () => {
+	ok("spanning" in domain);
+	const stated = period(20_790, 20_796);
+	const cases: [string, domain.Period[]][] = [
+		["previous-unstated", [period()]],
+		["previous-unstated", [period(), stated]],
+		["previous-unstated", [stated, period()]],
+		["accepted", [stated]],
+		["accepted", [period(20_790)]],
+		["accepted", [period(undefined, 20_790)]],
+	];
+	for (const [expected, previous] of cases) {
+		const made = domain.spanning({ ...week, previous });
+		strictEqual(reasonOf(made), expected);
+	}
+	const midnight = { start: at(0), end: undefined };
+	const shared = { ...week, ...midnight, specialHours: [hours(20_800, 24)] };
+	const both = domain.spanning({ ...shared, previous: [period()] });
+	strictEqual(reasonOf(both), "start-repeated");
 });
 
 test("a schedule keeps its earlier entries when its input changes later", () => {

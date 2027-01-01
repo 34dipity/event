@@ -4,6 +4,7 @@ import { type Hours, type TimeRefusal, timeRefusal } from "./hours.ts";
 import { MINUTES_IN_A_DAY, type MinuteOfDay } from "./minute-of-day.ts";
 import type { OccurrenceKey } from "./occurrence-key.ts";
 import { accept, type Result, refuse } from "./result.ts";
+import type { Status } from "./status.ts";
 
 export interface Moment {
 	readonly day: DayNumber;
@@ -14,9 +15,6 @@ export interface Period {
 	readonly firstDay: DayNumber | undefined;
 	readonly lastDay: DayNumber | undefined;
 }
-
-export type Status =
-	"scheduled" | "cancelled" | "postponed" | "rescheduled" | "movedOnline";
 
 export interface DayHoursFields extends Hours {
 	readonly day: DayNumber;
@@ -129,7 +127,8 @@ export type SpanRefusal =
 	| "special-day-outside-span"
 	| "special-day-closed"
 	| "special-day-repeated"
-	| "start-repeated";
+	| "start-repeated"
+	| "previous-unstated";
 
 function lengthOf(span: Span): number {
 	return span.lastDay - span.firstDay + 1;
@@ -204,13 +203,21 @@ function startRefusal(span: Span): SpanRefusal | undefined {
 	return shared ? "start-repeated" : undefined;
 }
 
+function periodRefusal({ previous }: Span): SpanRefusal | undefined {
+	const unstated = previous.some(
+		(each) => (each.firstDay ?? each.lastDay) === undefined,
+	);
+	return unstated ? "previous-unstated" : undefined;
+}
+
 function spanRefusal(span: Span): SpanRefusal | undefined {
 	return (
 		lengthRefusal(span) ??
 		closureRefusal(span) ??
 		timeRefusal(span) ??
 		specialRefusal(span) ??
-		startRefusal(span)
+		startRefusal(span) ??
+		periodRefusal(span)
 	);
 }
 
