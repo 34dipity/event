@@ -6,9 +6,18 @@ export function known<Value>(value: Value | undefined): Value {
 	return value;
 }
 
+function accepted<Value>(made: domain.Result<Value, string>): Value {
+	ok(made.ok);
+	return made.value;
+}
+
 export function on(date: string): domain.DayNumber {
 	const { year, month, day } = Temporal.PlainDate.from(date);
 	return known(domain.dayOf({ year, month, day }));
+}
+
+export function between(first: string, last: string): domain.DayRange {
+	return { first: on(first), last: on(last) };
 }
 
 export function at(hour: number, minute = 0): domain.MinuteOfDay {
@@ -21,4 +30,25 @@ export function hours(
 	lastEntry?: domain.MinuteOfDay,
 ): domain.Hours {
 	return { start, end, lastEntry };
+}
+
+const scheduled: domain.Status = "scheduled";
+
+export function occurrence(
+	date: string,
+	parts: Partial<domain.OccurrenceFields> = {},
+): domain.Occurrence {
+	const name = `on-${date}-${parts.start ?? "untimed"}`;
+	const fields = {
+		...hours(),
+		key: known(domain.occurrenceKey(name)),
+		day: on(date),
+		status: scheduled,
+		previous: [],
+	};
+	return accepted(domain.occurrence({ ...fields, ...parts }));
+}
+
+export function dated(...occurrences: domain.Occurrence[]): domain.Dated {
+	return accepted(domain.dated(occurrences));
 }

@@ -1,0 +1,39 @@
+import { deepStrictEqual, ok } from "node:assert/strict";
+import { test } from "node:test";
+import {
+	dailyEntries,
+	eventId,
+	type Schedule,
+	type Scheduled,
+} from "@event/domain";
+import * as adapters from "../src/index.ts";
+import {
+	at,
+	between,
+	dated,
+	hours,
+	known,
+	occurrence,
+} from "./event-texts-values.ts";
+
+function eventWith(schedule: Schedule): Scheduled {
+	return { id: known(eventId("000000000001")), schedule };
+}
+
+function textsOf(schedule: Schedule): string[] {
+	const year = between("2027-01-01", "2027-12-31");
+	const entries = dailyEntries([eventWith(schedule)], year);
+	return entries.map((each) => adapters.dayEntryText(each));
+}
+
+test("dayEntryText gives an entry its times without the last entry", () => {
+	ok("dayEntryText" in adapters);
+	const concerts = dated(
+		occurrence("2027-01-16", hours(at(0), at(5))),
+		occurrence("2027-01-17", hours(at(19), at(21), at(20))),
+		occurrence("2027-01-18", hours(at(19))),
+		occurrence("2027-01-19"),
+	);
+	const texts = ["0:00〜5:00", "19:00〜21:00", "19:00〜", "時刻の記載なし"];
+	deepStrictEqual(textsOf(concerts), texts);
+});
