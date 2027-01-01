@@ -48,7 +48,8 @@ test("check-sweeps ends the run of every sweep file at a deadline", () => {
 	);
 });
 
-test("mutation judges the report of the campaign that it ran", () => {
+test("mutation judges the report of every package that it mutated", () => {
+	match(shown("mutation"), /^# .* of the packages, or of the named files\.$/m);
 	const judge =
 		"node test/gates/mutation-report.ts reports/mutation/mutation.json";
 	deepStrictEqual(planned("mutation"), ["stryker run", judge]);

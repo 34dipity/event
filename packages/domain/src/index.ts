@@ -43,6 +43,13 @@ export {
 export { type Dated, type DatedRefusal, dated } from "./dated.ts";
 export type { Description } from "./description.ts";
 export {
+	type EventFields,
+	type EventRecord,
+	type EventRefusal,
+	eventRecord,
+} from "./event-record.ts";
+export { type FoldedText, foldedText } from "./folded-text.ts";
+export {
 	type DayHours,
 	type DayHoursFields,
 	dayHours,
@@ -67,6 +74,7 @@ export {
 	permission,
 	permittedUses,
 } from "./image.ts";
+export { keywords } from "./keywords.ts";
 export type { Licence } from "./licence.ts";
 export { type MinuteOfDay, minuteOfDay } from "./minute-of-day.ts";
 export { type Names, names } from "./names.ts";
@@ -90,12 +98,14 @@ export {
 } from "./price.ts";
 export { type Reading, reading } from "./reading.ts";
 export type { Result } from "./result.ts";
+export { type Row, rowOf } from "./row.ts";
 export {
 	type DayRange,
 	hasEnded,
 	meets,
 	type Schedule,
 } from "./schedule.ts";
+export { findsEvery, type SearchText, searchText } from "./search-text.ts";
 export {
 	type DisplayBasis,
 	type Source,

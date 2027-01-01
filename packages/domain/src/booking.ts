@@ -48,6 +48,15 @@ export function booking(
 		: days;
 }
 
+export function withoutNote(held: Booking): Booking {
+	const note = undefined;
+	const fields: BookingFields =
+		"days" in held
+			? { rule: held.rule, days: held.days, note }
+			: { rule: held.rule, note };
+	return assume<BookingFields, "Booking">(fields);
+}
+
 export type BookingMarker = "required" | "requiredOnSomeDays" | "offered";
 
 function isAhead(days: BookingDays, today: DayNumber): boolean {
