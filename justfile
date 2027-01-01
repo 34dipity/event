@@ -4,6 +4,9 @@ default:
 # Run every fast gate.
 check: toml-format typos typecheck lint architecture unused test audit secrets workflows
 
+# Run every gate of a release, also those that the hosted checks leave out.
+check-release: check check-build check-sweeps mutation
+
 # Build the Worker, then test the built page and its transfer budget.
 check-build:
     node --test --test-timeout=120000 "apps/*/test/build/*.test.ts"
@@ -11,6 +14,11 @@ check-build:
 # Visit every value of an input space that is too large for the fast tests.
 check-sweeps:
     node test/gates/deadline.ts 300 node --test "packages/*/test/**/*.sweep.ts"
+
+# Require the tests to kill every mutant of the domain, or of the named files.
+mutation *files:
+    stryker run {{ if files == "" { "" } else { "--mutate " + replace(files, " ", ",") } }}
+    node test/gates/mutation-report.ts reports/mutation/mutation.json {{ files }}
 
 # Check the formatting of TOML files.
 toml-format:

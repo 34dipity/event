@@ -14,6 +14,12 @@ function prerequisites(recipe: string): string[] {
 	return listed?.trim().split(/\s+/) ?? [];
 }
 
+function planned(...call: string[]): string[] {
+	const line = ["--dry-run", ...call];
+	const plan = spawnSync("just", line, { cwd: root, encoding: "utf8" });
+	return plan.stderr.split("\n").flatMap((each) => each.trim() || []);
+}
+
 test("check runs every fast gate", () => {
 	deepStrictEqual(prerequisites("check"), [
 		"toml-format",
@@ -40,6 +46,21 @@ test("check-sweeps ends the run of every sweep file at a deadline", () => {
 		shown("check-sweeps"),
 		/node test\/gates\/deadline\.ts \d+ node --test "packages\/\*\/test\/\*\*\/\*\.sweep\.ts"/,
 	);
+});
+
+test("mutation judges the report of the campaign that it ran", () => {
+	const judge =
+		"node test/gates/mutation-report.ts reports/mutation/mutation.json";
+	deepStrictEqual(planned("mutation"), ["stryker run", judge]);
+	deepStrictEqual(planned("mutation", "a.ts", "b.ts"), [
+		"stryker run --mutate a.ts,b.ts",
+		`${judge} a.ts b.ts`,
+	]);
+});
+
+test("check-release adds every heavy check to the fast gates", () => {
+	const gates = ["check", "check-build", "check-sweeps", "mutation"];
+	deepStrictEqual(prerequisites("check-release"), gates);
 });
 
 test("check-build tests the built Worker within a time limit", () => {

@@ -47,7 +47,7 @@ export interface CivilDate {
 const DAYS_PER_ERA = 146_097;
 const DAYS_FROM_ERA_START_TO_EPOCH = 719_468;
 
-export function civilDate(day: DayNumber): CivilDate {
+function dateOn(day: number): CivilDate {
 	const shifted = day + DAYS_FROM_ERA_START_TO_EPOCH;
 	const era = Math.floor(shifted / DAYS_PER_ERA);
 	const dayOfEra = shifted - era * DAYS_PER_ERA;
@@ -70,6 +70,10 @@ export function civilDate(day: DayNumber): CivilDate {
 	};
 }
 
+export function civilDate(day: DayNumber): CivilDate {
+	return dateOn(day);
+}
+
 function dayCount(date: CivilDate): number {
 	const year = date.month <= 2 ? date.year - 1 : date.year;
 	const era = Math.floor(year / 400);
@@ -85,14 +89,11 @@ function dayCount(date: CivilDate): number {
 }
 
 export function dayOf(date: CivilDate): DayNumber | undefined {
-	const day = dayNumber(dayCount(date));
-	if (day === undefined) {
-		return undefined;
-	}
-	const found = civilDate(day);
+	const day = dayCount(date);
+	const found = dateOn(day);
 	const same =
 		found.year === date.year &&
 		found.month === date.month &&
 		found.day === date.day;
-	return same ? day : undefined;
+	return same ? dayNumber(day) : undefined;
 }
