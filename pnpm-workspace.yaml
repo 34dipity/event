@@ -13,6 +13,8 @@ catalog:
   "@types/node": 26.6.12
   "@types/react": 19.3.4
   "@types/react-dom": 19.3.0
+  "@vanilla-extract/css": 1.21.3
+  "@vanilla-extract/vite-plugin": 5.2.6
   "@vitejs/plugin-react": 6.4.0
   cf: 1.4.0
   dependency-cruiser: 18.9.1
@@ -31,5 +33,7 @@ permissions:
     skills: false
   "@tanstack/react-start":
     skills: false
+  esbuild:
+    build: false
   workerd:
     build: false
