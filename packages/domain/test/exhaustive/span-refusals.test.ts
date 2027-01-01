@@ -7,26 +7,28 @@ import { judged } from "./span-comparison.ts";
 
 type Part = readonly Partial<domain.Span>[];
 
-const LENGTHS: Part = [9, 10, 13, 3_670].map((last) => ({
-	lastDay: day(last),
-}));
-const CLOSURES: Part = [
-	{ closedDays: undefined },
-	...[[11], [14], [9], [11, 11], [10], [13], [14, 14], [10, 10]].map(
-		(days) => ({ closedDays: days.map(day) }),
-	),
-];
-const HOURS: Part = [
-	{},
-	{ start: undefined },
-	{ end: at(10) },
-	{ start: undefined, end: undefined, lastEntry: at(10) },
-	{ lastEntry: at(10) },
-	{ lastEntry: at(19) },
-	{ start: undefined, lastEntry: at(12) },
-	{ end: at(9), lastEntry: at(8) },
-	{ end: at(9), lastEntry: at(17) },
-];
+function periodFaults(): Part[] {
+	const lengths = [9, 10, 13, 3_670].map((last) => ({ lastDay: day(last) }));
+	const closures: Part = [
+		{ closedDays: undefined },
+		...[[11], [14], [9], [11, 11], [10], [13], [14, 14], [10, 10]].map(
+			(days) => ({ closedDays: days.map(day) }),
+		),
+	];
+	const usualHours: Part = [
+		{},
+		{ start: undefined },
+		{ end: at(10) },
+		{ start: undefined, end: undefined, lastEntry: at(10) },
+		{ lastEntry: at(10) },
+		{ lastEntry: at(19) },
+		{ start: undefined, lastEntry: at(12) },
+		{ end: at(9), lastEntry: at(8) },
+		{ end: at(9), lastEntry: at(17) },
+	];
+	return [lengths, closures, usualHours];
+}
+
 const SPECIAL: Part = [
 	[],
 	[hours(12, 9)],
@@ -67,15 +69,7 @@ const STATUSES: Part = [{ status: "scheduled" }, { status: "rescheduled" }];
 
 test("spanning names the first broken rule of every combination of faults", () => {
 	ok("spanning" in domain);
-	const parts = [
-		LENGTHS,
-		CLOSURES,
-		HOURS,
-		SPECIAL,
-		CANCELLED,
-		EARLIER,
-		STATUSES,
-	];
+	const parts = [...periodFaults(), SPECIAL, CANCELLED, EARLIER, STATUSES];
 	const spans = parts.reduce<domain.Span[]>(
 		(all, part) =>
 			all.flatMap((each) => part.map((stated) => ({ ...each, ...stated }))),

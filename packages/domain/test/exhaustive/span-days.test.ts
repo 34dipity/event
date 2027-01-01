@@ -48,10 +48,12 @@ function everySpan(
 	];
 }
 
-const PLAIN = everySpan(
-	["open", "closed", "cancelled"],
-	[1, 2, 3, 4, 5, 6, 7, 8, 9],
-);
+function plainSpans(): domain.Span[] {
+	return everySpan(
+		["open", "closed", "cancelled"],
+		[1, 2, 3, 4, 5, 6, 7, 8, 9],
+	);
+}
 
 test("meets agrees with a list of days on every range around a span", () => {
 	ok("meets" in domain);
@@ -59,7 +61,7 @@ test("meets agrees with a list of days on every range around a span", () => {
 	const ranges = around.flatMap((first) =>
 		around.map((last) => ({ first, last })),
 	);
-	const spans = PLAIN.filter((each) => domain.spanning(each).ok);
+	const spans = plainSpans().filter((each) => domain.spanning(each).ok);
 	strictEqual(spans.length * ranges.length, 1_679_117);
 	for (const each of spans) {
 		const made = spanned(each);
@@ -89,9 +91,10 @@ test("hasEnded agrees with a list of days on every day around a span", () => {
 
 test("a span of up to nine days agrees with a list of its days", () => {
 	ok("calendarEntries" in domain);
-	strictEqual(PLAIN.length, 30_545);
+	const plain = plainSpans();
+	strictEqual(plain.length, 30_545);
 	const spans = STATUSES.flatMap((status) =>
-		PLAIN.map((each) => ({ ...each, status })),
+		plain.map((each) => ({ ...each, status })),
 	);
 	deepStrictEqual(countsOf(spans, judged), {
 		"single-day": 25,

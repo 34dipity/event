@@ -1,9 +1,10 @@
-import type * as domain from "../../src/index.ts";
-import { day } from "../schedule-values.ts";
+import * as domain from "../../src/index.ts";
 
 type Ends = Pick<domain.Span, "firstDay" | "lastDay">;
 
-const CALENDAR = Array.from({ length: 3_700 }, (_, index) => day(index));
+const CALENDAR = Array.from({ length: 3_700 }).flatMap(
+	(_, index) => domain.dayNumber(index) ?? [],
+);
 
 export function daysOf({ firstDay, lastDay }: Ends): domain.DayNumber[] {
 	return CALENDAR.slice(firstDay, lastDay + 1);
