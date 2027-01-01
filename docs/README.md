@@ -9,6 +9,7 @@ Each decision record stays proposed until the project accepts it.
 [Collect automatically from public open data only](adr/collect-automatically-from-public-open-data-only.md) names the sources that the collector reads and the hosts that it never reads.
 [Research events with paired agents and evidence](adr/research-events-with-paired-agents-and-evidence.md) describes how agents find and verify events that open data lacks.
 [Accept requests by email only](adr/accept-requests-by-email-only.md) explains why the site has no form.
+[Keep the official lists of areas and public holidays](official-tables.md) names the sources of both lists and says how to build them again.
 
 ## Records and reuse
 
