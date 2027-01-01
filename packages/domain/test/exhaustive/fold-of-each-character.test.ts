@@ -42,3 +42,34 @@ test("foldedText merges letters across a dropped sign in Hangul and Kirat Rai al
 	strictEqual(merged.length - others.length, 11_172);
 	deepStrictEqual(shown(others), ["U+16d68", "U+16d69", "U+16d6a"]);
 });
+
+function lettersOf(sign: string): string[] {
+	return Array.from(sign.normalize("NFKD"));
+}
+
+test("foldedText merges two graphemes without a sign between them in Hangul alone", () => {
+	ok("foldedText" in domain);
+	const segmenter = new Intl.Segmenter("ja", { granularity: "grapheme" });
+	const endings = Map.groupBy(ASSIGNED, (sign) => lettersOf(sign).at(-1));
+	const beginnings = Map.groupBy(ASSIGNED, (sign) => lettersOf(sign).at(0));
+	const joints = ASSIGNED.map((sign) => Array.from(sign.normalize("NFD")))
+		.filter((letters) => letters.length > 1)
+		.map((letters) => letters.slice(-2).join(""));
+	const neighbors = [...new Set(joints)].flatMap((joint) => {
+		const [ending, beginning] = Array.from(joint);
+		const followers = beginnings.get(beginning) ?? [];
+		return (endings.get(ending) ?? []).flatMap((sign) =>
+			followers.map((follower) => [sign, follower] as const),
+		);
+	});
+	const merged = neighbors.filter(([sign, follower]) => {
+		const graphemes = Array.from(segmenter.segment(sign + follower));
+		const fold = domain.foldedText(sign + follower);
+		const kept = [sign, follower].map(domain.foldedText);
+		return graphemes.length > 1 && !kept.every((part) => fold.includes(part));
+	});
+	const hangul = /^\p{Script=Hangul}$/u;
+	const others = merged.flat().filter((sign) => !hangul.test(sign));
+	strictEqual(merged.length, 12_021);
+	deepStrictEqual(shown(others), []);
+});
