@@ -20,7 +20,7 @@ Node 26 [runs TypeScript with erasable syntax](https://nodejs.org/api/typescript
 Tests run on the Node test runner with `node:assert`, and fast-check supplies property tests.
 Page tests fetch from the Vite development server, which runs the Worker on the `workerd` runtime.
 Build tests build the Worker once and fetch from it through Vite's preview server.
-Planned browser tests drive pages with the Playwright library and axe.
+Browser tests open the built pages in Chromium, Firefox, and WebKit with the Playwright library and axe.
 The project doesn't use Vitest.
 
 ## Alternatives
@@ -36,4 +36,5 @@ Test files may use only erasable TypeScript syntax.
 ## Confirmation
 
 The project's check command runs every fast test, and its build check runs the build tests.
+The release check adds the browser tests.
 Reconsider when a component needs an isolated browser harness that the Playwright library can't provide.
