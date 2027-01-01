@@ -1,7 +1,11 @@
-import type { EditionContent, EventDocument } from "@event/application";
-import type { EventId, Row } from "@event/domain";
+import type {
+	EditionContent,
+	EventDocument,
+	MonthOfRows,
+} from "@event/application";
+import type { DayNumber, EventId, Row } from "@event/domain";
 import { type NamedFile, namedFile } from "./file-path.ts";
-import type { IndexPart } from "./manifest.ts";
+import type { IndexPart, Manifest } from "./manifest.ts";
 
 export interface CatalogFiles {
 	readonly texts: ReadonlyMap<string, string>;
@@ -14,6 +18,16 @@ interface WrittenDocument {
 	readonly file: NamedFile<EventDocument>;
 }
 
+interface WrittenPart {
+	readonly start: string;
+	readonly file: NamedFile<IndexPart>;
+}
+
+interface WrittenMonth {
+	readonly first: DayNumber;
+	readonly files: readonly NamedFile<readonly Row[]>[];
+}
+
 async function writtenDocument(
 	document: EventDocument,
 ): Promise<WrittenDocument> {
@@ -21,13 +35,15 @@ async function writtenDocument(
 	return { id, file: await namedFile(`events/${id}-`, document) };
 }
 
-function writtenPart(
+async function writtenPart(
+	start: string,
 	documents: readonly WrittenDocument[],
-): Promise<NamedFile<IndexPart>> {
+): Promise<WrittenPart> {
 	const entries = documents.map(
 		({ id, file }) => [id, { kind: "document", path: file.path }] as const,
 	);
-	return namedFile<IndexPart>("index/", Object.fromEntries(entries));
+	const part: IndexPart = Object.fromEntries(entries);
+	return { start, file: await namedFile("index/", part) };
 }
 
 function shardsOf(rows: readonly Row[]): (readonly Row[])[] {
@@ -38,17 +54,40 @@ function shardsOf(rows: readonly Row[]): (readonly Row[])[] {
 	});
 }
 
+async function writtenMonth({
+	first,
+	rows,
+}: MonthOfRows): Promise<WrittenMonth> {
+	const shards = shardsOf(rows).map((shard) => namedFile("shards/", shard));
+	return { first, files: await Promise.all(shards) };
+}
+
 export async function catalogFiles(
 	content: EditionContent,
 ): Promise<CatalogFiles> {
+	const { publishedAt, areas } = content;
 	const documents = await Promise.all(content.documents.map(writtenDocument));
-	const groups = Map.groupBy(documents, ({ id }) => id.charAt(0));
-	const parts = await Promise.all([...groups.values()].map(writtenPart));
-	const shards = await Promise.all(
-		content.months
-			.flatMap(({ rows }) => shardsOf(rows))
-			.map((shard) => namedFile("shards/", shard)),
+	const groups = [...Map.groupBy(documents, ({ id }) => id.charAt(0))];
+	const parts = await Promise.all(
+		groups.map(([start, held]) => writtenPart(start, held)),
 	);
-	const files = [...documents.map(({ file }) => file), ...parts, ...shards];
+	const months = await Promise.all(content.months.map(writtenMonth));
+	const manifest = await namedFile<Manifest>("manifests/", {
+		publishedAt,
+		months: months.map(({ first, files }) => ({
+			first,
+			shards: files.map(({ path }) => path),
+		})),
+		areas,
+		index: Object.fromEntries(
+			parts.map(({ start, file }) => [start, file.path]),
+		),
+	});
+	const files = [
+		...documents.map(({ file }) => file),
+		...parts.map(({ file }) => file),
+		...months.flatMap((month) => month.files),
+		manifest,
+	];
 	return { texts: new Map(files.map(({ path, text }) => [path, text])) };
 }

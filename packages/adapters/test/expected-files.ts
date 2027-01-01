@@ -6,7 +6,7 @@ export function hashNamed(start: string, text: string): string {
 }
 
 export function expectedFiles(
-	{ months, documents }: EditionContent,
+	{ publishedAt, months, areas, documents }: EditionContent,
 	shardEnds: readonly number[] = [200],
 ): Map<string, string> {
 	const files = new Map<string, string>();
@@ -21,14 +21,22 @@ export function expectedFiles(
 		const path = named(`events/${id}-`, document);
 		return [id, { kind: "document", path }] as const;
 	});
-	for (const start of new Set(entries.map(([id]) => id.charAt(0)))) {
+	const starts = new Set(entries.map(([id]) => id.charAt(0)));
+	const index = [...starts].map((start) => {
 		const part = entries.filter(([id]) => id.startsWith(start));
-		named("index/", Object.fromEntries(part));
-	}
-	for (const { rows } of months) {
-		for (const [place, end] of shardEnds.entries()) {
-			named("shards/", rows.slice(shardEnds[place - 1] ?? 0, end));
-		}
-	}
+		return [start, named("index/", Object.fromEntries(part))] as const;
+	});
+	const written = months.map(({ first, rows }) => ({
+		first,
+		shards: shardEnds.map((end, place) =>
+			named("shards/", rows.slice(shardEnds[place - 1] ?? 0, end)),
+		),
+	}));
+	named("manifests/", {
+		publishedAt,
+		months: written,
+		areas,
+		index: Object.fromEntries(index),
+	});
 	return files;
 }

@@ -3,13 +3,21 @@ import { test } from "node:test";
 import { sampleEvents } from "@event/samples";
 import * as adapters from "../src/index.ts";
 import { contentOf, copiesOfOneEvent } from "./contents.ts";
-import { expectedFiles } from "./expected-files.ts";
+import { expectedFiles, hashNamed } from "./expected-files.ts";
 
 test("an edition becomes files that their own hashes name", async () => {
 	ok("catalogFiles" in adapters);
 	const content = contentOf(sampleEvents());
 	const { texts } = await adapters.catalogFiles(content);
 	deepStrictEqual(texts, expectedFiles(content));
+});
+
+test("an edition without an event is a manifest that lists nothing", async () => {
+	ok("catalogFiles" in adapters);
+	const { texts } = await adapters.catalogFiles(contentOf([]));
+	const manifest =
+		'{"publishedAt":1798761600000,"months":[],"areas":[],"index":{}}';
+	deepStrictEqual([...texts], [[hashNamed("manifests/", manifest), manifest]]);
 });
 
 function shardsIn(texts: ReadonlyMap<string, string>): string[] {
