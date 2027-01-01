@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-router";
 import type { ReactElement, ReactNode } from "react";
 import { NotFoundPage } from "../ui/not-found-page.tsx";
+import { page } from "../ui/page.css.ts";
 import { SiteFooter } from "../ui/site-footer.tsx";
 import { SiteHeader } from "../ui/site-header.tsx";
 import type { SitePart } from "../ui/site-parts.ts";
@@ -56,7 +57,7 @@ function Frame(): ReactElement {
 	return (
 		<>
 			<SiteHeader openPart={openPart} />
-			<main>
+			<main className={page}>
 				<Outlet />
 			</main>
 			<SiteFooter />

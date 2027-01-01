@@ -5,6 +5,7 @@ import { serveBuiltSite } from "../build/built-site.ts";
 import { alike, byEngine, inEveryEngine } from "./browsers.ts";
 import { findings } from "./findings.ts";
 import { looks } from "./looks.ts";
+import { places } from "./places.ts";
 
 const origin = await serveBuiltSite();
 
@@ -60,6 +61,30 @@ test("a ring of ink outside a gap of paper surrounds a focused link", async () =
 			return [light.focus, dark.focus];
 		}),
 		alike([focused, focused]),
+	);
+});
+
+async function margins(browser: Browser, path: string): Promise<unknown> {
+	const address = new URL(path, origin).href;
+	const titles = await places(browser, address, "h1", [320, 390]);
+	return titles.map(([left]) => left);
+}
+
+test("the title of each page begins at the margin of the design", async () => {
+	const expected = [16, 16];
+	deepStrictEqual(
+		await inEveryEngine(async (browser) => ({
+			events: await margins(browser, "/"),
+			coverage: await margins(browser, "/coverage"),
+			about: await margins(browser, "/about"),
+			unknown: await margins(browser, "/nowhere"),
+		})),
+		alike({
+			events: expected,
+			coverage: expected,
+			about: expected,
+			unknown: expected,
+		}),
 	);
 });
 
