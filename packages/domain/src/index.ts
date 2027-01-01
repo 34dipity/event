@@ -89,6 +89,11 @@ export {
 	price,
 	priceSummary,
 } from "./price.ts";
+export {
+	type PublicHolidays,
+	type PublicHolidaysRefusal,
+	publicHolidays,
+} from "./public-holidays.ts";
 export { type Reading, reading } from "./reading.ts";
 export type { Result } from "./result.ts";
 export {
