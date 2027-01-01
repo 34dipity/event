@@ -97,12 +97,16 @@ test("occurrence keeps a last entry time between its start and its end", () => {
 	deepStrictEqual(domain.occurrence(fields), { ok: true, value: fields });
 	ok(domain.occurrence({ ...base, lastEntry: at(18) }).ok);
 	ok(domain.occurrence({ ...base, end: undefined, lastEntry: at(17) }).ok);
+	ok(domain.occurrence({ ...base, start: at(0), lastEntry: at(17) }).ok);
+	const untimed = { ...base, start: undefined, end: undefined };
 	const reasons = [
 		domain.occurrence({ ...fields, start: undefined, end: undefined }),
 		domain.occurrence({ ...base, lastEntry: at(10) }),
 		domain.occurrence({ ...base, lastEntry: at(9) }),
 		domain.occurrence({ ...base, lastEntry: at(18, 1) }),
 		domain.occurrence({ ...fields, start: undefined }),
+		domain.occurrence({ ...base, start: at(0), lastEntry: at(0) }),
+		domain.occurrence({ ...untimed, lastEntry: at(0) }),
 	].map((result) => (result.ok ? "accepted" : result.reason));
 	deepStrictEqual(reasons, [
 		"last-entry-without-start",
@@ -110,6 +114,8 @@ test("occurrence keeps a last entry time between its start and its end", () => {
 		"last-entry-not-after-start",
 		"last-entry-after-end",
 		"end-without-start",
+		"last-entry-not-after-start",
+		"last-entry-without-start",
 	]);
 });
 
@@ -256,6 +262,9 @@ test("spanning refuses a span that no schedule can hold", () => {
 		span(20_800, 20_807, [20_803, 20_803]),
 		span(20_800, 20_801, [20_800, 20_801]),
 		{ ...span(20_800, 20_807), start: undefined },
+		span(20_807, 20_800, [20_803]),
+		span(20_800, 20_807, [20_808, 20_808]),
+		span(20_800, 20_801, [20_800, 20_800]),
 	].map((each) => {
 		const made = domain.spanning(each);
 		return made.ok ? "accepted" : made.reason;
@@ -268,6 +277,9 @@ test("spanning refuses a span that no schedule can hold", () => {
 		"closed-day-repeated",
 		"no-open-day",
 		"end-without-start",
+		"last-before-first",
+		"closed-day-outside-span",
+		"closed-day-repeated",
 	]);
 });
 
