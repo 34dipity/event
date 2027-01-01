@@ -136,6 +136,7 @@ test("foldedText drops a mark behind a dropped sign and at the start of a text",
 		["か\u3099き", "がき"],
 		["か★\u3099き", "かき"],
 		["か\u309Bき", "かき"],
+		["か\u02FF\u3099き", "かき"],
 		["か\u200B\u309A\u3099き", "かき"],
 		["\u0E01\u3000\u0E48", "\u0E01"],
 		["\u3099\u309Aか", "か"],
@@ -156,6 +157,7 @@ test("foldedText writes each dash behind a kana as the sign of a long vowel", ()
 		strictEqual(domain.foldedText(`スタ${dash}の市`), "すた-の市");
 		strictEqual(domain.foldedText(`ソラガ${dash}`), "そらが-");
 		strictEqual(domain.foldedText(`か\u309A${dash}`), "か\u309A-");
+		strictEqual(domain.foldedText(`ミスヾ${dash}`), "みすゞ-");
 	}
 });
 
@@ -168,6 +170,7 @@ test("foldedText drops a dash behind another sign and a wave behind a kana", () 
 		["ソラ - 市", "そら市"],
 		["ソラ★ー", "そら"],
 		["ソラ〜ホシ", "そらほし"],
+		["ソラ～ホシ~", "そらほし"],
 		["ソラ〰ー", "そら"],
 		["ソラ゠ホシ", "そらほし"],
 	];
@@ -182,6 +185,7 @@ test("foldedText keeps one dash between two digits", () => {
 		["1-2", "1-2"],
 		["青葉町４\u201015―6", "青葉町4-15-6"],
 		["１－２ー3", "1-2-3"],
+		["9-0-9", "9-0-9"],
 		["1--2", "1-2"],
 		["1ー―2", "1-2"],
 		["1-", "1"],
@@ -203,6 +207,8 @@ test("foldedText keeps a plus and a number sign behind a Latin letter alone", ()
 		["C++", "c++"],
 		["Ｃ＃入門", "c#入門"],
 		["Café＋", "cafe+"],
+		["A+Z#Ə+", "a+z#ə+"],
+		["A*B&C", "abc"],
 		["C+#-+", "c+#"],
 		["+C", "c"],
 		["C +", "c"],
@@ -221,6 +227,7 @@ test("foldedText drops a trade mark sign instead of spelling its letters", () =>
 	const folds: [text: string, fold: string][] = [
 		["ＨＯＳＨＩ™", "hoshi"],
 		["HOSHI℠の市", "hoshiの市"],
+		["HOSHI™とソラ™", "hoshiとそら"],
 		["HOSHI®の市©", "hoshiの市"],
 		["TMとSMの市", "tmとsmの市"],
 		["C™+", "c"],
