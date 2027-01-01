@@ -56,3 +56,41 @@ test("daysText names weekdays and puts their exceptions in brackets", () => {
 		strictEqual(adapters.daysText(days, period), text);
 	}
 });
+
+test("daysText states years once a period can repeat a date", () => {
+	ok("daysText" in adapters);
+	const sets: [days: DayNumber[], in365Days: string, in366Days: string][] = [
+		[[on("2027-01-12")], "1月12日（火）", "2027年1月12日（火）"],
+		[
+			["2027-01-16", "2027-01-17"].map(on),
+			"1月16日（土）・17日（日）",
+			"2027年1月16日（土）・17日（日）",
+		],
+		[
+			["2027-12-31", "2028-01-01"].map(on),
+			"12月31日（金）・1月1日（土）",
+			"2027年12月31日（金）・2028年1月1日（土）",
+		],
+		[
+			["2027-02-03", "2027-02-04", "2027-02-05"].map(on),
+			"2月3日（水）〜2月5日（金）",
+			"2027年2月3日（水）〜2月5日（金）",
+		],
+		[
+			["2027-12-30", "2027-12-31", "2028-01-01"].map(on),
+			"12月30日（木）〜1月1日（土）",
+			"2027年12月30日（木）〜2028年1月1日（土）",
+		],
+		[
+			weekly("2027-01-18", 51),
+			"月曜日（1月11日を除く）",
+			"月曜日（2027年1月11日を除く）",
+		],
+	];
+	for (const [days, in365Days, in366Days] of sets) {
+		const shorter = between("2027-01-09", "2028-01-08");
+		strictEqual(adapters.daysText(days, shorter), in365Days);
+		const longer = between("2027-01-09", "2028-01-09");
+		strictEqual(adapters.daysText(days, longer), in366Days);
+	}
+});
