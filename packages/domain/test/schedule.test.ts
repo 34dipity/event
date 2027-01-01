@@ -96,11 +96,17 @@ test("dated orders its occurrences by day and start", () => {
 
 test("dated refuses an empty list and a repeated occurrence", () => {
 	ok("dated" in domain);
+	const late = held(20_827, at(25, 30));
 	const reasons = [
 		[],
 		[held(20_827, at(11)), held(20_828), held(20_827, at(11))],
 		[held(20_827), held(20_827)],
+		[held(20_827, at(24)), held(20_828, at(0))],
+		[late, held(20_828, at(0, 30)), held(20_828, at(1, 30))],
 		[held(20_827), held(20_827, at(11))],
+		[held(20_827)],
+		[held(20_827, at(11)), held(20_828, at(11))],
+		[held(20_827, at(23, 59)), held(20_828)],
 	].map((list) => {
 		const made = domain.dated(list);
 		return made.ok ? "accepted" : made.reason;
@@ -109,8 +115,14 @@ test("dated refuses an empty list and a repeated occurrence", () => {
 		"no-occurrence",
 		"repeated-occurrence",
 		"repeated-occurrence",
+		"repeated-occurrence",
+		"repeated-occurrence",
+		"accepted",
+		"accepted",
+		"accepted",
 		"accepted",
 	]);
+	deepStrictEqual(domain.dated([]), { ok: false, reason: "no-occurrence" });
 });
 
 function span(first: number, last: number, closed: number[] = []): domain.Span {

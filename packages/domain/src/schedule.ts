@@ -4,7 +4,8 @@ import { accept, type Result, refuse } from "./result.ts";
 
 export type MinuteOfDay = Brand<number, "MinuteOfDay">;
 
-const MINUTES_IN_TWO_DAYS = 2880;
+const MINUTES_IN_A_DAY = 1440;
+const MINUTES_IN_TWO_DAYS = 2 * MINUTES_IN_A_DAY;
 
 function isMinuteOfDay(value: number): value is MinuteOfDay {
 	return Number.isInteger(value) && value >= 0 && value < MINUTES_IN_TWO_DAYS;
@@ -81,15 +82,21 @@ export type Dated = Brand<DatedFields, "Dated">;
 
 export type DatedRefusal = "no-occurrence" | "repeated-occurrence";
 
-function inOrder(left: Occurrence, right: Occurrence): number {
-	return left.day - right.day || (left.start ?? -1) - (right.start ?? -1);
+const BEFORE_THE_FIRST_MINUTE = -0.5;
+
+function placeInDay(held: Occurrence): number {
+	return held.start ?? BEFORE_THE_FIRST_MINUTE;
 }
 
-function repeats(ordered: readonly Occurrence[]): boolean {
-	return ordered.some((next, index) => {
-		const previous = ordered[index - 1];
-		return previous?.day === next.day && previous.start === next.start;
-	});
+function inOrder(left: Occurrence, right: Occurrence): number {
+	return left.day - right.day || placeInDay(left) - placeInDay(right);
+}
+
+function repeats(occurrences: readonly Occurrence[]): boolean {
+	const instants = occurrences.map(
+		(held) => held.day * MINUTES_IN_A_DAY + placeInDay(held),
+	);
+	return new Set(instants).size < occurrences.length;
 }
 
 function gather(occurrences: readonly Occurrence[]): Dated {
