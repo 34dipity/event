@@ -26,6 +26,12 @@ export const columns = style({
 	},
 });
 
+export const titleColumn = style({
+	display: "grid",
+	alignContent: "start",
+	gap: token("space-4"),
+});
+
 export const sections = style({
 	display: "grid",
 	gap: token("space-12"),

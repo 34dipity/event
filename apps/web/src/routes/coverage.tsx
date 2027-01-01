@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import { ExternalLink } from "../ui/external-link.tsx";
+import { linkList } from "../ui/link-list.css.ts";
+import { PageColumns } from "../ui/page-columns.tsx";
 import { PageSection } from "../ui/page-section.tsx";
 import { PageTitle } from "../ui/page-title.tsx";
 import { Paragraph } from "../ui/paragraph.tsx";
@@ -19,14 +21,19 @@ export const Route = createFileRoute("/coverage")({
 
 function CoveragePage(): ReactElement {
 	return (
-		<>
-			<PageTitle>収録範囲</PageTitle>
-			<Paragraph
-				sentences={[
-					"公式ページで日程と会場を確かめたイベントを収録しています。",
-					"一覧にないイベントもあります。",
-				]}
-			/>
+		<PageColumns
+			introduction={
+				<>
+					<PageTitle>収録範囲</PageTitle>
+					<Paragraph
+						sentences={[
+							"公式ページで日程と会場を確かめたイベントを収録しています。",
+							"一覧にないイベントもあります。",
+						]}
+					/>
+				</>
+			}
+		>
 			<PageSection title="収録していないイベント基盤">
 				<Paragraph
 					sentences={[
@@ -34,7 +41,7 @@ function CoveragePage(): ReactElement {
 						"各基盤のサイトで探せます。",
 					]}
 				/>
-				<ul>
+				<ul className={linkList}>
 					{PLATFORMS.map(({ name, address }) => (
 						<li key={name}>
 							<ExternalLink address={address}>{name}</ExternalLink>
@@ -42,6 +49,6 @@ function CoveragePage(): ReactElement {
 					))}
 				</ul>
 			</PageSection>
-		</>
+		</PageColumns>
 	);
 }

@@ -1,5 +1,5 @@
 import type { ReactElement, ReactNode } from "react";
-import { columns, sections } from "./page.css.ts";
+import { columns, sections, titleColumn } from "./page.css.ts";
 
 /** Puts the sections of a page beside its introduction on a wide window and below it on a phone. */
 export function PageColumns({
@@ -11,7 +11,7 @@ export function PageColumns({
 }): ReactElement {
 	return (
 		<div className={columns}>
-			<div>{introduction}</div>
+			<div className={titleColumn}>{introduction}</div>
 			<div className={sections}>{children}</div>
 		</div>
 	);

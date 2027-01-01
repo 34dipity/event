@@ -290,6 +290,30 @@ test("the sections of a page stand below its title or beside it", async () => {
 	);
 });
 
+test("the page about the coverage lists its platforms in a row on a wide window", async () => {
+	const address = new URL("/coverage", origin).href;
+	const widths = [390, 1440];
+	const read = async (browser: Browser): Promise<unknown> => {
+		const sections = await places(browser, address, "section", [1440]);
+		return {
+			sentences: await gaps(browser, address, "h1, h1 + p", widths),
+			section: sections.map((edges) => edges.slice(0, 3)),
+			platforms: await gaps(browser, address, "main li", widths),
+		};
+	};
+	deepStrictEqual(
+		await inEveryEngine(read),
+		alike({
+			sentences: [[16], [16]],
+			section: [[440, 128, 1344]],
+			platforms: [
+				[0, 0, 0],
+				[-48, -48, -48],
+			],
+		}),
+	);
+});
+
 async function layout(browser: Browser, width: number): Promise<unknown> {
 	await using page = await browser.newPage({
 		viewport: { width, height: 640 },
