@@ -1,7 +1,7 @@
 import { globSync, readFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 
-export const CAMPAIGN = "packages/domain/src/**/*.ts";
+export const CAMPAIGN = "packages/*/src/**/*.ts";
 const EXPORTED_AGAIN = /^export (?:\*(?: as \w+)?|\{[^}]*\}) from "[^"]+";$/gm;
 
 function holdsLogic(source: string): boolean {
@@ -9,7 +9,7 @@ function holdsLogic(source: string): boolean {
 	return code.trim() !== "";
 }
 
-function field(value: unknown, name: string): unknown {
+export function field(value: unknown, name: string): unknown {
 	return typeof value === "object" && value !== null
 		? Reflect.get(value, name)
 		: undefined;
