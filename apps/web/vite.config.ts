@@ -10,9 +10,13 @@ const styleRuntime = new Set([
 	"@vanilla-extract/css/adapter",
 ]);
 
-/** A Worker resolves no packages at run time, so its bundle holds the style runtime. */
-const bundleStyleRuntimeInWorker: Plugin = {
-	name: "bundle-style-runtime-in-worker",
+/**
+ * The style plugin lists its runtime as external for the server environment.
+ * The Cloudflare plugin refuses every external module in a Worker.
+ * Compiled style files import no runtime, so no bundle needs the listed modules.
+ */
+const dropExternalStyleRuntime: Plugin = {
+	name: "drop-external-style-runtime",
 	configEnvironment(name, environment): void {
 		const resolve = environment.resolve;
 		if (name !== "ssr" || !Array.isArray(resolve?.external)) return;
@@ -30,7 +34,7 @@ export default defineConfig({
 			remoteBindings: false,
 		}),
 		vanillaExtractPlugin(),
-		bundleStyleRuntimeInWorker,
+		dropExternalStyleRuntime,
 		tanstackStart(),
 		react({ compiler: true }),
 	],

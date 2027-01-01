@@ -51,7 +51,7 @@ secrets:
     gitleaks git --no-banner --redact
     gitleaks dir --no-banner --redact
 
-# Check the syntax and the security of the GitHub Actions workflows.
-workflows:
-    actionlint
-    zizmor --offline --persona=pedantic --strict-collection .github
+# Check the syntax and the security of the workflows, or of the named files.
+workflows *paths:
+    actionlint {{ paths }}
+    zizmor --offline --persona=pedantic --strict-collection {{ if paths == "" { ".github" } else { paths } }}
