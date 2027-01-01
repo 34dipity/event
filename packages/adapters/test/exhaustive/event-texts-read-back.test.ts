@@ -33,6 +33,10 @@ test("the reader refuses a text that fits no day or two days", () => {
 		"2027年1月11日（月）・12日（火）・13日（水）",
 		"月曜日（2027年1月12日を除く）",
 		"毎週月曜日",
+		"月曜日のみ",
+		"約2027年1月12日（火）",
+		"2027年1月12日（火）頃",
+		"2027年1月11日（月）～1月12日（火）",
 	];
 	for (const text of unclear) {
 		throws(() => read(text));
