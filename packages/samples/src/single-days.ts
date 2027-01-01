@@ -1,5 +1,15 @@
 import type { EventRecord } from "@event/domain";
-import { at, booked, charged, free, kinds, on, onsite, text } from "./facts.ts";
+import {
+	at,
+	booked,
+	charged,
+	free,
+	kinds,
+	mixed,
+	on,
+	onsite,
+	text,
+} from "./facts.ts";
 import { record, session, sessions } from "./record.ts";
 
 export function darumaMarket(): EventRecord {
@@ -57,5 +67,38 @@ export function childrensFair(): EventRecord {
 		attendance: onsite("12204", "中央公民館"),
 		price: free(),
 		organizers: [text("中央公民館")],
+	});
+}
+
+export function webStandardsConference(): EventRecord {
+	return record("7j3mq0a5vhzc", {
+		name: text("Web標準カンファレンス 2027"),
+		categories: kinds("conference"),
+		schedule: sessions(session(on(1, 16), { start: at(10), end: at(18) })),
+		attendance: mixed("13101", "丸の内ホール"),
+		price: charged("paid", ["一般", 3000]),
+		booking: booked({
+			rule: "required",
+			days: { kind: "every" },
+			note: undefined,
+		}),
+		organizers: [text("Web標準カンファレンス運営事務局")],
+	});
+}
+
+export function craftTradeFair(): EventRecord {
+	const moved = session(on(1, 16), {
+		start: at(13),
+		end: at(16),
+		status: "rescheduled",
+		previous: [{ day: on(1, 15), start: at(13) }],
+	});
+	return record("b9e4k6r1x2gd", {
+		name: text("ものづくり見本市 冬"),
+		categories: kinds("trade-fair"),
+		schedule: sessions(moved),
+		attendance: onsite("14130", "産業会館"),
+		price: free(),
+		organizers: [text("ものづくり見本市事務局")],
 	});
 }

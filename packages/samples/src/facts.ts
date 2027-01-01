@@ -48,6 +48,10 @@ export function onsite(code: string, name: string): Attendance {
 	return { mode: "onsite", venue: venueIn(code, name) };
 }
 
+export function mixed(code: string, name: string): Attendance {
+	return { mode: "mixed", venue: venueIn(code, name) };
+}
+
 export function free(): Price {
 	return accepted(price({ kind: "free" }));
 }

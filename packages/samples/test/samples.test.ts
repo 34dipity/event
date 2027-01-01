@@ -34,4 +34,8 @@ test("the samples hold the events of the designed days", () => {
 		"660 900 scheduled ふゆの同人誌即売会 26",
 		"unstated  scheduled 新春こども縁日",
 	]);
+	deepStrictEqual(listed(events, january(15, 16)), [
+		"600 1080 scheduled Web標準カンファレンス 2027",
+		"780 960 rescheduled ものづくり見本市 冬",
+	]);
 });
