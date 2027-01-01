@@ -12,8 +12,11 @@ import {
 	occurrence,
 	occurrenceKey,
 	type Source,
+	type Span,
+	type Spanned,
 	sourceId,
 	sources,
+	spanning,
 	webAddress,
 } from "@event/domain";
 import { accepted, known } from "./checked.ts";
@@ -38,6 +41,27 @@ export function session(
 
 export function sessions(...list: readonly Occurrence[]): Dated {
 	return accepted(dated(list));
+}
+
+export function period(
+	firstDay: DayNumber,
+	lastDay: DayNumber,
+	stated: Partial<Span>,
+): Spanned {
+	const fields: Span = {
+		firstDay,
+		lastDay,
+		closedDays: undefined,
+		start: undefined,
+		end: undefined,
+		lastEntry: undefined,
+		specialHours: [],
+		cancelledDays: [],
+		status: "scheduled",
+		previous: [],
+		...stated,
+	};
+	return accepted(spanning(fields));
 }
 
 const NINE_ON_NEW_YEARS_DAY = 1_798_761_600_000;

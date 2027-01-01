@@ -1,15 +1,12 @@
-import { deepStrictEqual, doesNotReject, ok } from "node:assert/strict";
+import { deepStrictEqual, ok } from "node:assert/strict";
 import { test } from "node:test";
 import * as facts from "../src/facts.ts";
 import * as records from "../src/record.ts";
 
-test("a session is scheduled on its day unless the sample states more", async () => {
-	const opened = Promise.all([
-		import("../src/facts.ts"),
-		import("../src/record.ts"),
-	]);
-	await doesNotReject(opened);
-	const [{ at, on }, { session, sessions }] = await opened;
+test("a session is scheduled on its day unless the sample states more", () => {
+	ok("sessions" in records);
+	const { at, on } = facts;
+	const { session, sessions } = records;
 	const evening = { start: at(19), end: at(19, 30) };
 	const schedule = sessions(
 		session(on(1, 9), {}),
@@ -24,6 +21,33 @@ test("a session is scheduled on its day unless the sample states more", async ()
 			{ ...first, start: undefined, end: undefined, status: "scheduled" },
 			{ ...second, start: 1_140, end: 1_170, status: "postponed" },
 		],
+	});
+});
+
+test("a period is scheduled between its days unless the sample states more", () => {
+	ok("period" in records);
+	const { at, on } = facts;
+	const { period } = records;
+	const unstated = {
+		kind: "spanned",
+		firstDay: 20_825,
+		lastDay: 20_856,
+		closedDays: undefined,
+		start: undefined,
+		end: undefined,
+		lastEntry: undefined,
+		specialHours: [],
+		cancelledDays: [],
+		status: "scheduled",
+		previous: [],
+	};
+	deepStrictEqual(period(on(1, 7), on(2, 7), {}), unstated);
+	const stated = { closedDays: [on(1, 12)], start: at(10), end: at(18) };
+	deepStrictEqual(period(on(1, 7), on(2, 7), stated), {
+		...unstated,
+		closedDays: [20_830],
+		start: 600,
+		end: 1_080,
 	});
 });
 
