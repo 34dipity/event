@@ -67,3 +67,30 @@ export function civilDate(day: DayNumber): CivilDate {
 		day: dayOfYear - Math.floor((153 * monthFromMarch + 2) / 5) + 1,
 	};
 }
+
+function dayCount(date: CivilDate): number {
+	const year = date.month <= 2 ? date.year - 1 : date.year;
+	const era = Math.floor(year / 400);
+	const yearOfEra = year - era * 400;
+	const monthFromMarch = date.month > 2 ? date.month - 3 : date.month + 9;
+	const dayOfYear = Math.floor((153 * monthFromMarch + 2) / 5) + date.day - 1;
+	const dayOfEra =
+		365 * yearOfEra +
+		Math.floor(yearOfEra / 4) -
+		Math.floor(yearOfEra / 100) +
+		dayOfYear;
+	return era * DAYS_PER_ERA + dayOfEra - DAYS_FROM_ERA_START_TO_EPOCH;
+}
+
+export function dayOf(date: CivilDate): DayNumber | undefined {
+	const day = dayNumber(dayCount(date));
+	if (day === undefined) {
+		return undefined;
+	}
+	const found = civilDate(day);
+	const same =
+		found.year === date.year &&
+		found.month === date.month &&
+		found.day === date.day;
+	return same ? day : undefined;
+}

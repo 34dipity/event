@@ -1,6 +1,11 @@
 declare const tag: unique symbol;
 
-export type Brand<Base, Tag extends string> = Base & { readonly [tag]: Tag };
+declare class Sealed {
+	protected readonly sealed: true;
+}
+
+export type Brand<Base, Tag extends string> = Base &
+	Sealed & { readonly [tag]: Tag };
 
 export function assume<Base, Tag extends string>(
 	value: Base,

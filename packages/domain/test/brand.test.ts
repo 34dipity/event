@@ -1,0 +1,55 @@
+import { match, strictEqual } from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const domain = fileURLToPath(new URL("../src/index.ts", import.meta.url));
+const base = fileURLToPath(
+	new URL("../../../tsconfig.base.json", import.meta.url),
+);
+const config = {
+	extends: base,
+	compilerOptions: {
+		composite: false,
+		emitDeclarationOnly: false,
+		noEmit: true,
+		rootDir: "/",
+	},
+	files: ["copy.ts"],
+};
+
+function check(lines: readonly string[]): string {
+	const project = mkdtempSync(join(tmpdir(), "branded-copy-"));
+	try {
+		writeFileSync(join(project, "tsconfig.json"), JSON.stringify(config));
+		writeFileSync(join(project, "copy.ts"), lines.join("\n"));
+		const run = spawnSync("tsc", ["--project", project], { encoding: "utf8" });
+		return `${run.status} ${run.stdout}${run.stderr}`;
+	} finally {
+		rmSync(project, { recursive: true });
+	}
+}
+
+test("the type check refuses a changed copy of an occurrence as an occurrence", () => {
+	const result = check([
+		`import type { MinuteOfDay, Occurrence } from ${JSON.stringify(domain)};`,
+		"export function until(held: Occurrence, end: MinuteOfDay): Occurrence {",
+		"\treturn { ...held, end };",
+		"}",
+	]);
+	match(result, /^2 .*copy\.ts\(3,2\): error TS2(322|741)/s);
+});
+
+test("the type check accepts a changed copy that goes through the constructor", () => {
+	const result = check([
+		`import { type Occurrence, occurrence } from ${JSON.stringify(domain)};`,
+		"export function open(held: Occurrence): Occurrence | undefined {",
+		"\tconst made = occurrence({ ...held, end: undefined });",
+		"\treturn made.ok ? made.value : undefined;",
+		"}",
+	]);
+	strictEqual(result, "0 ");
+});
