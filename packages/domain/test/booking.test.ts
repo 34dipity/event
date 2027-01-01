@@ -1,5 +1,6 @@
-import { deepStrictEqual, ok } from "node:assert/strict";
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
+import { assert, integer, property, uniqueArray } from "fast-check";
 import * as domain from "../src/index.ts";
 import { dayFrom, lineOf } from "./checked-values.ts";
 
@@ -43,6 +44,24 @@ test("booking sorts its listed days by their number", () => {
 		days: { kind: "listed", listed: [9, 20_850, 100_000] },
 		note: undefined,
 	});
+});
+
+test("booking puts every listed day behind each smaller one", async () => {
+	ok("booking" in domain);
+	const check = (numbers: number[]): void => {
+		const days = { kind: "listed", listed: numbers.map(dayFrom) } as const;
+		const made = domain.booking({ rule: "required", days, note: undefined });
+		ok(made.ok && made.value.rule === "required");
+		const held = made.value.days;
+		ok(held.kind === "listed");
+		strictEqual(held.listed.length, numbers.length);
+		for (const day of numbers) {
+			const smaller = numbers.filter((other) => other < day);
+			strictEqual(held.listed[smaller.length], day);
+		}
+	};
+	const any = integer({ min: -100_000_000, max: 100_000_000 });
+	await assert(property(uniqueArray(any, { minLength: 1 }), check));
 });
 
 test("booking refuses a list of days that is empty or repeats one", () => {

@@ -5,8 +5,10 @@ export {
 	type Booking,
 	type BookingDays,
 	type BookingFields,
+	type BookingMarker,
 	type BookingRefusal,
 	booking,
+	bookingMarker,
 } from "./booking.ts";
 export {
 	type CivilDate,

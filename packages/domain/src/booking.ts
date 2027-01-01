@@ -47,3 +47,27 @@ export function booking(
 		? accept(assume<BookingFields, "Booking">({ rule, days: days.value, note }))
 		: days;
 }
+
+export type BookingMarker = "required" | "requiredOnSomeDays" | "offered";
+
+function requiredMarker(
+	days: BookingDays,
+	today: DayNumber,
+): BookingMarker | undefined {
+	if (days.kind === "every") {
+		return "required";
+	}
+	const ahead =
+		days.kind !== "listed" || days.listed.some((day) => day >= today);
+	return ahead ? "requiredOnSomeDays" : undefined;
+}
+
+export function bookingMarker(
+	held: Booking | undefined,
+	today: DayNumber,
+): BookingMarker | undefined {
+	if (held?.rule === "required") {
+		return requiredMarker(held.days, today);
+	}
+	return held?.rule === "offered" ? "offered" : undefined;
+}
