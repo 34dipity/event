@@ -89,6 +89,11 @@ const TWO_CODES_SINCE_2000 = `
 	唖啞 焔焰 鴎鷗 噛嚙 侠俠 躯軀 鹸鹼 麹麴 屡屢 繍繡 蒋蔣 醤醬 蝉蟬 掻搔 騨驒
 	箪簞 掴摑 填塡 顛顚 祷禱 涜瀆 嚢囊 溌潑 醗醱 頬頰 麺麵 莱萊 蝋蠟 攅攢
 `;
+const ONE_CODE_UNTIL_2000 = `
+	併倂 即卽 増增 寛寬 巣巢 徴徵 徳德 戻戾 掲揭 撃擊 晩晚 暦曆 概槪 横橫 歩步
+	歴歷 毎每 渉涉 涙淚 渇渴 温溫 瀬瀨 状狀 瓶甁 研硏 緑綠 緒緖 縁緣 薫薰 虚虛
+	頼賴 郎郞 郷鄕 録錄 錬鍊 黄黃 黒黑
+`;
 const TWO_CODES_SINCE_2004 = `
 	倶俱 剥剝 叱𠮟 呑吞 嘘噓 妍姸 屏屛 并幷 痩瘦 繋繫
 `;
@@ -99,6 +104,7 @@ test("foldedText joins both codes that a revision of the character set gave a ka
 		TWO_CODES_SINCE_1983,
 		TWO_CODES_SINCE_1990,
 		TWO_CODES_SINCE_2000,
+		ONE_CODE_UNTIL_2000,
 		TWO_CODES_SINCE_2004,
 	];
 	const apart = revisions
