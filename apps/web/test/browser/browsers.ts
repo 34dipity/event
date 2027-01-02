@@ -17,7 +17,14 @@ export async function inEveryEngine<T>(
 	return Object.fromEntries(await Promise.all(results));
 }
 
+/** The results of a probe whose value depends on the name of the engine. */
+export function byEngine<T>(value: (name: string) => T): Record<string, T> {
+	return Object.fromEntries(
+		engines.map((engine) => [engine.name(), value(engine.name())]),
+	);
+}
+
 /** The results of a probe that returns the same value in every engine. */
 export function alike<T>(value: T): Record<string, T> {
-	return Object.fromEntries(engines.map((engine) => [engine.name(), value]));
+	return byEngine(() => value);
 }
