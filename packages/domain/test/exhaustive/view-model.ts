@@ -156,7 +156,7 @@ export function changedLines(
 		const left = stretch.filter((each) => !isBefore(each) || waits(each));
 		const seen = left.filter((each) => liesIn(range)(each) || isBefore(each));
 		const isJoined = new Set(left.map(({ day }) => day)).size > 1;
-		return isJoined && run === undefined
+		return isJoined
 			? seen.slice(0, 1).flatMap(({ status }) => lineOver(event, status, left))
 			: seen.map((each) => lineOf(event, each));
 	});

@@ -201,17 +201,21 @@ test("changedEntries lists no postponed entry after the range", () => {
 	deepStrictEqual(listedBy(20_823), inOrder);
 });
 
-test("changedEntries lists each cancelled day of a run that takes place", () => {
+test("changedEntries joins the cancelled days of a run that takes place", () => {
 	ok("changedEntries" in domain);
 	const run = lasting(span(20_820, 20_829, [20_825]), {
-		cancelledDays: [20_820, 20_822, 20_823, 20_828].map(day),
-		specialHours: [hours(20_823)],
+		cancelledDays: [20_820, 20_822, 20_824, 20_826, 20_828].map(day),
+		specialHours: [hours(20_822), hours(20_824, 9)],
 		status: "movedOnline",
 	});
 	const fair = event("a", run);
-	const shared = { lastDay: undefined, status: "cancelled", event: fair };
-	deepStrictEqual(domain.changedEntries([fair], between(20_821, 20_827)), [
-		{ day: 20_822, rank: at(10), end: at(18), ...shared },
-		{ day: 20_823, rank: "unstated", end: undefined, ...shared },
+	const shared = { status: "cancelled", event: fair };
+	const untimed = { rank: "unstated", end: undefined, lastDay: undefined };
+	const timed = { rank: at(10), end: at(18), lastDay: undefined };
+	const joined = { rank: "run", end: undefined, lastDay: 20_826 };
+	deepStrictEqual(domain.changedEntries([fair], between(20_821, 20_829)), [
+		{ day: 20_822, ...untimed, ...shared },
+		{ day: 20_824, ...joined, ...shared },
+		{ day: 20_828, ...timed, ...shared },
 	]);
 });
