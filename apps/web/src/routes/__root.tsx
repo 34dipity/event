@@ -13,6 +13,7 @@ import { SiteHeader } from "../ui/site-header.tsx";
 import type { SitePart } from "../ui/site-parts.ts";
 import { SkipLink } from "../ui/skip-link.tsx";
 import { body } from "../ui/theme.css.ts";
+import { useFailurePage } from "../ui/use-failure-page.ts";
 import { useTitleFocus } from "../ui/use-title-focus.ts";
 
 declare module "@tanstack/react-router" {
@@ -54,6 +55,7 @@ function Document({
 
 function Frame(): ReactElement {
 	useTitleFocus();
+	useFailurePage();
 	const openPart = useMatches({
 		select: (matches) => matches.at(-1)?.staticData.part,
 	});

@@ -316,7 +316,7 @@ test("a step back to an unknown address shows its page in the same document", as
 	);
 });
 
-test("a page whose script fails gives way to a page that names the failure", async () => {
+test("a page whose script fails gives way to one for a failure in the same document", async () => {
 	const sentence = 'document.querySelector("h1 + p")?.textContent';
 	const read = async (browser: Browser): Promise<unknown> => {
 		await using page = await visitPage(browser, origin);
@@ -324,17 +324,16 @@ test("a page whose script fails gives way to a page that names the failure", asy
 		await page.click('header a[href="/about"]');
 		const title = "ページを表示できませんでした | event";
 		const arrived = await arrival(page, title);
-		return {
-			title: arrived.title,
-			marked: arrived.marked,
-			sentence: await page.evaluate(sentence),
-		};
+		return { ...arrived, sentence: await page.evaluate(sentence) };
 	};
 	deepStrictEqual(
 		await inEveryEngine(read),
 		alike({
 			title: "ページを表示できませんでした | event",
 			marked: ["a サイトについて"],
+			focused: "h1 ページを表示できませんでした",
+			scrolled: 0,
+			kept: true,
 			sentence: "時間をおいて、もう一度読み込んでください。",
 		}),
 	);
