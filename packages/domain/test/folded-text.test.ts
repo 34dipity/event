@@ -111,6 +111,8 @@ test("foldedText writes an iteration mark as the kana that it repeats", () => {
 		["こゝろのすゝき", "こころのすすき"],
 		["すゝーのほゞ－", "すす-のほぼ-"],
 		["か\uFE00ゝ", "かか"],
+		["はゝ\u309Aゝ", "はぱは"],
+		["かゝ\uFE00ゝ", "かかか"],
 	];
 	for (const [text, fold] of folds) {
 		strictEqual(domain.foldedText(text), fold);
@@ -128,6 +130,8 @@ test("foldedText drops an iteration mark without a kana directly before it", () 
 		["カ\u200Bゝ", "か"],
 		["カ ゞ", "か"],
 		["カーゞ", "か-"],
+		["すゝ ゝ", "すす"],
+		["すゝ！ゞ", "すす"],
 		["星ゞ", "星"],
 		["Ａヽ", "a"],
 		["𛀀ヽ", "𛀀"],
