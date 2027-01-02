@@ -62,7 +62,7 @@ const FAMILY_NAMES = `
 	鈎鉤 館舘 橋槗 桑桒 高髙 崎嵜﨑 昇曻 船舩 兎兔 淵渕 柳栁 宝寳 浜濵 辺邉
 	鯵鰺 鬱欝 厩廏 焔焰 鴬鶯 蛎蠣 竃竈 潅灌 諌諫 侠俠 躯軀 繋繫 頚頸 讃讚
 	蝉蟬 賎賤 騨驒 箪簞 掴摑 填塡 顛顚 砺礪 梼檮 迩邇 嚢囊 蝿蠅 剥剝 溌潑 醗醱
-	頬頰 侭儘 薮藪 莱萊 篭籠 吉𠮷
+	頬頰 侭儘 薮藪 莱萊 篭籠 吉𠮷 攅攢
 `;
 
 test("foldedText joins the forms of names that family registers keep", () => {
@@ -72,6 +72,7 @@ test("foldedText joins the forms of names that family registers keep", () => {
 
 const JUDGED = `
 	島嶋嶌 斉齊斎齋 秋穐龝 梅楳 壺壷 蘂蕊 鉱鑛砿礦 瑶瑤 熙煕熈 倶俱 嘘噓 妍姸
+	屡屢 涜瀆
 `;
 
 test("foldedText joins each group of forms that no official table joins", () => {
@@ -84,14 +85,24 @@ const TWO_CODES_SINCE_1983 = `
 	迩邇 蝿蠅 桧檜 侭儘 薮藪 篭籠 尭堯 槙槇 遥遙 瑶瑤
 `;
 const TWO_CODES_SINCE_1990 = "凛凜 煕熙";
+const TWO_CODES_SINCE_2000 = `
+	唖啞 焔焰 鴎鷗 噛嚙 侠俠 躯軀 鹸鹼 麹麴 屡屢 繍繡 蒋蔣 醤醬 蝉蟬 掻搔 騨驒
+	箪簞 掴摑 填塡 顛顚 祷禱 涜瀆 嚢囊 溌潑 醗醱 頬頰 麺麵 莱萊 蝋蠟 攅攢
+`;
 const TWO_CODES_SINCE_2004 = `
 	倶俱 剥剝 叱𠮟 呑吞 嘘噓 妍姸 屏屛 并幷 痩瘦 繋繫
 `;
 
 test("foldedText joins both codes that a revision of the character set gave a kanji", () => {
 	ok("foldedText" in domain);
-	const rows = `${TWO_CODES_SINCE_1983}${TWO_CODES_SINCE_1990}${TWO_CODES_SINCE_2004}`;
-	const apart = rows
+	const revisions = [
+		TWO_CODES_SINCE_1983,
+		TWO_CODES_SINCE_1990,
+		TWO_CODES_SINCE_2000,
+		TWO_CODES_SINCE_2004,
+	];
+	const apart = revisions
+		.join(" ")
 		.trim()
 		.split(/\s+/)
 		.filter((pair) => {
