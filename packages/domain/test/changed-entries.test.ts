@@ -60,10 +60,12 @@ test("changedEntries joins neighboring days of one status", () => {
 		["9p 10p 11p 12p 13c", "9-12p 13c"],
 		["10c 11r 12c 14c", "10c 12-14c"],
 		["9m 10c 11p 12c", "10c 11p 12c"],
+		["10c@9 10s@18 11c@9 11s@18", "10c@9 11c@9"],
+		["1c@9 1s@18 2c", "1c@9 2c"],
 	];
 	for (const [shows, entries] of cases) {
 		const fair = event("a", listOf(shows));
-		const found = domain.changedEntries([fair], between(9, 15));
+		const found = domain.changedEntries([fair], between(1, 15));
 		strictEqual(wordsOf(found), entries);
 	}
 });
