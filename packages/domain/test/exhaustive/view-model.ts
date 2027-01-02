@@ -52,12 +52,17 @@ function lineOf(event: domain.Scheduled, held: domain.OpenDay): string {
 	return dayLine({ day, rank, end, lastDay: undefined, status, event });
 }
 
-function wholeLine(
+function lineOver(
 	event: domain.Scheduled,
-	{ lastDay, status }: domain.Spanned,
-	{ day }: domain.OpenDay,
-): string {
-	return dayLine({ day, rank: "run", end: undefined, lastDay, status, event });
+	status: domain.Status,
+	days: readonly domain.OpenDay[],
+): string[] {
+	const lastDay = days.at(-1)?.day;
+	return days
+		.slice(0, 1)
+		.map(({ day }) =>
+			dayLine({ day, rank: "run", end: undefined, lastDay, status, event }),
+		);
 }
 
 export function dailyLines(
@@ -67,11 +72,10 @@ export function dailyLines(
 	if (run === undefined) {
 		return days.filter(liesIn(range)).map((each) => lineOf(event, each));
 	}
-	const opening = days.find(isHeld) ?? days[0];
-	return days
-		.filter((each) => each === opening)
-		.filter(liesIn(range))
-		.map((each) => wholeLine(event, run, each));
+	const held = days.filter(isHeld);
+	const named = held.length > 0 ? held : days;
+	const opens = named.slice(0, 1).some(liesIn(range));
+	return opens ? lineOver(event, run.status, named) : [];
 }
 
 export function runningLines(
@@ -108,10 +112,9 @@ export function changedLines(
 		held.day < range.first &&
 		!domain.hasEnded(endingOf(event, held), range.first);
 	if (run !== undefined && !days.some(isHeld)) {
-		return days
-			.slice(0, 1)
-			.filter((each) => days.some(liesIn(range)) || waits(each, run.status))
-			.map((each) => wholeLine(event, run, each));
+		const isAwaited = days.slice(0, 1).some((each) => waits(each, run.status));
+		const isShown = days.some(liesIn(range)) || isAwaited;
+		return isShown ? lineOver(event, run.status, days) : [];
 	}
 	return days
 		.filter((each) => !isHeld(each))
