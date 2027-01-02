@@ -5,7 +5,7 @@ import { accept, type Result, refuse } from "./result.ts";
 
 interface DatedFields {
 	readonly kind: "dated";
-	readonly occurrences: readonly Occurrence[];
+	readonly occurrences: readonly [Occurrence, ...Occurrence[]];
 }
 
 export type Dated = Brand<DatedFields, "Dated">;
@@ -13,10 +13,10 @@ export type Dated = Brand<DatedFields, "Dated">;
 export type DatedRefusal =
 	"no-occurrence" | "repeated-occurrence" | "repeated-key";
 
-const BEFORE_THE_FIRST_MINUTE = -0.5;
+const AFTER_THE_LAST_MINUTE = 47 * 60 + 59.5;
 
 function placeInDay(held: Occurrence): number {
-	return held.start ?? BEFORE_THE_FIRST_MINUTE;
+	return held.start ?? AFTER_THE_LAST_MINUTE;
 }
 
 function inOrder(left: Occurrence, right: Occurrence): number {
@@ -27,12 +27,9 @@ function repeats(values: readonly (number | string)[]): boolean {
 	return new Set(values).size < values.length;
 }
 
-function datedRefusal(
+function repetition(
 	occurrences: readonly Occurrence[],
 ): DatedRefusal | undefined {
-	if (occurrences.length === 0) {
-		return "no-occurrence";
-	}
 	const instants = occurrences.map(
 		(held) => held.day * MINUTES_IN_A_DAY + placeInDay(held),
 	);
@@ -46,11 +43,14 @@ function datedRefusal(
 export function dated(
 	occurrences: readonly Occurrence[],
 ): Result<Dated, DatedRefusal> {
-	const refusal = datedRefusal(occurrences);
+	const [first, ...later] = [...occurrences].sort(inOrder);
+	if (first === undefined) {
+		return refuse("no-occurrence");
+	}
+	const refusal = repetition(occurrences);
 	if (refusal !== undefined) {
 		return refuse(refusal);
 	}
-	const ordered = [...occurrences].sort(inOrder);
-	const made: Dated = assume({ kind: "dated", occurrences: ordered });
+	const made: Dated = assume({ kind: "dated", occurrences: [first, ...later] });
 	return accept(made);
 }

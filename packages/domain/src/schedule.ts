@@ -39,7 +39,7 @@ function reachesIntoTheNextDay(hours: Hours): boolean {
 	);
 }
 
-function isOver(entry: OpenDay, today: DayNumber): boolean {
+export function isOver(entry: OpenDay, today: DayNumber): boolean {
 	const { day, status } = entry;
 	const last = reachesIntoTheNextDay(entry) ? day + 1 : day;
 	return status === "postponed"

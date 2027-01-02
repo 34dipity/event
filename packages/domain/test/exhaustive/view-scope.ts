@@ -45,6 +45,30 @@ export function everyList(): Scope {
 	return scopeOf(lists.map(domain.dated), [9, 10, 11, 12, 399, 400, 401]);
 }
 
+const PLANNED: readonly domain.Status[] = [
+	"scheduled",
+	"cancelled",
+	"postponed",
+];
+
+export function everyNeighborhood(most: number): Scope {
+	const slots = [10, 11, 12, 120].flatMap((on) =>
+		[at(10), at(25)].map((start) => [
+			[],
+			...PLANNED.map((status) => [once(on, { start, status })]),
+		]),
+	);
+	const lists = slots.reduce<domain.Occurrence[][]>(
+		(begun, choices) =>
+			begun
+				.flatMap((list) => choices.map((choice) => [...list, ...choice]))
+				.filter((list) => list.length <= most),
+		[[]],
+	);
+	const days = [9, 10, 11, 12, 13, 99, 100, 101, 102, 119, 120, 121];
+	return scopeOf(lists.map(domain.dated), days);
+}
+
 type Kind = "open" | "closed" | "cancelled";
 
 const KINDS: readonly Kind[] = ["open", "closed", "cancelled"];

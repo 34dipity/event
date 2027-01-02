@@ -111,18 +111,43 @@ test("dailyEntries lists a run once on the day on which it opens", () => {
 	}
 });
 
+test("dailyEntries names the last day on which a run takes place", () => {
+	ok("dailyEntries" in domain);
+	const cases: [closed: number[], cancelled: number[], closing: number][] = [
+		[[], [], 20_827],
+		[[20_826], [20_825], 20_827],
+		[[], [20_827], 20_826],
+		[[20_825], [20_827], 20_826],
+		[[20_826], [20_827], 20_825],
+		[[20_826, 20_825], [20_827, 20_824, 20_822], 20_823],
+		[[20_826, 20_825, 20_824], [20_827, 20_823, 20_822, 20_821], 20_820],
+	];
+	for (const [closed, cancelled, closing] of cases) {
+		const cancelledDays = cancelled.map(day);
+		const run = lasting(span(20_820, 20_827, closed), { cancelledDays });
+		const range = between(20_820, 20_827);
+		const entries = domain.dailyEntries([event("a", run)], range);
+		const days = entries.map((each) => [each.day, each.lastDay]);
+		deepStrictEqual(days, [[20_820, closing]]);
+	}
+});
+
 test("dailyEntries compares the days off of a run as numbers", () => {
 	ok("dailyEntries" in domain);
-	const cases: [first: number, last: number, opening: number][] = [
-		[-2, 5, 1],
-		[8, 15, 11],
-		[99_998, 100_005, 100_001],
+	const cases: [first: number, last: number, off: number[], held: string][] = [
+		[-2, 5, [-2, -1, 0], "1 to 5"],
+		[-7, 0, [-2, -1, 0], "-7 to -3"],
+		[8, 15, [8, 9, 10], "11 to 15"],
+		[3, 10, [8, 9, 10], "3 to 7"],
+		[99_998, 100_005, [99_998, 99_999, 100_000], "100001 to 100005"],
+		[99_993, 100_000, [99_998, 99_999, 100_000], "99993 to 99997"],
 	];
-	for (const [first, last, opening] of cases) {
-		const cancelledDays = [first, first + 1, first + 2].map(day);
-		const fair = event("a", lasting(span(first, last), { cancelledDays }));
+	for (const [first, last, off, held] of cases) {
+		const run = lasting(span(first, last), { cancelledDays: off.map(day) });
+		const fair = event("a", run);
 		const entries = domain.dailyEntries([fair], between(first, last));
-		deepStrictEqual(shown(entries), [`${opening} run a`]);
+		const days = entries.map((each) => `${each.day} to ${each.lastDay}`);
+		deepStrictEqual(days, [held]);
 	}
 });
 
@@ -159,21 +184,22 @@ test("dailyEntries lists the runs of a day after every other entry", () => {
 	]);
 });
 
-test("dailyEntries keeps a cancelled or postponed run on its announced day", () => {
+test("dailyEntries keeps a cancelled or postponed run on its announced days", () => {
 	ok("dailyEntries" in domain);
-	const cases: [status: domain.Status, day: number][] = [
-		["scheduled", 20_821],
-		["rescheduled", 20_821],
-		["movedOnline", 20_821],
-		["cancelled", 20_820],
-		["postponed", 20_820],
+	const cases: [status: domain.Status, day: number, lastDay: number][] = [
+		["scheduled", 20_821, 20_826],
+		["rescheduled", 20_821, 20_826],
+		["movedOnline", 20_821, 20_826],
+		["cancelled", 20_820, 20_827],
+		["postponed", 20_820, 20_827],
 	];
 	const range = between(20_820, 20_827);
-	const cancelledDays = [day(20_820)];
-	for (const [status, on] of cases) {
+	const cancelledDays = [day(20_820), day(20_827)];
+	for (const [status, on, lastDay] of cases) {
 		const run = lasting(span(20_820, 20_827), { cancelledDays, status });
-		const entries = domain.dailyEntries([event("a", run)], range);
-		deepStrictEqual(shown(entries), [`${on} run a`]);
-		strictEqual(entries[0]?.status, status);
+		const fair = event("a", run);
+		deepStrictEqual(domain.dailyEntries([fair], range), [
+			{ day: on, rank: "run", end: undefined, lastDay, status, event: fair },
+		]);
 	}
 });

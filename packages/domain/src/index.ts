@@ -49,6 +49,7 @@ export { type DaysDescription, describeDays } from "./day-description.ts";
 export type { DayEntry, StartRank } from "./day-entry.ts";
 export { type SelectionRefusal, selectDays } from "./day-selection.ts";
 export type { DaySelector } from "./day-selector.ts";
+export { daysAhead } from "./days-ahead.ts";
 export type { Description } from "./description.ts";
 export {
 	type EventFields,
@@ -86,6 +87,7 @@ export { keywords } from "./keywords.ts";
 export type { Licence } from "./licence.ts";
 export { type MinuteOfDay, minuteOfDay } from "./minute-of-day.ts";
 export { type MonthDay, monthDay } from "./month-day.ts";
+export { momentsMovedFrom, periodsMovedFrom } from "./moved-from.ts";
 export { type Names, names } from "./names.ts";
 export {
 	type Occurrence,
@@ -139,6 +141,7 @@ export type { Span } from "./span.ts";
 export type { SpanRefusal } from "./span-refusal.ts";
 export { isRun, type Spanned, spanning } from "./spanned.ts";
 export type { Status } from "./status.ts";
+export { takesPlace } from "./taking-place.ts";
 export { type Line, type LineRefusal, line } from "./text.ts";
 export {
 	type Venue,

@@ -7,13 +7,25 @@ export function takesPlace(status: Status): boolean {
 	return status !== "cancelled" && status !== "postponed";
 }
 
-export function daysOffFrom(run: Spanned, first: DayNumber): number {
-	const off = [...statedClosures(run), ...run.cancelledDays]
-		.filter((day) => day >= first)
-		.sort((left, right) => left - right);
-	return off.filter((day, place) => day === first + place).length;
+function daysOff(run: Spanned): DayNumber[] {
+	const off = [...statedClosures(run), ...run.cancelledDays];
+	return off.sort((left, right) => left - right);
+}
+
+export function nextDayFrom(run: Spanned, first: DayNumber): DayNumber {
+	return daysOff(run).reduce(
+		(next, day) => (day === next ? dayAfter(next, 1) : next),
+		first,
+	);
 }
 
 export function openingDay(run: Spanned): DayNumber {
-	return dayAfter(run.firstDay, daysOffFrom(run, run.firstDay));
+	return nextDayFrom(run, run.firstDay);
+}
+
+export function closingDay(run: Spanned): DayNumber {
+	return daysOff(run).reduceRight(
+		(last, day) => (day === last ? dayAfter(last, -1) : last),
+		run.lastDay,
+	);
 }
