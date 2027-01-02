@@ -16,7 +16,7 @@ A [mutation campaign](https://stryker-mutator.io/docs/) plants one defect at a t
 
 ## Decision
 
-StrykerJS mutates every file of the packages before each release and on demand.
+Before each release and on demand, StrykerJS mutates every package file except the samples.
 The tests of a package alone judge its mutants.
 A release needs a failing test for each mutant.
 An undetected mutant gets the missing test.

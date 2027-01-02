@@ -1,3 +1,4 @@
+import { addressTexts } from "./address-texts.ts";
 import { CATEGORY_NAMES } from "./category-names.ts";
 import type { Row } from "./row.ts";
 import { type SearchText, searchText } from "./search-text.ts";
@@ -21,19 +22,23 @@ function venueTexts({ attendance }: Row): readonly string[] {
 	if (attendance.mode === "online") {
 		return [];
 	}
-	const { name, space, aliases, address } = attendance.venue;
-	return present([name, space, ...aliases, address]);
+	const { name, space, aliases } = attendance.venue;
+	return present([name, space, ...aliases]);
 }
 
-function areaTexts({ areas }: Row): readonly string[] {
+function addressOf({ attendance }: Row): string {
+	return attendance.mode === "online" ? "" : (attendance.venue.address ?? "");
+}
+
+function areaNames({ areas }: Row): readonly string[] {
 	const [prefecture, municipality, ward] = areas.map(({ name }) => name);
 	const wardAlone = municipality && ward?.slice(municipality.length);
-	const names = present([prefecture, municipality, wardAlone]);
-	return names.map((_, level) => names.slice(level).join(""));
+	return present([prefecture, municipality, wardAlone]);
 }
 
 function textOf(row: Row): SearchText {
-	return searchText([...eventTexts(row), ...venueTexts(row)], areaTexts(row));
+	const { rest, starts } = addressTexts(addressOf(row), areaNames(row));
+	return searchText([...eventTexts(row), ...venueTexts(row), rest], starts);
 }
 
 export function searchable(row: Row): SearchableRow {

@@ -9,5 +9,9 @@
 	"dependencies": {
 		"@event/application": "workspace:*",
 		"@event/domain": "workspace:*"
+	},
+	"devDependencies": {
+		"@event/samples": "workspace:*",
+		"fast-check": "5.0.1"
 	}
 }

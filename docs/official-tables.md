@@ -50,9 +50,14 @@ On that day, the ministry still offered the workbook of January 1, 2024, and it 
 The [official totals](https://www.e-stat.go.jp/municipalities/number-of-municipalities) of that day agree with the list in every prefecture.
 Look for a new workbook when a municipality changes its name or its status, or when it merges with another one.
 
+A code that leaves the list of the ministry stays in the table with its last name.
+The record of an ended event keeps its code forever, and the site can't name a place whose code the table lacks.
+The table holds no such code yet.
+
 To build the list again, download the workbook and apply the changes of this section.
 Section 11 of the [code specification](https://www.soumu.go.jp/main_content/000137948.pdf) defines the sixth digit, so check each code before you drop the digit.
-Read each line that differs from the old list, and compare the counts with the official totals.
+Read each line that differs from the old list, and keep the line of each code that the workbook no longer holds.
+Compare the counts with the official totals, and leave the kept lines out of the counts.
 Then write the new totals and the new SHA-256 of the list into `packages/adapters/test/official-tables.test.ts`.
 
 ## Public holidays
