@@ -316,6 +316,30 @@ test("a step back to an unknown address shows its page in the same document", as
 	);
 });
 
+test("a page whose script fails gives way to a page that names the failure", async () => {
+	const sentence = 'document.querySelector("h1 + p")?.textContent';
+	const read = async (browser: Browser): Promise<unknown> => {
+		await using page = await visitPage(browser, origin);
+		await page.route("**/about-*.js", (route) => route.abort());
+		await page.click('header a[href="/about"]');
+		const title = "ページを表示できませんでした | event";
+		const arrived = await arrival(page, title);
+		return {
+			title: arrived.title,
+			marked: arrived.marked,
+			sentence: await page.evaluate(sentence),
+		};
+	};
+	deepStrictEqual(
+		await inEveryEngine(read),
+		alike({
+			title: "ページを表示できませんでした | event",
+			marked: ["a サイトについて"],
+			sentence: "時間をおいて、もう一度読み込んでください。",
+		}),
+	);
+});
+
 test("the header puts the navigation below the name of the site or beside it", async () => {
 	const widths = [390, 700, 960, 1440];
 	const read = async (browser: Browser): Promise<unknown> => {

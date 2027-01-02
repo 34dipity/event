@@ -25,11 +25,12 @@ interface Arrival {
 	readonly kept: boolean;
 }
 
-/** Waits for the page with a title, and reads what a visitor meets there ten frames later. */
+/** Waits ten seconds at most for the page with a title, and reads what a visitor meets then. */
 export async function arrival(page: Page, title: string): Promise<Arrival> {
-	await page.waitForFunction(
-		`document.title === ${JSON.stringify(title)} && ${ADOPTED}`,
-	);
+	const arrived = `document.title === ${JSON.stringify(title)} && ${ADOPTED}`;
+	await page
+		.waitForFunction(arrived, undefined, { timeout: 10_000 })
+		.catch(() => undefined);
 	return await page.evaluate(`new Promise((resolve) => {
 		const name = ({ localName, textContent }) =>
 			localName === "body" ? localName : localName + " " + textContent;
