@@ -23,6 +23,15 @@ test("findsEvery finds each word at any place of one text", () => {
 	}
 });
 
+test("searchText folds each text and leaves out an empty fold", () => {
+	ok("searchText" in domain);
+	const texts = ["ソラ★マチ", "★", "", "髙月ホール"];
+	const text = domain.searchText(texts, ["", "ツキ区", "〜"]);
+	strictEqual(text.anywhere, "そらまち\n高月ほ-る");
+	strictEqual(text.fromStart, "つき区");
+	strictEqual(domain.searchText(["★"], []).anywhere, "");
+});
+
 test("findsEvery finds a word at the start of an area name and at no other place", () => {
 	ok("findsEvery" in domain);
 	const places = ["東京都渋谷区", "渋谷区"];
@@ -64,6 +73,8 @@ test("findsEvery keeps a word about Kyoto out of the metropolis of Tokyo", () =>
 		["京都東の星空展", "京都東京の星空", false],
 		["北京・東京都市写真展", "京都", false],
 		["関東・京都の星空展", "京都", false],
+		["関東（京都）の星空展", "関東（京都）", false],
+		["関西（京都）の星空展", "関西（京都）", true],
 	];
 	for (const [name, query, found] of cases) {
 		const text = domain.searchText([name], []);

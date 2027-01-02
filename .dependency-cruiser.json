@@ -33,6 +33,13 @@
 			}
 		},
 		{
+			"name": "samples-stay-out-of-every-source",
+			"comment": "The samples hold invented events for tests and for the local site, so no source folder of another package imports them.",
+			"severity": "error",
+			"from": { "path": "^(?:packages|apps)/(?!samples/)[^/]+/src/" },
+			"to": { "path": "^packages/samples/" }
+		},
+		{
 			"name": "no-circular-dependencies",
 			"comment": "A cycle hides which module owns a decision.",
 			"severity": "error",

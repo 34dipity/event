@@ -1,7 +1,7 @@
 import { globSync, readFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 
-export const CAMPAIGN = "packages/*/src/**/*.ts";
+export const CAMPAIGN = "packages/!(samples)/src/**/*.ts";
 const EXPORTED_AGAIN = /^export (?:\*(?: as \w+)?|\{[^}]*\}) from "[^"]+";$/gm;
 
 function holdsLogic(source: string): boolean {
