@@ -35,4 +35,5 @@ A visitor without JavaScript can read server-rendered pages but can't filter eve
 The build test `the first view transfers at most 200 kB` measures the page of the built Worker.
 It counts every style sheet and script that the markup names.
 A helper test proves that the measurement counts a preloaded script.
+The compiler and a browser test refuse a built-in that a supported browser lacks.
 Reconsider when Vite moves its baseline target or the budget no longer holds.

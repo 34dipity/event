@@ -28,9 +28,9 @@ function inIdOrder(left: EventRecord, right: EventRecord): number {
 	return smaller === left.id ? -1 : 1;
 }
 
-function repeatedId(records: readonly EventRecord[]): EventId | undefined {
-	const groups = Map.groupBy(records, ({ id }) => id);
-	return [...groups].find(([, held]) => held.length > 1)?.[0];
+function repeatedId(ordered: readonly EventRecord[]): EventId | undefined {
+	const ids = ordered.map(({ id }) => id);
+	return ids.slice(1).find((id, at) => id === ids[at]);
 }
 
 export function editionContent(

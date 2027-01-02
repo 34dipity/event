@@ -28,10 +28,10 @@ function ownHoursText(own: Hours, usual: Hours): string {
 }
 
 export function specialHoursTexts(span: Spanned): readonly string[] {
-	const groups = Map.groupBy(span.specialHours, (own) =>
-		ownHoursText(own, span),
-	);
-	return [...groups].map(([hours, held]) => {
+	const { specialHours } = span;
+	const texts = specialHours.map((own) => ownHoursText(own, span));
+	return [...new Set(texts)].map((hours) => {
+		const held = specialHours.filter((_, index) => texts[index] === hours);
 		const days = held.map(({ day }) => day);
 		return `${daysText(days, periodOf(span))}は${hours}`;
 	});

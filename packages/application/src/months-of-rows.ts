@@ -41,7 +41,10 @@ export function monthsOfRows(rows: readonly Row[]): MonthOfRows[] {
 	const standing = rows.flatMap((row) =>
 		monthsOf(row, months).map((first) => ({ first, row })),
 	);
-	return [...Map.groupBy(standing, ({ first }) => first)]
-		.map(([first, held]) => ({ first, rows: held.map(({ row }) => row) }))
+	return [...new Set(standing.map(({ first }) => first))]
+		.map((month) => {
+			const held = standing.filter(({ first }) => first === month);
+			return { first: month, rows: held.map(({ row }) => row) };
+		})
 		.sort((left, right) => left.first - right.first);
 }
