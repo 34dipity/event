@@ -339,6 +339,28 @@ test("a visitor who prefers less motion meets the next page without a fade", asy
 	);
 });
 
+test("a step back and a jump inside a page reach their place without a fade", async () => {
+	const title = "イベントを探す | event";
+	const read = async (browser: Browser): Promise<unknown> => {
+		const motion = { reducedMotion: "no-preference" } as const;
+		await using page = await visitPage(browser, origin, motion);
+		await page.click('header a[href="/about"]');
+		await arrival(page, "サイトについて | event");
+		await recordFades(page);
+		await page.goBack();
+		const back = await arrival(page, title);
+		await page.press("body > a", "Enter");
+		const jump = await arrival(page, title);
+		const fades = await finishedFades(page);
+		return { back: back.focused, jump: jump.focused, fades };
+	};
+	const focused = "h1 イベントを探す";
+	deepStrictEqual(
+		await inEveryEngine(read),
+		alike({ back: focused, jump: focused, fades: [] }),
+	);
+});
+
 test("a click in the middle of a fade still opens the next page", async () => {
 	const slow = "::view-transition-group(page) { animation-duration: 60s; }";
 	const read = async (browser: Browser): Promise<unknown> => {

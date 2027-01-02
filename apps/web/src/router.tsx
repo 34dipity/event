@@ -11,7 +11,6 @@ function createSiteRouter() {
 		routeTree,
 		scrollRestoration: true,
 		defaultErrorComponent: FailurePage,
-		defaultViewTransition: true,
 	});
 }
 

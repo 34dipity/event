@@ -1,4 +1,4 @@
-import { createLink } from "@tanstack/react-router";
+import { createLink, type LinkComponent } from "@tanstack/react-router";
 import type { ComponentPropsWithRef, ReactElement } from "react";
 
 interface AnchorProps extends ComponentPropsWithRef<"a"> {
@@ -17,5 +17,9 @@ function Anchor({
 	);
 }
 
-/** A link inside the site, which marks the open page only when its caller says so. */
-export const SiteLink = createLink(Anchor);
+const RouterLink = createLink(Anchor);
+
+/** A link inside the site, which fades to its page and marks the open one only when its caller says so. */
+export const SiteLink: LinkComponent<typeof Anchor> = (properties) => (
+	<RouterLink viewTransition {...properties} />
+);
