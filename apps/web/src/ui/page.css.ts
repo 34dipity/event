@@ -19,6 +19,8 @@ export const page = style({
 
 globalStyle(":root", { viewTransitionName: "none" });
 
+globalStyle("::view-transition", { pointerEvents: "none" });
+
 globalStyle("::view-transition-group(page)", {
 	animationName: "none",
 	animationDuration: "0.1s",

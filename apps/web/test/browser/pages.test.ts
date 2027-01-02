@@ -338,6 +338,24 @@ test("a visitor who prefers less motion meets the next page without a fade", asy
 	);
 });
 
+test("a click in the middle of a fade still opens the next page", async () => {
+	const slow = "::view-transition-group(page) { animation-duration: 60s; }";
+	const read = async (browser: Browser): Promise<unknown> => {
+		const motion = { reducedMotion: "no-preference" } as const;
+		await using page = await visitPage(browser, origin, motion);
+		await page.addStyleTag({ content: slow });
+		await page.click('header a[href="/about"]');
+		const first = await arrival(page, "サイトについて | event");
+		await page.click('header a[href="/coverage"]', { force: true });
+		const second = await arrival(page, "収録範囲 | event");
+		return [first.focused, second.focused];
+	};
+	deepStrictEqual(
+		await inEveryEngine(read),
+		alike(["h1 サイトについて", "h1 収録範囲"]),
+	);
+});
+
 test("a step back to an unknown address shows its page in the same document", async () => {
 	const read = async (browser: Browser): Promise<unknown> => {
 		const address = new URL("/nowhere", origin).href;
