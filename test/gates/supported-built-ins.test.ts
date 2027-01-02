@@ -1,26 +1,29 @@
-import { strictEqual } from "node:assert/strict";
+import { deepStrictEqual } from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 
 const root = new URL("../../", import.meta.url);
 
-function errorsWith(library: string, project: string): string {
+function refusedIn(project: string): (string | undefined)[] {
 	const check = spawnSync(
 		"tsc",
-		["--project", project, "--noEmit", "--lib", library],
+		["--project", `test/gates/fixtures/layers/${project}`, "--noEmit"],
 		{ cwd: root, encoding: "utf8" },
 	);
-	return check.stdout + check.stderr;
+	const refusals = check.stdout.matchAll(
+		/calls-missing-built-ins\.ts.*: Property '(\w+)' does not exist/g,
+	);
+	return Array.from(refusals, ([, name]) => name);
 }
 
-test("the domain compiles with the library of ES2022", () => {
-	strictEqual(errorsWith("es2022", "packages/domain"), "");
+test("the type check rejects a domain file that calls a function Firefox 114 lacks", () => {
+	deepStrictEqual(refusedIn("packages/domain"), ["groupBy", "toSorted"]);
 });
 
-test("the application compiles with the library of ES2022", () => {
-	strictEqual(errorsWith("es2022", "packages/application"), "");
+test("the type check rejects an adapter that calls a function Firefox 114 lacks", () => {
+	deepStrictEqual(refusedIn("packages/adapters"), ["groupBy", "toSorted"]);
 });
 
-test("the adapters compile with the library of ES2022", () => {
-	strictEqual(errorsWith("es2022,webworker", "packages/adapters"), "");
+test("the type check rejects a page that calls a function Firefox 114 lacks", () => {
+	deepStrictEqual(refusedIn("apps/web"), ["groupBy", "toSorted"]);
 });
