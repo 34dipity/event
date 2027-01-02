@@ -69,9 +69,12 @@ export async function catalogFiles(
 ): Promise<CatalogFiles> {
 	const { publishedAt, areas } = content;
 	const documents = await Promise.all(content.documents.map(writtenDocument));
-	const groups = [...Map.groupBy(documents, ({ id }) => id.charAt(0))];
+	const starts = new Set(documents.map(({ id }) => id.charAt(0)));
 	const parts = await Promise.all(
-		groups.map(([start, held]) => writtenPart(start, held)),
+		[...starts].map((start) => {
+			const held = documents.filter(({ id }) => id.startsWith(start));
+			return writtenPart(start, held);
+		}),
 	);
 	const months = await Promise.all(content.months.map(writtenMonth));
 	const manifest = await namedFile<Manifest>("manifests/", {

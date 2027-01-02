@@ -20,3 +20,7 @@ test("the domain compiles with the library of ES2022", () => {
 test("the application compiles with the library of ES2022", () => {
 	strictEqual(errorsWith("es2022", "packages/application"), "");
 });
+
+test("the adapters compile with the library of ES2022", () => {
+	strictEqual(errorsWith("es2022,webworker", "packages/adapters"), "");
+});

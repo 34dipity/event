@@ -75,7 +75,7 @@ function lastLineUntil(
 	year: number,
 	[first, ...others]: Entries<DayNumber>,
 ): number {
-	const last = others.findLast((each) => yearOf(each) <= year) ?? first;
+	const last = others.filter((each) => yearOf(each) <= year).at(-1) ?? first;
 	return last.line;
 }
 
