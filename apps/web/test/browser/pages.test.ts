@@ -1,4 +1,4 @@
-import { deepStrictEqual } from "node:assert/strict";
+import { deepStrictEqual, match, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import type { Browser, Page } from "playwright-core";
 import { serveBuiltSite } from "../build/built-site.ts";
@@ -316,14 +316,19 @@ test("a step back to an unknown address shows its page in the same document", as
 	);
 });
 
+const SCRIPT_OF_ABOUT = "**/about-*.js";
+
+async function openFailure(page: Page): ReturnType<typeof arrival> {
+	await page.route(SCRIPT_OF_ABOUT, (route) => route.abort());
+	await page.click('header a[href="/about"]');
+	return await arrival(page, "ページを表示できませんでした | event");
+}
+
 test("a page whose script fails gives way to one for a failure in the same document", async () => {
 	const sentence = 'document.querySelector("h1 + p")?.textContent';
 	const read = async (browser: Browser): Promise<unknown> => {
 		await using page = await visitPage(browser, origin);
-		await page.route("**/about-*.js", (route) => route.abort());
-		await page.click('header a[href="/about"]');
-		const title = "ページを表示できませんでした | event";
-		const arrived = await arrival(page, title);
+		const arrived = await openFailure(page);
 		return { ...arrived, sentence: await page.evaluate(sentence) };
 	};
 	deepStrictEqual(
@@ -335,6 +340,33 @@ test("a page whose script fails gives way to one for a failure in the same docum
 			scrolled: 0,
 			kept: true,
 			sentence: "時間をおいて、もう一度読み込んでください。",
+		}),
+	);
+});
+
+test("the button of the page for a failure loads the same page again", async () => {
+	const read = async (browser: Browser): Promise<unknown> => {
+		await using page = await visitPage(browser, origin);
+		await openFailure(page);
+		await page.unroute(SCRIPT_OF_ABOUT);
+		const name = { name: "再読み込み", exact: true };
+		const button = page.getByRole("button", name);
+		strictEqual(await button.count(), 1);
+		match(
+			await button.innerHTML(),
+			/^<svg [^>]*aria-hidden="true"[^>]*><path d="M20 12C20\.0102 /,
+		);
+		await button.click();
+		return await arrival(page, "サイトについて | event");
+	};
+	deepStrictEqual(
+		await inEveryEngine(read),
+		alike({
+			title: "サイトについて | event",
+			marked: ["a サイトについて"],
+			focused: "body",
+			scrolled: 0,
+			kept: false,
 		}),
 	);
 });
