@@ -12,13 +12,15 @@ function daysOff(run: Spanned): DayNumber[] {
 	return off.sort((left, right) => left - right);
 }
 
-export function daysOffFrom(run: Spanned, first: DayNumber): number {
-	const off = daysOff(run).filter((day) => day >= first);
-	return off.filter((day, place) => day === first + place).length;
+export function nextDayFrom(run: Spanned, first: DayNumber): DayNumber {
+	return daysOff(run).reduce(
+		(next, day) => (day === next ? dayAfter(next, 1) : next),
+		first,
+	);
 }
 
 export function openingDay(run: Spanned): DayNumber {
-	return dayAfter(run.firstDay, daysOffFrom(run, run.firstDay));
+	return nextDayFrom(run, run.firstDay);
 }
 
 export function closingDay(run: Spanned): DayNumber {

@@ -1,10 +1,11 @@
 import type { DayNumber } from "./calendar.ts";
 import type { OpenRange } from "./requested-days.ts";
 import { inIdOrder, type Scheduled } from "./scheduled.ts";
-import { isRun, type Spanned } from "./spanned.ts";
+import { isRun } from "./spanned.ts";
+import type { Status } from "./status.ts";
 import {
 	closingDay,
-	daysOffFrom,
+	nextDayFrom,
 	openingDay,
 	takesPlace,
 } from "./taking-place.ts";
@@ -12,16 +13,28 @@ import {
 export interface RunEntry<Event extends Scheduled> {
 	readonly firstDay: DayNumber;
 	readonly lastDay: DayNumber;
+	readonly nextDay: DayNumber;
+	readonly status: Status;
 	readonly event: Event;
 }
 
-function isUnderWay(run: Spanned, { first, last }: OpenRange): boolean {
-	const next = first + daysOffFrom(run, first);
-	return (
-		takesPlace(run.status) &&
-		openingDay(run) < first &&
-		next <= Math.min(run.lastDay, last ?? run.lastDay)
-	);
+function entriesOf<Event extends Scheduled>(
+	event: Event,
+	{ first, last }: OpenRange,
+): RunEntry<Event>[] {
+	const { schedule } = event;
+	if (schedule.kind === "dated" || !isRun(schedule)) {
+		return [];
+	}
+	const { status } = schedule;
+	const firstDay = openingDay(schedule);
+	const lastDay = closingDay(schedule);
+	const nextDay = nextDayFrom(schedule, first);
+	const isUnderWay =
+		takesPlace(status) &&
+		firstDay < first &&
+		nextDay <= Math.min(lastDay, last ?? lastDay);
+	return isUnderWay ? [{ firstDay, lastDay, nextDay, status, event }] : [];
 }
 
 function inClosingOrder(
@@ -35,21 +48,7 @@ export function runningEntries<Event extends Scheduled>(
 	events: readonly Event[],
 	range: OpenRange,
 ): readonly RunEntry<Event>[] {
-	const entries = events.flatMap((event) => {
-		const { schedule } = event;
-		const isListed =
-			schedule.kind === "spanned" &&
-			isUnderWay(schedule, range) &&
-			isRun(schedule);
-		return isListed
-			? [
-					{
-						firstDay: openingDay(schedule),
-						lastDay: closingDay(schedule),
-						event,
-					},
-				]
-			: [];
-	});
-	return entries.sort(inClosingOrder);
+	return events
+		.flatMap((event) => entriesOf(event, range))
+		.sort(inClosingOrder);
 }
