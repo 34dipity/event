@@ -1,21 +1,34 @@
 import type { DayNumber } from "./calendar.ts";
 import { MINUTES_IN_A_DAY, type MinuteOfDay } from "./minute-of-day.ts";
 import type { OpenDay } from "./open-day.ts";
+import type { DayRange } from "./schedule.ts";
 import { inIdOrder, type Scheduled } from "./scheduled.ts";
 import type { Spanned } from "./spanned.ts";
 import type { Status } from "./status.ts";
 import { closingDay, openingDay, takesPlace } from "./taking-place.ts";
 
-export type StartRank = MinuteOfDay | "unstated" | "run";
-
-export interface DayEntry<Event extends Scheduled> {
-	readonly day: DayNumber;
-	readonly rank: StartRank;
+interface SingleShow {
+	readonly rank: MinuteOfDay | "unstated";
 	readonly end: MinuteOfDay | undefined;
-	readonly lastDay: DayNumber | undefined;
+	readonly lastDay: undefined;
+}
+
+interface JoinedDays {
+	readonly rank: "run";
+	readonly end: undefined;
+	readonly lastDay: DayNumber;
+}
+
+interface ListedDay<Event extends Scheduled> {
+	readonly day: DayNumber;
 	readonly status: Status;
 	readonly event: Event;
 }
+
+export type DayEntry<Event extends Scheduled> = ListedDay<Event> &
+	(SingleShow | JoinedDays);
+
+export type StartRank = (SingleShow | JoinedDays)["rank"];
 
 export function dayEntry<Event extends Scheduled>(
 	event: Event,
@@ -26,14 +39,22 @@ export function dayEntry<Event extends Scheduled>(
 	return { day, rank, end, lastDay: undefined, status, event };
 }
 
+export function joinedEntry<Event extends Scheduled>(
+	event: Event,
+	status: Status,
+	{ first: day, last: lastDay }: DayRange,
+): DayEntry<Event> {
+	return { day, rank: "run", end: undefined, lastDay, status, event };
+}
+
 export function runEntry<Event extends Scheduled>(
 	event: Event,
 	run: Spanned,
 ): DayEntry<Event> {
 	const { status } = run;
-	const day = takesPlace(status) ? openingDay(run) : run.firstDay;
-	const lastDay = takesPlace(status) ? closingDay(run) : run.lastDay;
-	return { day, rank: "run", end: undefined, lastDay, status, event };
+	const first = takesPlace(status) ? openingDay(run) : run.firstDay;
+	const last = takesPlace(status) ? closingDay(run) : run.lastDay;
+	return joinedEntry(event, status, { first, last });
 }
 
 function placeInDay(rank: StartRank): number {

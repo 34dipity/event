@@ -86,13 +86,10 @@ function lineOver(
 	event: domain.Scheduled,
 	status: domain.Status,
 	days: readonly domain.OpenDay[],
-): string[] {
-	const lastDay = days.at(-1)?.day;
-	return days
-		.slice(0, 1)
-		.map(({ day }) =>
-			dayLine({ day, rank: "run", end: undefined, lastDay, status, event }),
-		);
+): string {
+	const { day } = known(days[0]);
+	const { day: lastDay } = known(days.at(-1));
+	return dayLine({ day, rank: "run", end: undefined, lastDay, status, event });
 }
 
 export function dailyLines(
@@ -105,7 +102,7 @@ export function dailyLines(
 	const held = days.filter(isHeld);
 	const named = held.length > 0 ? held : days;
 	const opens = named.slice(0, 1).some(liesIn(range));
-	return opens ? lineOver(event, run.status, named) : [];
+	return opens ? [lineOver(event, run.status, named)] : [];
 }
 
 export function runningLines(
@@ -148,7 +145,7 @@ export function changedLines(
 	if (run !== undefined && !days.some(isHeld)) {
 		const isAwaited = days.slice(0, 1).some((each) => waits(each, run.status));
 		const isShown = days.some(liesIn(range)) || isAwaited;
-		return isShown ? lineOver(event, run.status, days) : [];
+		return isShown ? [lineOver(event, run.status, days)] : [];
 	}
 	const isBefore = ({ day, status }: domain.OpenDay): boolean =>
 		status === "postponed" && day < range.first;
@@ -157,7 +154,7 @@ export function changedLines(
 		const seen = left.filter((each) => liesIn(range)(each) || isBefore(each));
 		const isJoined = new Set(left.map(({ day }) => day)).size > 1;
 		return isJoined
-			? seen.slice(0, 1).flatMap(({ status }) => lineOver(event, status, left))
+			? seen.slice(0, 1).map(({ status }) => lineOver(event, status, left))
 			: seen.map((each) => lineOf(event, each));
 	});
 }

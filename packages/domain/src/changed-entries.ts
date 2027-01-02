@@ -1,5 +1,11 @@
 import { changedStretches } from "./changed-days.ts";
-import { type DayEntry, dayEntry, inDayOrder, runEntry } from "./day-entry.ts";
+import {
+	type DayEntry,
+	dayEntry,
+	inDayOrder,
+	joinedEntry,
+	runEntry,
+} from "./day-entry.ts";
 import type { OpenDay } from "./open-day.ts";
 import { type DayRange, hasEnded, isOver, meets } from "./schedule.ts";
 import type { Scheduled } from "./scheduled.ts";
@@ -18,18 +24,16 @@ function entriesOver<Event extends Scheduled>(
 	stretch: readonly OpenDay[],
 	range: DayRange,
 ): DayEntry<Event>[] {
-	const entries = stretch
-		.filter((held) => isListed(held, range))
-		.map((held) => dayEntry(event, held));
-	const [first] = stretch;
-	const lastDay = stretch.at(-1)?.day;
-	if (first === undefined || first.day === lastDay) {
-		return entries;
+	const [opening] = stretch;
+	if (opening === undefined) {
+		return [];
 	}
-	const { day, status } = first;
-	return entries.slice(0, 1).map(() => {
-		return { day, rank: "run", end: undefined, lastDay, status, event };
-	});
+	const { day: first, status } = opening;
+	const { day: last } = stretch.at(-1) ?? opening;
+	const listed = stretch.filter((held) => isListed(held, range));
+	return first === last
+		? listed.map((held) => dayEntry(event, held))
+		: listed.slice(0, 1).map(() => joinedEntry(event, status, { first, last }));
 }
 
 function changesOf<Event extends Scheduled>(
