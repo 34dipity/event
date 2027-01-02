@@ -13,10 +13,10 @@ export type Dated = Brand<DatedFields, "Dated">;
 export type DatedRefusal =
 	"no-occurrence" | "repeated-occurrence" | "repeated-key";
 
-const BEFORE_THE_FIRST_MINUTE = -0.5;
+const AFTER_THE_LAST_MINUTE = 47 * 60 + 59.5;
 
 function placeInDay(held: Occurrence): number {
-	return held.start ?? BEFORE_THE_FIRST_MINUTE;
+	return held.start ?? AFTER_THE_LAST_MINUTE;
 }
 
 function inOrder(left: Occurrence, right: Occurrence): number {

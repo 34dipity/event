@@ -137,15 +137,17 @@ test("dated orders its occurrences by day and start", () => {
 	const late = held(20_828, at(15));
 	const early = held(20_828, at(0));
 	const untimed = held(20_828);
+	const latest = held(20_828, at(47, 59));
 	const first = held(20_827, at(19));
-	const made = domain.dated([late, untimed, first, early]);
+	const made = domain.dated([late, untimed, first, latest, early]);
 	ok(made.ok);
 	strictEqual(made.value.kind, "dated");
-	deepStrictEqual(made.value.occurrences, [first, untimed, early, late]);
+	const ordered = [first, early, late, latest, untimed];
+	deepStrictEqual(made.value.occurrences, ordered);
 	const night = held(20_827, at(25, 30));
 	const turned = domain.dated(Object.freeze([early, untimed, night]));
 	ok(turned.ok);
-	deepStrictEqual(turned.value.occurrences, [night, untimed, early]);
+	deepStrictEqual(turned.value.occurrences, [night, early, untimed]);
 });
 
 test("dated refuses an empty list and a repeated occurrence", () => {
@@ -161,6 +163,7 @@ test("dated refuses an empty list and a repeated occurrence", () => {
 		[held(20_827)],
 		[held(20_827, at(11)), held(20_828, at(11))],
 		[held(20_827, at(23, 59)), held(20_828)],
+		[held(20_827), held(20_827, at(47, 59)), held(20_829, at(0))],
 	].map((list) => reasonOf(domain.dated(list)));
 	deepStrictEqual(reasons, [
 		"no-occurrence",
@@ -168,6 +171,7 @@ test("dated refuses an empty list and a repeated occurrence", () => {
 		"repeated-occurrence",
 		"repeated-occurrence",
 		"repeated-occurrence",
+		"accepted",
 		"accepted",
 		"accepted",
 		"accepted",

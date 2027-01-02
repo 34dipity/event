@@ -23,7 +23,7 @@ const NAMED: [string, domain.Status][] = [
 
 function everyOccurrence(): domain.Occurrence[] {
 	return [10, 11].flatMap((on) =>
-		[undefined, 0, 10, 24, 34].flatMap((hour) =>
+		[0, 10, 24, 34, undefined].flatMap((hour) =>
 			NAMED.map(([name, status]) => {
 				const now = { ...moment(on, hour), key: key(name) };
 				return accepted(domain.occurrence({ ...basic, ...now, status }));
