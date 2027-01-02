@@ -5,7 +5,7 @@ export type PeriodChange = "extended" | "shortened";
 
 export function periodChange(span: Spanned): PeriodChange | undefined {
 	const stated =
-		span.previous.findLast((each) => each.lastDay !== undefined) ?? span;
+		span.previous.filter((each) => each.lastDay !== undefined).at(-1) ?? span;
 	if (periodProvesAnotherStart(stated, span.firstDay)) {
 		return undefined;
 	}

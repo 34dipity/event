@@ -15,8 +15,12 @@ export interface DaysDescription {
 type Names = readonly (Weekday | undefined)[];
 
 function neighborhoods(days: readonly DayNumber[]): DayNumber[][] {
-	const groups = Map.groupBy(days, (day, index) => day - index);
-	return [...groups.values()];
+	const starts = days.flatMap((day, index) =>
+		day - 1 === days[index - 1] ? [] : [index],
+	);
+	return starts.map((start, position) =>
+		days.slice(start, starts[position + 1]),
+	);
 }
 
 function rangeOver(days: readonly DayNumber[]): DayRange[] {
@@ -64,7 +68,10 @@ export function describeDays(
 	const nameOf = (day: DayNumber): Weekday | undefined =>
 		WEEKDAYS.find((weekday) => inside.has(day) && fallsOn(day, weekday));
 	const named = runs.map((run) => run.map(nameOf));
-	const groups = [...Map.groupBy(named, (names) => names.join()).values()];
+	const patterns = named.map((names) => names.join());
+	const groups = [...new Set(patterns)].map((pattern) =>
+		named.filter((_, index) => patterns[index] === pattern),
+	);
 	const { weekdays } = everyChoice(described)
 		.map((choice) => ({ weekdays: choice, length: lengthOf(choice, groups) }))
 		.reduce((shortest, each) =>
