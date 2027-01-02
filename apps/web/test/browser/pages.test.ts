@@ -499,6 +499,43 @@ test("no page cuts a part in a small window or with text at twice its size", asy
 	deepStrictEqual(await inEveryEngine(read), alike([]));
 });
 
+test("a title that needs two lines breaks between its phrases where the engine knows them", async () => {
+	const script = `(() => {
+		const text = [...document.querySelectorAll("h1, h2")].at(-1).firstChild;
+		const top = (_, index) => {
+			const range = document.createRange();
+			range.setStart(text, index);
+			range.setEnd(text, index + 1);
+			return range.getBoundingClientRect().top;
+		};
+		const lines = Map.groupBy([...text.data], top);
+		return [...lines.values()].map((line) => line.join(""));
+	})()`;
+	const read = async (browser: Browser, path: string): Promise<unknown> => {
+		const viewport = { width: 320, height: 640 };
+		await using page = await browser.newPage({ viewport });
+		await page.goto(new URL(path, origin).href);
+		return await page.evaluate(script);
+	};
+	deepStrictEqual(
+		await inEveryEngine(async (browser) => ({
+			page: await read(browser, "/nowhere"),
+			section: await read(browser, "/coverage"),
+		})),
+		byEngine((name) =>
+			name === "chromium"
+				? {
+						page: ["ページが", "見つかりません"],
+						section: ["収録していない", "イベント基盤"],
+					}
+				: {
+						page: ["ページが見つかりませ", "ん"],
+						section: ["収録していないイベント基", "盤"],
+					},
+		),
+	);
+});
+
 test("the header puts the navigation below the name of the site or beside it", async () => {
 	const widths = [390, 700, 960, 1440];
 	const read = async (browser: Browser): Promise<unknown> => {

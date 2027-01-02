@@ -11,6 +11,11 @@ globalStyle(":root", {
 
 globalStyle("h1, h2, h3, p, ul", { margin: 0 });
 
+globalStyle("h1, h2, h3", {
+	overflowWrap: "anywhere",
+	wordBreak: "auto-phrase",
+});
+
 globalStyle("p", { maxInlineSize: token("measure-reading") });
 
 globalStyle("ul", { padding: 0, listStyleType: '""' });
