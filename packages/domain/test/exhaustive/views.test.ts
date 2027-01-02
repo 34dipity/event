@@ -7,7 +7,7 @@ import {
 	compareDaily,
 	compareRunning,
 } from "./view-comparison.ts";
-import { chosenSpans, everyList } from "./view-scope.ts";
+import { chosenSpans, everyList, everyNeighborhood } from "./view-scope.ts";
 
 test("the scope of the views holds lists, shorter spans, and runs", () => {
 	ok("isRun" in domain);
@@ -28,9 +28,19 @@ test("the scope of the views holds lists, shorter spans, and runs", () => {
 	strictEqual(spans.ranges.length, 66);
 });
 
+test("the scope of the views holds three shows on neighboring days", () => {
+	ok("dated" in domain);
+	const { events, ranges } = everyNeighborhood(3);
+	const showsOf = ({ schedule }: domain.Scheduled): string =>
+		schedule.kind === "dated" ? `${schedule.occurrences.length}` : "a span";
+	deepStrictEqual(countsOf(events, showsOf), { 1: 24, 2: 252, 3: 1_512 });
+	strictEqual(ranges.length, 78);
+});
+
 test("dailyEntries agrees with a list of every day", () => {
 	ok("dailyEntries" in domain);
 	strictEqual(compareDaily(everyList()), 26_460);
+	strictEqual(compareDaily(everyNeighborhood(3)), 139_464);
 	strictEqual(compareDaily(chosenSpans()), 116_820);
 });
 
@@ -43,5 +53,6 @@ test("runningEntries agrees with a list of every day", () => {
 test("changedEntries agrees with a list of every day", () => {
 	ok("changedEntries" in domain);
 	strictEqual(compareChanged(everyList()), 26_460);
+	strictEqual(compareChanged(everyNeighborhood(3)), 139_464);
 	strictEqual(compareChanged(chosenSpans()), 116_820);
 });
