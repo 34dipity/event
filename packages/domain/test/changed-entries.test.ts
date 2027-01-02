@@ -75,6 +75,66 @@ test("changedEntries lists a cancelled occurrence only inside the range", () => 
 	strictEqual(wordsOf(entries), "11c 13c");
 });
 
+test("changedEntries joins cancelled days over the closed days between them", () => {
+	ok("changedEntries" in domain);
+	const cases: [closed: number[], off: number[], entries: string][] = [
+		[[13], [10, 11, 12, 14], "10-14c"],
+		[[11, 12], [10, 13], "10-13c"],
+		[[11], [10, 13], "10c@10 13c@10"],
+		[[9, 11, 15], [10, 12, 14], "10-12c 14c@10"],
+		[[10, 12], [11], "11c@10"],
+		[[], [8, 9, 19, 20], "8-9c 19-20c"],
+	];
+	for (const [closed, off, entries] of cases) {
+		const run = lasting(span(8, 20, closed), { cancelledDays: off.map(day) });
+		const found = domain.changedEntries([event("a", run)], between(8, 20));
+		strictEqual(wordsOf(found), entries);
+	}
+});
+
+test("changedEntries lists a joined entry when one of its days lies in the range", () => {
+	ok("changedEntries" in domain);
+	const cancelledDays = [10, 12, 14].map(day);
+	const run = lasting(span(8, 20, [11, 13]), { cancelledDays });
+	const cases: [first: number, last: number, entries: string][] = [
+		[8, 9, ""],
+		[9, 10, "10-14c"],
+		[11, 11, ""],
+		[12, 12, "10-14c"],
+		[13, 13, ""],
+		[14, 20, "10-14c"],
+		[15, 20, ""],
+	];
+	for (const schedule of [listOf("10c 12c 14c"), run]) {
+		for (const [first, last, entries] of cases) {
+			const range = between(first, last);
+			const found = domain.changedEntries([event("a", schedule)], range);
+			strictEqual(wordsOf(found), entries);
+		}
+	}
+});
+
+test("changedEntries joins no postponed show that has ended", () => {
+	ok("changedEntries" in domain);
+	const cases: [shows: string, first: number, last: number, entries: string][] =
+		[
+			["10p@13 11p@25", 99, 120, "10-11p"],
+			["10p@13 11p@25", 100, 120, "11p@25"],
+			["10p@13 10p@25", 100, 120, "10p@25"],
+			["10p@13 10p@25 11p@13", 100, 120, "10-11p"],
+			["10p 400p", 50, 60, "10-400p"],
+			["10p 400p", 200, 210, ""],
+			["10p 400p", 399, 401, "400p"],
+			["10c 400c", 399, 401, "10-400c"],
+			["10c 11p 400c", 399, 401, "400c"],
+		];
+	for (const [shows, first, last, entries] of cases) {
+		const fair = event("a", listOf(shows));
+		const found = domain.changedEntries([fair], between(first, last));
+		strictEqual(wordsOf(found), entries);
+	}
+});
+
 test("changedEntries orders like the daily view", () => {
 	ok("changedEntries" in domain);
 	const status = "cancelled";
@@ -106,6 +166,7 @@ test("changedEntries keeps a postponed entry until it has ended", () => {
 		[listed(once(20_810, { status })), ["20810 unstated a"]],
 		[listed(late), ["20810 1500 a"]],
 		[lasting(span(20_810, 20_812), parts), ["20810 600 a", "20812 600 a"]],
+		[lasting(span(20_810, 20_816), { status }), ["20810 run a"]],
 		[lasting(span(20_805, 20_813), parts), ["20805 run a"]],
 	];
 	const year = Array.from({ length: 366 }, (_, index) => 20_820 + index);
