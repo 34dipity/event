@@ -37,10 +37,10 @@ function stretchesWith(shows: readonly OpenDay[], status: Status): OpenDay[][] {
 	const changed = shows
 		.map((held, place) => ({ held, place }))
 		.filter(({ held }) => held.status === status);
-	const stretches = Map.groupBy(changed, ({ held, place }, rank) =>
+	const stretches = stretchesOf(changed, ({ held, place }, rank) =>
 		shared.has(held.day) ? held : place - rank,
 	);
-	return [...stretches.values()].map((each) => each.map(({ held }) => held));
+	return stretches.map((each) => each.map(({ held }) => held));
 }
 
 function showsLeft(schedule: Schedule, today: DayNumber): readonly OpenDay[] {
