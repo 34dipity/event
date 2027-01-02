@@ -139,6 +139,7 @@ export type { Span } from "./span.ts";
 export type { SpanRefusal } from "./span-refusal.ts";
 export { isRun, type Spanned, spanning } from "./spanned.ts";
 export type { Status } from "./status.ts";
+export { takesPlace } from "./taking-place.ts";
 export { type Line, type LineRefusal, line } from "./text.ts";
 export {
 	type Venue,
