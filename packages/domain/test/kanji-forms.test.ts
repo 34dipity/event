@@ -70,11 +70,35 @@ test("foldedText joins the forms of names that family registers keep", () => {
 	joinsEachGroup(FAMILY_NAMES);
 });
 
-const JUDGED = "島嶋嶌 斉齊斎齋 秋穐龝 梅楳 壺壷 蘂蕊 鉱鑛砿礦";
+const JUDGED = `
+	島嶋嶌 斉齊斎齋 秋穐龝 梅楳 壺壷 蘂蕊 鉱鑛砿礦 瑶瑤 熙煕熈 倶俱 嘘噓 妍姸
+`;
 
 test("foldedText joins each group of forms that no official table joins", () => {
 	ok("foldedText" in domain);
 	joinsEachGroup(JUDGED);
+});
+
+const TWO_CODES_SINCE_1983 = `
+	鯵鰺 鴬鶯 蛎蠣 撹攪 竃竈 潅灌 諌諫 頚頸 砿礦 蕊蘂 靭靱 賎賤 壷壺 砺礪 梼檮
+	迩邇 蝿蠅 桧檜 侭儘 薮藪 篭籠 尭堯 槙槇 遥遙 瑶瑤
+`;
+const TWO_CODES_SINCE_1990 = "凛凜 煕熙";
+const TWO_CODES_SINCE_2004 = `
+	倶俱 剥剝 叱𠮟 呑吞 嘘噓 妍姸 屏屛 并幷 痩瘦 繋繫
+`;
+
+test("foldedText joins both codes that a revision of the character set gave a kanji", () => {
+	ok("foldedText" in domain);
+	const rows = `${TWO_CODES_SINCE_1983}${TWO_CODES_SINCE_1990}${TWO_CODES_SINCE_2004}`;
+	const apart = rows
+		.trim()
+		.split(/\s+/)
+		.filter((pair) => {
+			const [one = "", other = ""] = pair;
+			return domain.foldedText(one) !== domain.foldedText(other);
+		});
+	deepStrictEqual(apart, []);
 });
 
 test("foldedText keeps a kanji that no table joins with another one", () => {

@@ -41,6 +41,7 @@ const FAMILY_NAMES = `
 
 const JUDGED = `
 	嶌島 斎斉 齋斉 穐秋 龝秋 楳梅 壷壺 蕊蘂 砿鉱 礦鉱
+	瑤瑶 煕熙 熈熙 俱倶 噓嘘 姸妍
 `;
 
 export const KANJI_FORMS =
