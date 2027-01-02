@@ -5,6 +5,7 @@ import { at } from "../schedule-values.ts";
 import { once } from "../view-values.ts";
 import { countsOf } from "./enumeration.ts";
 import {
+	compareAhead,
 	compareChanged,
 	compareDaily,
 	compareRunning,
@@ -61,6 +62,13 @@ test("the model of the views joins whole days of one status", () => {
 	const days = stretchesOf(shows).map((each) => each.map(({ day }) => day));
 	const whole = [[10, 12], [14], [15, 16, 16], [18]];
 	deepStrictEqual(days, [...whole, [13], [17], [17]]);
+});
+
+test("daysAhead agrees with a list of every day", () => {
+	ok("daysAhead" in domain);
+	strictEqual(compareAhead(everyList()), 6_615);
+	strictEqual(compareAhead(everyNeighborhood(3)), 21_456);
+	strictEqual(compareAhead(chosenSpans()), 19_470);
 });
 
 test("dailyEntries agrees with a list of every day", () => {
