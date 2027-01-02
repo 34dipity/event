@@ -7,7 +7,7 @@ import {
 	runEntry,
 } from "./day-entry.ts";
 import type { OpenDay } from "./open-day.ts";
-import { type DayRange, hasEnded, isOver, meets } from "./schedule.ts";
+import { type DayRange, hasEnded, meets } from "./schedule.ts";
 import type { Scheduled } from "./scheduled.ts";
 import { isRun } from "./spanned.ts";
 import { takesPlace } from "./taking-place.ts";
@@ -24,16 +24,16 @@ function entriesOver<Event extends Scheduled>(
 	stretch: readonly OpenDay[],
 	range: DayRange,
 ): DayEntry<Event>[] {
-	const [opening] = stretch;
-	if (opening === undefined) {
+	const listed = stretch.filter((held) => isListed(held, range));
+	const [next] = listed;
+	if (next === undefined) {
 		return [];
 	}
-	const { day: first, status } = opening;
-	const { day: last } = stretch.at(-1) ?? opening;
-	const listed = stretch.filter((held) => isListed(held, range));
+	const { day: first, status } = stretch[0] ?? next;
+	const { day: last } = stretch.at(-1) ?? next;
 	return first === last
 		? listed.map((held) => dayEntry(event, held))
-		: listed.slice(0, 1).map(() => joinedEntry(event, status, { first, last }));
+		: [joinedEntry(event, status, { first, last })];
 }
 
 function changesOf<Event extends Scheduled>(
@@ -50,10 +50,8 @@ function changesOf<Event extends Scheduled>(
 		const isShown = meets(schedule, range) || isListed(entry, range);
 		return isShown ? [entry] : [];
 	}
-	const stays = (held: OpenDay): boolean =>
-		isSpan || held.status === "cancelled" || !isOver(held, range.first);
-	return changedStretches(schedule).flatMap((stretch) =>
-		entriesOver(event, stretch.filter(stays), range),
+	return changedStretches(schedule, range.first).flatMap((stretch) =>
+		entriesOver(event, stretch, range),
 	);
 }
 

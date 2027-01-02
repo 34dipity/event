@@ -1,5 +1,6 @@
+import type { DayNumber } from "./calendar.ts";
 import { type OpenDay, openDays } from "./open-day.ts";
-import type { Schedule } from "./schedule.ts";
+import { isOver, type Schedule } from "./schedule.ts";
 import { hoursOn, statedClosures } from "./span.ts";
 import type { Spanned } from "./spanned.ts";
 import type { Status } from "./status.ts";
@@ -31,12 +32,22 @@ function stretchesWith(shows: readonly OpenDay[], status: Status): OpenDay[][] {
 	return [...stretches.values()].map((each) => each.map(({ held }) => held));
 }
 
-export function changedStretches(schedule: Schedule): OpenDay[][] {
+function showsLeft(schedule: Schedule, today: DayNumber): readonly OpenDay[] {
+	return schedule.kind === "spanned"
+		? openDays(schedule)
+		: schedule.occurrences.filter(
+				(held) => held.status !== "postponed" || !isOver(held, today),
+			);
+}
+
+export function changedStretches(
+	schedule: Schedule,
+	today: DayNumber,
+): OpenDay[][] {
 	if (schedule.kind === "spanned" && takesPlace(schedule.status)) {
 		return cancelledStretches(schedule);
 	}
-	const isList = schedule.kind === "dated";
-	const shows = isList ? schedule.occurrences : openDays(schedule);
+	const shows = showsLeft(schedule, today);
 	const statuses = new Set(shows.map(({ status }) => status));
 	return [...statuses]
 		.filter((status) => !takesPlace(status))

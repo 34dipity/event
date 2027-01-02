@@ -126,7 +126,11 @@ test("changedEntries joins no postponed show that has ended", () => {
 			["10p 400p", 200, 210, ""],
 			["10p 400p", 399, 401, "400p"],
 			["10c 400c", 399, 401, "10-400c"],
-			["10c 11p 400c", 399, 401, "400c"],
+			["10c 11s 400c", 399, 401, "400c"],
+			["10c 11p 400c", 100, 400, "11p 400c"],
+			["10c 11p 400c", 101, 400, "10-400c"],
+			["10c@10 10p@13 400c", 99, 400, "10p@13 400c"],
+			["10c@10 10p@13 400c", 100, 400, "10-400c"],
 		];
 	for (const [shows, first, last, entries] of cases) {
 		const fair = event("a", listOf(shows));

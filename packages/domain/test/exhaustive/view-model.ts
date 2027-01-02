@@ -40,11 +40,12 @@ const WHOLE_DAYS = /c(?:[.c]*c)?|p(?:[.p]*p)?/g;
 export function stretchesOf(
 	days: readonly domain.OpenDay[],
 ): domain.OpenDay[][] {
-	const firstDay = known(days[0]).day;
-	const lastDay = known(days.at(-1)).day;
-	const calendar = daysOf({ firstDay, lastDay }).map((on) =>
-		days.filter(({ day }) => day === on),
-	);
+	const calendar = days.slice(0, 1).flatMap(({ day: firstDay }) => {
+		const { day: lastDay } = known(days.at(-1));
+		return daysOf({ firstDay, lastDay }).map((on) =>
+			days.filter(({ day }) => day === on),
+		);
+	});
 	const letters = calendar.map(letterOf).join("");
 	const whole = [...letters.matchAll(WHOLE_DAYS)].map(({ 0: found, index }) =>
 		calendar.slice(index, index + found.length).flat(),
@@ -149,12 +150,15 @@ export function changedLines(
 	}
 	const isBefore = ({ day, status }: domain.OpenDay): boolean =>
 		status === "postponed" && day < range.first;
-	return stretches.flatMap((stretch) => {
-		const left = stretch.filter((each) => !isBefore(each) || waits(each));
-		const seen = left.filter((each) => liesIn(range)(each) || isBefore(each));
-		const isJoined = new Set(left.map(({ day }) => day)).size > 1;
+	const left = days.filter((each) => !isBefore(each) || waits(each));
+	const whole = left.length < days.length ? stretchesOf(left) : stretches;
+	return whole.flatMap((stretch) => {
+		const seen = stretch.filter(
+			(each) => liesIn(range)(each) || isBefore(each),
+		);
+		const isJoined = new Set(stretch.map(({ day }) => day)).size > 1;
 		return isJoined
-			? seen.slice(0, 1).map(({ status }) => lineOver(event, status, left))
+			? seen.slice(0, 1).map(({ status }) => lineOver(event, status, stretch))
 			: seen.map((each) => lineOf(event, each));
 	});
 }
