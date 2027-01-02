@@ -84,7 +84,14 @@ The last two become `鉱`, because the [archive of the University of Tokyo](http
 
 ## Words and the match
 
-The function `keywords` splits a query at white space, folds each word, and drops an empty word and a repeated one.
+The function `keywords` splits a query at white space, at brackets, and at quotation marks.
+It folds each word, and it drops an empty word and a repeated one.
+A page prints one fact in brackets behind another, such as `ほしみ館（星見県冬森町）`.
+No text of an event holds both facts together, so each fact needs a word of its own.
+Every character of the Unicode categories `Ps` and `Pe` counts as a bracket, and the quotation marks are `"`, `“`, `”`, and `＂`.
+An apostrophe stands inside a word, so it ends none.
+A name with brackets still finds its event, because each part of it stands in the name.
+
 The function `searchText` folds each text of an event by itself, so no word matches across two texts.
 The function `findsEvery` is true when every word occurs in one of the texts.
 A query of signs alone, such as `★`, gives no word, so it holds for every event.
@@ -92,6 +99,20 @@ A query of signs alone, such as `★`, gives no word, so it holds for every even
 The name of an area counts from its start alone, so `東京` finds `東京都`, and `京都` doesn't.
 The venue `東京都ほしみ館` holds the same trap, so a word that starts with `京都` doesn't match directly behind `東`.
 The word still finds `京都ほしみ館` and `東京と京都の市`.
+
+An address starts with the names of its area, and a district, a block, and a building follow.
+The end of one name can be the name of another place, such as `松山市` in `東松山市`.
+The function `addressTexts` cuts the names off for that reason, and a word finds the rest at any place.
+Each name counts from its start, and the rest can follow it in the same word.
+The words `冬森町`, `冬森町若月`, and `若月` find the address `星見県冬森町若月1-2`, but `森町` and `町若月` don't.
+An address can leave out a name of its area, so `星見県冬森町若月` also finds `冬森町若月1-2`.
+
+The cut compares folds, because a page and the table of areas can spell one name in two ways, such as `霧ヶ谷町` and `霧ケ谷町`.
+A postal code and a county can stand in front of a name, and each of them counts from its own start.
+A dash can stand between the three digits and the four digits of the code.
+A county has one to four signs and the sign `郡`, and the table of areas holds no county.
+Any other text can be the start of a longer name.
+An address with such a text stays whole, so a word finds every part of it.
 
 ## Laws
 
@@ -123,7 +144,17 @@ A number sign behind a Latin letter stays, so `STAR1` doesn't find `STAR#1`.
 A space before either sign turns it into decoration, so `ソラ-ホシ` doesn't find `ソラ - ホシ`.
 A dropped sign joins its neighbors, so `5〜7` and `57` give one text.
 `京都` doesn't find `関東・京都` either, because the dropped sign leaves it directly behind `東`.
+The query `関東（京都）` doesn't find its own name for the same reason, because its brackets make `京都` a word.
 The rule about `京都` reads kanji alone, so `きょうと` finds `とうきょうと`, and `kyoto` finds `Tokyo Tower`.
+
+A comma, a slash, a middle dot, and the signs `<` and `>` end no word.
+Two facts with one of these signs between them find nothing, such as `ほしみ館、星見県`.
+
+An address in `東伊豆町` doesn't answer `伊豆`, because the name of the town counts from its start alone.
+The rest of an address counts at any place, so `長崎` finds an address in the district `南長崎`.
+The other texts of an event do so too, and `松山市` finds the organizer `東松山市ほしの会`.
+The cut knows the names of one area alone, the area of the event.
+An event in the area `青葉市` keeps the ward of the address `青葉市若北区1-2` in the rest, so `北区` finds it.
 
 The notice of 1994 joins many more rare forms, such as `夛` with `多`.
 The table leaves them out, because the names of the 106 researched events need none of them.

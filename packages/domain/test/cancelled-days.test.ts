@@ -104,7 +104,9 @@ test("openDays gives a cancelled day the status cancelled", () => {
 	});
 	const usual = { start: at(10), end: at(18), lastEntry: undefined };
 	const own = { start: at(9), end: at(17), lastEntry: undefined };
-	deepStrictEqual(domain.openDays(made), [
+	const days = domain.openDays(made);
+	strictEqual(days.length, 3);
+	deepStrictEqual(days, [
 		{ day: 20_800, ...usual, status: "movedOnline" },
 		{ day: 20_802, ...own, status: "cancelled" },
 		{ day: 20_803, ...usual, status: "movedOnline" },

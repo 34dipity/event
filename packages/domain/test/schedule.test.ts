@@ -383,7 +383,9 @@ test("openDays gives each day of a shorter span the hours of that day", () => {
 	const { status } = basic;
 	const usual = { start: at(10), end: at(18), lastEntry: at(17), status };
 	const none = { start: undefined, end: undefined, lastEntry: undefined };
-	deepStrictEqual(domain.openDays(spanned(short)), [
+	const days = domain.openDays(spanned(short));
+	strictEqual(days.length, 4);
+	deepStrictEqual(days, [
 		{ day: 20_800, ...usual },
 		{ day: 20_801, ...none, status },
 		{ day: 20_802, ...eve, status },
@@ -402,7 +404,9 @@ test("openDays lists each open day of a run with its hours and its status", () =
 	const usual = { start: at(10), end: at(18), lastEntry: at(17), status };
 	const own = { start: at(9), end: at(17), lastEntry: at(16, 30), status };
 	const none = { start: undefined, end: undefined, lastEntry: undefined };
-	deepStrictEqual(domain.openDays(run), [
+	const days = domain.openDays(run);
+	strictEqual(days.length, 5);
+	deepStrictEqual(days, [
 		{ day: 20_800, ...usual },
 		{ day: 20_802, ...own },
 		{ day: 20_803, ...usual },
