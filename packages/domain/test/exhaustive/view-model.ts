@@ -1,6 +1,6 @@
 import * as domain from "../../src/index.ts";
-import { accepted } from "../schedule-values.ts";
-import { openDaysOf, runs } from "./span-model.ts";
+import { accepted, known } from "../schedule-values.ts";
+import { daysOf, openDaysOf, runs } from "./span-model.ts";
 
 function padded(value: number): string {
 	return String(value).padStart(4, "0");
@@ -18,25 +18,55 @@ export function runLine(entry: domain.RunEntry<domain.Scheduled>): string {
 	return [padded(lastDay), event.id, firstDay, nextDay, status].join(" ");
 }
 
-export interface ListedDays {
-	readonly event: domain.Scheduled;
-	readonly days: readonly domain.OpenDay[];
-	readonly run: domain.Spanned | undefined;
-}
-
-export function listedDays(event: domain.Scheduled): ListedDays {
-	const { schedule } = event;
-	if (schedule.kind === "dated") {
-		return { event, days: schedule.occurrences, run: undefined };
-	}
-	const run = runs(schedule) ? schedule : undefined;
-	return { event, days: openDaysOf(schedule), run };
-}
-
 const HELD: readonly string[] = ["scheduled", "rescheduled", "movedOnline"];
 
 export function isHeld({ status }: domain.OpenDay): boolean {
 	return HELD.includes(status);
+}
+
+const LETTERS = new Map([
+	["", "."],
+	["cancelled", "c"],
+	["postponed", "p"],
+]);
+
+function letterOf(shows: readonly domain.OpenDay[]): string {
+	const statuses = new Set(shows.map(({ status }) => status));
+	return LETTERS.get([...statuses].join(" ")) ?? "o";
+}
+
+const WHOLE_DAYS = /c(?:[.c]*c)?|p(?:[.p]*p)?/g;
+
+export function stretchesOf(
+	days: readonly domain.OpenDay[],
+): domain.OpenDay[][] {
+	const firstDay = known(days[0]).day;
+	const lastDay = known(days.at(-1)).day;
+	const calendar = daysOf({ firstDay, lastDay }).map((on) =>
+		days.filter(({ day }) => day === on),
+	);
+	const letters = calendar.map(letterOf).join("");
+	const whole = [...letters.matchAll(WHOLE_DAYS)].map(({ 0: found, index }) =>
+		calendar.slice(index, index + found.length).flat(),
+	);
+	const shared = calendar.filter((shows) => letterOf(shows) === "o").flat();
+	const alone = shared.filter((held) => !isHeld(held)).map((held) => [held]);
+	return [...whole, ...alone];
+}
+
+export interface ListedDays {
+	readonly event: domain.Scheduled;
+	readonly days: readonly domain.OpenDay[];
+	readonly run: domain.Spanned | undefined;
+	readonly stretches: readonly (readonly domain.OpenDay[])[];
+}
+
+export function listedDays(event: domain.Scheduled): ListedDays {
+	const { schedule } = event;
+	const isList = schedule.kind === "dated";
+	const days = isList ? schedule.occurrences : openDaysOf(schedule);
+	const run = !isList && runs(schedule) ? schedule : undefined;
+	return { event, days, run, stretches: stretchesOf(days) };
 }
 
 export function liesIn({
@@ -108,7 +138,7 @@ function endingOf(
 }
 
 export function changedLines(
-	{ event, days, run }: ListedDays,
+	{ event, days, run, stretches }: ListedDays,
 	range: domain.DayRange,
 ): string[] {
 	const waits = (held: domain.OpenDay, status: domain.Status): boolean =>
@@ -120,8 +150,8 @@ export function changedLines(
 		const isShown = days.some(liesIn(range)) || isAwaited;
 		return isShown ? lineOver(event, run.status, days) : [];
 	}
-	return days
-		.filter((each) => !isHeld(each))
+	return stretches
+		.flat()
 		.filter((each) => liesIn(range)(each) || waits(each, each.status))
 		.map((each) => lineOf(event, each));
 }
