@@ -84,14 +84,33 @@ test("runningEntries lists no run that is cancelled or postponed", () => {
 	deepStrictEqual(found, ["scheduled", "rescheduled", "movedOnline"]);
 });
 
-test("runningEntries orders by the last day and then by the ID", () => {
+test("runningEntries names the first and last days on which a run takes place", () => {
 	ok("runningEntries" in domain);
+	const cancelledDays = [20_820, 20_827, 20_826].map(day);
+	const run = lasting(span(20_820, 20_829, [20_828]), { cancelledDays });
+	const shut = lasting(span(20_820, 20_829, [20_828]), {
+		cancelledDays: [...cancelledDays, day(20_829)],
+	});
+	const events = [event("a", run), event("b", shut)];
+	const entries = domain.runningEntries(events, between(20_822, 20_840));
+	deepStrictEqual(
+		entries.map(({ firstDay, lastDay }) => [firstDay, lastDay]),
+		[
+			[20_821, 20_825],
+			[20_821, 20_829],
+		],
+	);
+});
+
+test("runningEntries orders by the closing day and then by the ID", () => {
+	ok("runningEntries" in domain);
+	const cancelledDays = [20_829, 20_830, 20_831].map(day);
 	const events = [
 		event("a", lasting(span(20_810, 20_830))),
 		event("d", lasting(span(20_811, 20_829))),
 		event("e", lasting(span(20_812, 20_829))),
 		event("c", lasting(span(20_813, 20_829))),
-		event("b", lasting(span(20_814, 20_828))),
+		event("b", lasting(span(20_814, 20_831), { cancelledDays })),
 	];
 	const entries = domain.runningEntries(events, between(20_820, 20_821));
 	deepStrictEqual(

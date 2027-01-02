@@ -83,7 +83,7 @@ export function runningLines(
 	range: domain.DayRange,
 ): string[] {
 	const held = run === undefined ? [] : days.filter(isHeld);
-	const last = days.at(-1);
+	const last = held.at(-1);
 	return held
 		.slice(0, 1)
 		.filter(({ day }) => day < range.first && held.some(liesIn(range)))

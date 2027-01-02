@@ -2,7 +2,12 @@ import type { DayNumber } from "./calendar.ts";
 import type { OpenRange } from "./requested-days.ts";
 import { inIdOrder, type Scheduled } from "./scheduled.ts";
 import { isRun, type Spanned } from "./spanned.ts";
-import { daysOffFrom, openingDay, takesPlace } from "./taking-place.ts";
+import {
+	closingDay,
+	daysOffFrom,
+	openingDay,
+	takesPlace,
+} from "./taking-place.ts";
 
 export interface RunEntry<Event extends Scheduled> {
 	readonly firstDay: DayNumber;
@@ -37,7 +42,13 @@ export function runningEntries<Event extends Scheduled>(
 			isUnderWay(schedule, range) &&
 			isRun(schedule);
 		return isListed
-			? [{ firstDay: openingDay(schedule), lastDay: schedule.lastDay, event }]
+			? [
+					{
+						firstDay: openingDay(schedule),
+						lastDay: closingDay(schedule),
+						event,
+					},
+				]
 			: [];
 	});
 	return entries.sort(inClosingOrder);
