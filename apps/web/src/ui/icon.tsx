@@ -1,4 +1,5 @@
 import type { ReactElement } from "react";
+import { icon } from "./icon.css.ts";
 
 const PATHS = {
 	"Arrow down": "M12 3V20M19 13L12 20L5 13",
@@ -20,6 +21,7 @@ export function Icon({
 	return (
 		<svg
 			aria-hidden="true"
+			className={icon}
 			fill="none"
 			height="1.5rem"
 			stroke="currentColor"

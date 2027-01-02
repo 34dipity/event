@@ -3,6 +3,7 @@ import { test } from "node:test";
 import type { Browser, Page } from "playwright-core";
 import { serveBuiltSite } from "../build/built-site.ts";
 import { alike, byEngine, inEveryEngine } from "./browsers.ts";
+import { cramped } from "./cramped.ts";
 import { finishedFades, recordFades } from "./fades.ts";
 import { findings } from "./findings.ts";
 import { looks } from "./looks.ts";
@@ -481,6 +482,21 @@ test("the button of the page for a failure fills a narrow column alone", async (
 			[96, 120, 266, 48],
 		]),
 	);
+});
+
+test("no page cuts a part in a small window or with text at twice its size", async () => {
+	const read = async (browser: Browser): Promise<unknown> => {
+		const found: string[] = [];
+		for (const path of ["/", "/coverage", "/about", "/nowhere"]) {
+			const address = new URL(path, origin).href;
+			await using page = await visitPage(browser, address);
+			found.push(...(await cramped(page)));
+		}
+		await using page = await visitPage(browser, origin);
+		await openFailure(page);
+		return [...found, ...(await cramped(page))];
+	};
+	deepStrictEqual(await inEveryEngine(read), alike([]));
 });
 
 test("the header puts the navigation below the name of the site or beside it", async () => {
