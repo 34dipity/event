@@ -6,13 +6,24 @@ import type { Spanned } from "./spanned.ts";
 import type { Status } from "./status.ts";
 import { takesPlace } from "./taking-place.ts";
 
+function stretchesOf<Day>(
+	days: readonly Day[],
+	keyOf: (day: Day, rank: number) => unknown,
+): Day[][] {
+	const keys = days.map(keyOf);
+	const starts = keys.flatMap((key, rank) =>
+		key === keys[rank - 1] ? [] : [rank],
+	);
+	return starts.map((start, index) => days.slice(start, starts[index + 1]));
+}
+
 function cancelledStretches(span: Spanned): OpenDay[][] {
 	const closed = statedClosures(span);
-	const stretches = Map.groupBy(span.cancelledDays, (day, rank) => {
+	const stretches = stretchesOf(span.cancelledDays, (day, rank) => {
 		const closures = closed.filter((each) => each <= day - 1);
 		return day - closures.length - rank;
 	});
-	return [...stretches.values()].map((days) =>
+	return stretches.map((days) =>
 		days.map((day) => {
 			const { start, end, lastEntry } = hoursOn(span, day);
 			return { day, start, end, lastEntry, status: "cancelled" };
