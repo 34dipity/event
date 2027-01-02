@@ -49,6 +49,7 @@ export { type DaysDescription, describeDays } from "./day-description.ts";
 export type { DayEntry, StartRank } from "./day-entry.ts";
 export { type SelectionRefusal, selectDays } from "./day-selection.ts";
 export type { DaySelector } from "./day-selector.ts";
+export { daysAhead } from "./days-ahead.ts";
 export type { Description } from "./description.ts";
 export {
 	type EventFields,
