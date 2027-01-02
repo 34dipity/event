@@ -88,7 +88,8 @@ The notice of 1990 joins `龝` with `穐`, so `龝` becomes `秋` too.
 `楳` is an old form of `梅`, and it stands in the name of an artist with an [exhibition in Osaka in 2022](https://www.museum.or.jp/event/107785).
 
 The other pairs come from the revisions of the Japanese character set, which left one kanji with two codes, so a name can hold either form.
-The decomposition and the four tables join most of the pairs that the following pages name, and `JUDGED` adds the others.
+The decomposition and the four tables join most of the pairs that the following pages name.
+`JUDGED` adds the others except the pair of `濤` and U+6D9B, and the section "Limits" gives the reason.
 
 The revision of 1983 [exchanged the codes of 22 pairs](https://www.asahi-net.or.jp/~ax2s-kmtn/ref/jis78-83.html), so an older text shows the other form of each pair.
 It also gave the older forms of four other kanji their own codes.
