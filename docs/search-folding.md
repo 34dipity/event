@@ -58,7 +58,7 @@ A kanji can have more than one form, and each form has its own code, such as `�
 The file `kanji-forms.ts` maps each variant to one representative, and no representative is a variant itself.
 The representative serves the comparison alone, so the choice says nothing about the right form of a name.
 The decomposition already joins the compatibility characters, such as U+FA19 with `神`, so the table leaves them out.
-The pairs are facts from official documents, and [Article 13 of the Copyright Act](https://laws.e-gov.go.jp/law/345AC0000000048) leaves the notices of public bodies free of copyright.
+Outside `JUDGED`, the pairs are facts from official documents, and [Article 13 of the Copyright Act](https://laws.e-gov.go.jp/law/345AC0000000048) leaves the notices of public bodies free of copyright.
 
 The pairs of `COMMON_USE` come from the [table of kanji for common use](https://www.bunka.go.jp/kokugo_nihongo/sisaku/joho/joho/kijun/naikaku/pdf/joyokanjihyo_20101130.pdf), a notice of the Cabinet of November 30, 2010.
 It prints a traditional form behind the standard form, such as `國` behind `国`.
@@ -77,9 +77,10 @@ The pair of `𠮷` and `吉` and the pair of `攢` and `攅` come from a notice 
 
 ## Judged pairs
 
-No official page joins the pairs of `JUDGED`, so each pair has its own reason.
+The four preceding tables don't join the pairs of `JUDGED`, so each pair has its own reason.
 
 `嶌` is a third form of `島` beside `嶋`, and all three write the same surname.
+The file of the Ministry of Internal Affairs also reproduces a notice of November 30, 2010, which prints `嶌` behind `島` and `嶋` on page 116.
 `斎` and `斉` are two kanji, but one surname mixes them and their old forms `齋` and `齊`.
 A visitor can't know which of the four forms a person uses, so each of them becomes `斉`.
 `穐` is an old form of `秋`, and theaters print `千穐楽` for `千秋楽`.
@@ -87,7 +88,7 @@ The notice of 1990 joins `龝` with `穐`, so `龝` becomes `秋` too.
 `楳` is an old form of `梅`, and it stands in the name of an artist with an [exhibition in Osaka in 2022](https://www.museum.or.jp/event/107785).
 
 The other pairs come from the revisions of the Japanese character set, which left one kanji with two codes, so a name can hold either form.
-The official tables join most pairs of the revisions, and `JUDGED` adds the others.
+The decomposition and the four tables join most of the pairs that the following pages name, and `JUDGED` adds the others.
 
 The revision of 1983 [exchanged the codes of 22 pairs](https://www.asahi-net.or.jp/~ax2s-kmtn/ref/jis78-83.html), so an older text shows the other form of each pair.
 It also gave the older forms of four other kanji their own codes.
@@ -102,6 +103,8 @@ The [Unihan database](https://www.unicode.org/cgi-bin/GetUnihanData.pl?codepoint
 The set of 2000 [added the older forms of 29 kanji](https://www.asahi-net.or.jp/~ax2s-kmtn/ref/jisrev.html) whose form the revision of 1983 had changed.
 A [list of the restored forms](https://www.asahi-net.or.jp/~ax2s-kmtn/ref/jis_restore.html) names both forms of each kanji, and `JUDGED` adds `屡` with `屢` and `涜` with `瀆`.
 The list is also the reason for the pair of `攢` and `攅` in `FAMILY_NAMES`.
+The same set [gave a separate code to 104 older forms](https://www.asahi-net.or.jp/~ax2s-kmtn/ref/jis_unification.html) that had shared a code with the common form.
+The decomposition joins 67 of them, and the four tables join the other 37.
 
 The revision of 2004 [added ten print forms](https://www.asahi-net.or.jp/~ax2s-kmtn/ref/jis2000-2004.html), and that page names the older code of each.
 `JUDGED` adds `倶` with `俱`, `嘘` with `噓`, and `妍` with `姸`.
