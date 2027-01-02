@@ -2,6 +2,7 @@ import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import {
 	dailyEntries,
+	dayNumber,
 	eventId,
 	type Schedule,
 	type Scheduled,
@@ -65,9 +66,12 @@ test("runEntryText gives a period before the opening and then the last day", () 
 		[winter, "2027-12-31", "2028年1月10日（月）まで"],
 		[winter, "2028-01-01", "1月10日（月）まで"],
 	];
-	for (const [run, today, text] of rows) {
-		const { firstDay, lastDay } = run;
-		const entry = { firstDay, lastDay, event: eventWith(run) };
-		strictEqual(adapters.runEntryText(entry, on(today)), text);
+	for (const [run, date, text] of rows) {
+		const today = on(date);
+		const { firstDay, lastDay, status } = run;
+		const nextDay = known(dayNumber(Math.max(firstDay, today)));
+		const event = eventWith(run);
+		const entry = { firstDay, lastDay, nextDay, status, event };
+		strictEqual(adapters.runEntryText(entry, today), text);
 	}
 });
