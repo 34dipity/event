@@ -273,6 +273,18 @@ test("the keyboard reaches each control in the order of the document", async () 
 	deepStrictEqual(await inEveryEngine(walk), alike(order));
 });
 
+test("each list has an empty marker instead of none so that Safari announces a list", async () => {
+	const script = `[...document.querySelectorAll("ul")].map(
+		(list) => getComputedStyle(list).listStyleType,
+	)`;
+	const read = async (browser: Browser): Promise<unknown> => {
+		await using page = await browser.newPage();
+		await page.goto(new URL("/coverage", origin).href);
+		return await page.evaluate(script);
+	};
+	deepStrictEqual(await inEveryEngine(read), alike(['""', '""', '""']));
+});
+
 test("a click on a link of the site moves the focus to the title of its page", async () => {
 	const read = async (browser: Browser): Promise<unknown> => {
 		const address = new URL("/coverage", origin).href;
