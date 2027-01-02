@@ -79,11 +79,10 @@ function changesOf<Event extends Scheduled>(
 		const isShown = meets(schedule, range) || isListed(entry, range);
 		return isShown ? [entry] : [];
 	}
-	const days = isRun(schedule) ? cancelledDaysOf(schedule) : openDays(schedule);
-	return days
-		.filter(({ status }) => !takesPlace(status))
-		.filter((held) => isListed(held, range))
-		.map((held) => dayEntry(event, held));
+	const stretches = isRun(schedule)
+		? cancelledDaysOf(schedule).map((held) => [held])
+		: changedStretches(openDays(schedule));
+	return stretches.flatMap((stretch) => entriesOver(event, stretch, range));
 }
 
 export function changedEntries<Event extends Scheduled>(

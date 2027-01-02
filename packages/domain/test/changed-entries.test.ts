@@ -135,22 +135,25 @@ test("changedEntries judges the end of each occurrence alone", () => {
 	strictEqual(wordsOf(entries), "20813-20850p");
 });
 
-test("changedEntries lists each changed day of a shorter span", () => {
+test("changedEntries joins the changed days of a shorter span", () => {
 	ok("changedEntries" in domain);
-	const week = span(20_820, 20_826, [20_822]);
-	const changed = (status: domain.Status): string[] => {
-		const cancelledDays = [20_820, 20_823].map(day);
-		const fair = event("a", lasting(week, { cancelledDays, status }));
-		const entries = domain.changedEntries([fair], between(20_822, 20_824));
-		return entries.map((each) => `${each.day} ${each.status}`);
-	};
-	deepStrictEqual(changed("scheduled"), ["20823 cancelled"]);
-	deepStrictEqual(changed("cancelled"), ["20823 cancelled", "20824 cancelled"]);
-	deepStrictEqual(changed("postponed"), [
-		"20821 postponed",
-		"20823 cancelled",
-		"20824 postponed",
-	]);
+	const cases: [status: domain.Status, off: number[], entries: string][] = [
+		["scheduled", [10, 14], "14c@10"],
+		["scheduled", [11, 12], "11-12c"],
+		["movedOnline", [12, 14], "12-14c"],
+		["scheduled", [12, 15], "12c@10"],
+		["scheduled", [15, 16], ""],
+		["cancelled", [10, 14], "10-16c"],
+		["postponed", [11, 14], "10p@10 12p@10 14c@10"],
+		["postponed", [14], "10-12p 14c@10"],
+		["postponed", [], "10-16p"],
+	];
+	for (const [status, off, entries] of cases) {
+		const parts = { cancelledDays: off.map(day), status };
+		const fair = event("a", lasting(span(10, 16, [13]), parts));
+		const found = domain.changedEntries([fair], between(12, 14));
+		strictEqual(wordsOf(found), entries);
+	}
 });
 
 test("changedEntries lists a cancelled run once on its announced first day", () => {
@@ -194,7 +197,8 @@ test("changedEntries lists no postponed entry after the range", () => {
 		return entries.map((each) => each.event);
 	};
 	deepStrictEqual(listedBy(20_822), []);
-	deepStrictEqual(listedBy(20_823), events.toReversed());
+	const inOrder = [1, 0, 2].map((place) => events[place]);
+	deepStrictEqual(listedBy(20_823), inOrder);
 });
 
 test("changedEntries lists each cancelled day of a run that takes place", () => {
