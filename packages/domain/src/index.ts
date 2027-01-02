@@ -87,6 +87,7 @@ export { keywords } from "./keywords.ts";
 export type { Licence } from "./licence.ts";
 export { type MinuteOfDay, minuteOfDay } from "./minute-of-day.ts";
 export { type MonthDay, monthDay } from "./month-day.ts";
+export { momentsMovedFrom, periodsMovedFrom } from "./moved-from.ts";
 export { type Names, names } from "./names.ts";
 export {
 	type Occurrence,
