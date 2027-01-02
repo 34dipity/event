@@ -211,6 +211,8 @@ test("foldedText writes each dash behind a kana as the sign of a long vowel", ()
 		strictEqual(domain.foldedText(`ソラガ${dash}`), "そらが-");
 		strictEqual(domain.foldedText(`か\u309A${dash}`), "か\u309A-");
 		strictEqual(domain.foldedText(`ミスヾ${dash}`), "みすず-");
+		strictEqual(domain.foldedText(`𛀚${dash}`), "𛀚-");
+		strictEqual(domain.foldedText(`か\uFE00${dash}`), "か-");
 	}
 });
 
@@ -226,6 +228,7 @@ test("foldedText drops a dash behind another sign and a wave behind a kana", () 
 		["ソラ～ホシ~", "そらほし"],
 		["ソラ〰ー", "そら"],
 		["ソラ゠ホシ", "そらほし"],
+		["𛀀ー", "𛀀"],
 	];
 	for (const [text, fold] of folds) {
 		strictEqual(domain.foldedText(text), fold);
