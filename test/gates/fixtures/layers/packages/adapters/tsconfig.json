@@ -1,0 +1,4 @@
+{
+	"extends": "../../../../../../packages/adapters/tsconfig.json",
+	"include": ["src"]
+}
