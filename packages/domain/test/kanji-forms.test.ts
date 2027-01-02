@@ -75,7 +75,7 @@ const JUDGED = `
 	屡屢 涜瀆
 `;
 
-test("foldedText joins each group of forms that no official table joins", () => {
+test("foldedText joins each group of forms with a reason of its own", () => {
 	ok("foldedText" in domain);
 	joinsEachGroup(JUDGED);
 });
