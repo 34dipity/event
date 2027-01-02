@@ -102,6 +102,70 @@ const EDITIONS: Readonly<Record<string, NamesByHolder>> = {
 			WebTransportError WebTransportReceiveStream WebTransportSendGroup
 			WebTransportSendStream cancelIdleCallback cookieStore navigation
 			requestIdleCallback trustedTypes webkitSpeechRecognition`,
+		AbortSignal: "any",
+		"AuthenticatorAttestationResponse.prototype": `
+			getAuthenticatorData getPublicKey getPublicKeyAlgorithm getTransports`,
+		"Blob.prototype": "bytes",
+		"CanvasRenderingContext2D.prototype": "getContextAttributes reset",
+		"Clipboard.prototype": "read readText write",
+		CSS: `
+			Hz Q cap ch cm cqb cqh cqi cqmax cqmin cqw deg dpcm dpi dppx dvb dvh dvi
+			dvmax dvmin dvw em ex fr grad highlights ic in kHz lh lvb lvh lvi lvmax
+			lvmin lvw mm ms number pc percent pt px rad rcap rch registerProperty rem
+			rex ric rlh s svb svh svi svmax svmin svw turn vb vh vi vmax vmin vw`,
+		"CSSStyleRule.prototype": "styleMap",
+		"CustomElementRegistry.prototype": "getName initialize",
+		Document: "parseHTMLUnsafe",
+		"Document.prototype": `
+			activeViewTransition caretPositionFromPoint caretRangeFromPoint
+			exitPictureInPicture exitPointerLock fragmentDirective hasStorageAccess
+			pictureInPictureEnabled requestStorageAccess startViewTransition`,
+		"Element.prototype": `
+			checkVisibility computedStyleMap getHTML requestPointerLock setHTMLUnsafe`,
+		"ElementInternals.prototype": "states",
+		"FileSystemFileHandle.prototype": "createWritable",
+		"GeolocationCoordinates.prototype": "toJSON",
+		"GeolocationPosition.prototype": "toJSON",
+		"Headers.prototype": "getSetCookie",
+		"HTMLDialogElement.prototype": "requestClose",
+		"HTMLElement.prototype": `
+			attributeStyleMap hidePopover popover showPopover togglePopover`,
+		"HTMLMediaElement.prototype": "setSinkId",
+		"HTMLVideoElement.prototype": `
+			cancelVideoFrameCallback requestPictureInPicture requestVideoFrameCallback`,
+		"IDBFactory.prototype": "databases",
+		"IDBIndex.prototype": "getAllRecords",
+		"IDBObjectStore.prototype": "getAllRecords",
+		"MathMLElement.prototype": "attributeStyleMap",
+		"MediaDevices.prototype": "getDisplayMedia",
+		"MediaStreamTrack.prototype": "getCapabilities",
+		"Navigator.prototype": "gpu userActivation wakeLock",
+		"OffscreenCanvasRenderingContext2D.prototype": "reset",
+		"Performance.prototype": "eventCounts",
+		"PointerEvent.prototype": "getCoalescedEvents getPredictedEvents",
+		PublicKeyCredential: `
+			getClientCapabilities parseCreationOptionsFromJSON
+			parseRequestOptionsFromJSON`,
+		"PublicKeyCredential.prototype": "toJSON",
+		"ReadableStream.prototype": "Symbol.asyncIterator values",
+		"Request.prototype": "bytes",
+		Response: "json",
+		"Response.prototype": "bytes",
+		"RTCCertificate.prototype": "getFingerprints",
+		"RTCDtlsTransport.prototype": "getRemoteCertificates iceTransport",
+		"RTCRtpReceiver.prototype": "getParameters transform",
+		"RTCRtpSender.prototype": "transform",
+		"RTCRtpTransceiver.prototype": "setCodecPreferences",
+		"Selection.prototype": "getComposedRanges",
+		"ServiceWorkerRegistration.prototype": `
+			getNotifications pushManager showNotification`,
+		"ShadowRoot.prototype": "getHTML setHTMLUnsafe",
+		"StorageManager.prototype": "estimate",
+		"SVGElement.prototype": "attributeStyleMap",
+		"SVGImageElement.prototype": "decode",
+		URL: "canParse parse",
+		WebAssembly: "JSTag SuspendError Suspending promising",
+		"WebAssembly.Memory.prototype": "toFixedLengthBuffer toResizableBuffer",
 	},
 };
 

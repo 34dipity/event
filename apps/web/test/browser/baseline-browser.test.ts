@@ -32,7 +32,7 @@ test("a baseline browser holds none of the built-ins that it lacks", async () =>
 });
 
 test("a page that calls a removed built-in fails in a baseline browser alone", async () => {
-	const calls = ["Map.groupBy([], String)", "new URLPattern()"];
+	const calls = ["Map.groupBy([], String)", "URL.parse(0)", "new URLPattern()"];
 	const scripts = calls.map((call) => `<script>${call}</script>`).join("");
 	const body = `<title>Planted</title><h1>Calls</h1>${scripts}`;
 	const address = `data:text/html,<!doctype html><html lang="en">${body}</html>`;
@@ -44,10 +44,15 @@ test("a page that calls a removed built-in fails in a baseline browser alone", a
 		undecided: [],
 		unseen: ["style sheet", "script", "adoption"],
 	};
-	const errors = ["Map.groupBy is not a function", "URLPattern is not defined"];
+	const errors = [
+		"Map.groupBy is not a function",
+		"URL.parse is not a function",
+		"URLPattern is not defined",
+	];
 	const errorsOfSafari = [
 		"Can't find variable: URLPattern",
 		"Map.groupBy is not a function. (In 'Map.groupBy([], String)', 'Map.groupBy' is undefined)",
+		"URL.parse is not a function. (In 'URL.parse(0)', 'URL.parse' is undefined)",
 	];
 	deepStrictEqual(
 		await inEveryEngine((browser) => findings(browser, address)),
