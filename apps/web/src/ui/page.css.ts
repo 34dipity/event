@@ -8,6 +8,7 @@ export const page = style({
 	gap: token("space-4"),
 	paddingBlock: `${token("space-4")} ${token("space-12")}`,
 	paddingInline: margin,
+	containerType: "inline-size",
 	"@media": {
 		[WIDE]: {
 			paddingBlock: `${token("space-12")} ${token("space-16")}`,

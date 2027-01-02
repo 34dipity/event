@@ -390,6 +390,34 @@ test("the button of the page for a failure shows each state of the design", asyn
 	);
 });
 
+test("the button of the page for a failure fills a narrow column alone", async () => {
+	const script = `(() => {
+		const button = document.querySelector("main button");
+		const { left, right, height } = button.getBoundingClientRect();
+		const icon = button.querySelector("svg").getBoundingClientRect();
+		return [left, icon.left, right, height].map(Math.round);
+	})()`;
+	const read = async (browser: Browser): Promise<unknown> => {
+		await using page = await visitPage(browser, origin);
+		await openFailure(page);
+		const found: unknown[] = [];
+		for (const width of [390, 750, 752, 1440]) {
+			await page.setViewportSize({ width, height: 640 });
+			found.push(await page.evaluate(script));
+		}
+		return found;
+	};
+	deepStrictEqual(
+		await inEveryEngine(read),
+		alike([
+			[16, 134, 374, 48],
+			[16, 314, 734, 48],
+			[16, 40, 186, 48],
+			[96, 120, 266, 48],
+		]),
+	);
+});
+
 test("the header puts the navigation below the name of the site or beside it", async () => {
 	const widths = [390, 700, 960, 1440];
 	const read = async (browser: Browser): Promise<unknown> => {

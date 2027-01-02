@@ -22,5 +22,6 @@ export const primaryButton = style([
 				},
 			},
 		},
+		"@container": { "(inline-size < 45rem)": { inlineSize: "100%" } },
 	},
 ]);
