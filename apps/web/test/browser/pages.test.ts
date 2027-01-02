@@ -320,7 +320,7 @@ const SCRIPT_OF_ABOUT = "**/about-*.js";
 
 async function openFailure(page: Page): ReturnType<typeof arrival> {
 	await page.route(SCRIPT_OF_ABOUT, (route) => route.abort());
-	await page.click('header a[href="/about"]');
+	await page.press('header a[href="/about"]', "Enter");
 	return await arrival(page, "ページを表示できませんでした | event");
 }
 
@@ -368,6 +368,25 @@ test("the button of the page for a failure loads the same page again", async () 
 			scrolled: 0,
 			kept: false,
 		}),
+	);
+});
+
+test("the button of the page for a failure shows each state of the design", async () => {
+	const reach = async (page: Page): Promise<void> => {
+		await page.goto(origin);
+		await arrival(page, "イベントを探す | event");
+		await openFailure(page);
+	};
+	const rest = "paper text; accent border of 2px; accent surface";
+	const states = {
+		rest,
+		focus: `${rest}; ${RING}`,
+		hover: "paper text; ink border of 2px; paper rule of 2px; accent surface",
+		pressed: "paper text; ink border of 2px; ink surface",
+	};
+	deepStrictEqual(
+		await inEveryEngine((browser) => looks(browser, "main button", reach)),
+		alike({ light: states, dark: states }),
 	);
 });
 

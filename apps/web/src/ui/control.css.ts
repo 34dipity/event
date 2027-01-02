@@ -27,28 +27,28 @@ export const link = style([
 	},
 ]);
 
-const border = createVar();
+export const buttonBorder = createVar();
 
 export const button = style([
 	control,
 	{
 		vars: {
 			[hoverRule]: token("border-thick"),
-			[border]: token("border-thick"),
+			[buttonBorder]: token("border-thick"),
 		},
 		justifyContent: "center",
 		gap: token("space-2"),
 		inlineSize: "fit-content",
-		paddingBlock: `calc(${token("space-2")} - ${border})`,
-		paddingInline: `calc(${token("space-6")} - ${border})`,
-		border: `${border} solid ${ink}`,
+		paddingBlock: `calc(${token("space-2")} - ${buttonBorder})`,
+		paddingInline: `calc(${token("space-6")} - ${buttonBorder})`,
+		border: `${buttonBorder} solid ${ink}`,
 		backgroundColor: token("color-paper"),
 		textDecoration: "none",
 		"@media": {
 			"(hover: hover)": {
 				selectors: {
 					"&:hover:not(:active)": {
-						vars: { [border]: token("border-focus") },
+						vars: { [buttonBorder]: token("border-focus") },
 					},
 				},
 			},

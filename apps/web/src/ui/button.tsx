@@ -1,4 +1,6 @@
 import type { ComponentProps, ReactElement } from "react";
+import { primaryButton } from "./button.css.ts";
+import { label } from "./control.css.ts";
 import { Icon } from "./icon.tsx";
 
 /** The one primary action of a page. */
@@ -12,9 +14,9 @@ export function Button({
 	readonly children: string;
 }): ReactElement {
 	return (
-		<button onClick={onPress} type="button">
+		<button className={primaryButton} onClick={onPress} type="button">
 			<Icon name={icon} />
-			<span>{children}</span>
+			<span className={label}>{children}</span>
 		</button>
 	);
 }
