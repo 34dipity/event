@@ -16,3 +16,7 @@ function errorsWith(library: string, project: string): string {
 test("the domain compiles with the library of ES2022", () => {
 	strictEqual(errorsWith("es2022", "packages/domain"), "");
 });
+
+test("the application compiles with the library of ES2022", () => {
+	strictEqual(errorsWith("es2022", "packages/application"), "");
+});
