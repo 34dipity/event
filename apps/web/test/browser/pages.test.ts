@@ -319,6 +319,25 @@ test("a click on the navigation fades to the page that it opens", async () => {
 	);
 });
 
+test("a visitor who prefers less motion meets the next page without a fade", async () => {
+	const read = async (browser: Browser): Promise<unknown> => {
+		const motion = { reducedMotion: "reduce" } as const;
+		await using page = await visitPage(browser, origin, motion);
+		await recordFades(page);
+		await page.click('header a[href="/about"]');
+		const { marked, focused } = await arrival(page, "サイトについて | event");
+		return { marked, focused, fades: await finishedFades(page) };
+	};
+	deepStrictEqual(
+		await inEveryEngine(read),
+		alike({
+			marked: ["a サイトについて"],
+			focused: "h1 サイトについて",
+			fades: [],
+		}),
+	);
+});
+
 test("a step back to an unknown address shows its page in the same document", async () => {
 	const read = async (browser: Browser): Promise<unknown> => {
 		const address = new URL("/nowhere", origin).href;

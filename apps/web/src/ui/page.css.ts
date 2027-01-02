@@ -9,11 +9,11 @@ export const page = style({
 	paddingBlock: `${token("space-4")} ${token("space-12")}`,
 	paddingInline: margin,
 	containerType: "inline-size",
-	viewTransitionName: "page",
 	"@media": {
 		[WIDE]: {
 			paddingBlock: `${token("space-12")} ${token("space-16")}`,
 		},
+		"(prefers-reduced-motion: no-preference)": { viewTransitionName: "page" },
 	},
 });
 
