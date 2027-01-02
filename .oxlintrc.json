@@ -54,7 +54,10 @@
 			}
 		},
 		{
-			"files": ["packages/domain/src/brand.ts"],
+			"files": [
+				"packages/adapters/src/file-path.ts",
+				"packages/domain/src/brand.ts"
+			],
 			"rules": {
 				"typescript/consistent-type-assertions": "off",
 				"typescript/no-unsafe-type-assertion": "off"
