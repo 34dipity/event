@@ -3,6 +3,7 @@ import { test } from "node:test";
 import type { Browser, Page } from "playwright-core";
 import { serveBuiltSite } from "../build/built-site.ts";
 import { alike, byEngine, inEveryEngine } from "./browsers.ts";
+import { finishedFades, recordFades } from "./fades.ts";
 import { findings } from "./findings.ts";
 import { looks } from "./looks.ts";
 import { gaps, places } from "./places.ts";
@@ -283,6 +284,33 @@ test("a click on a link of the site moves the focus to the title of its page", a
 		await inEveryEngine(read),
 		alike({
 			title: "サイトについて | event",
+			marked: ["a サイトについて"],
+			focused: "h1 サイトについて",
+			scrolled: 0,
+			kept: true,
+		}),
+	);
+});
+
+test("a click on the navigation fades to the page that it opens", async () => {
+	const title = "サイトについて | event";
+	const read = async (browser: Browser): Promise<unknown> => {
+		const motion = { reducedMotion: "no-preference" } as const;
+		await using page = await visitPage(browser, origin, motion);
+		await recordFades(page);
+		await page.click('header a[href="/about"]');
+		await arrival(page, title);
+		const fades = await finishedFades(page);
+		return { fades, ...(await arrival(page, title)) };
+	};
+	deepStrictEqual(
+		await inEveryEngine(read),
+		alike({
+			fades: [
+				"::view-transition-new(page) for 100 ms",
+				"::view-transition-old(page) for 100 ms",
+			],
+			title,
 			marked: ["a サイトについて"],
 			focused: "h1 サイトについて",
 			scrolled: 0,

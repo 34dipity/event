@@ -1,4 +1,4 @@
-import { style } from "@vanilla-extract/css";
+import { globalStyle, style } from "@vanilla-extract/css";
 import { margin } from "./margin.css.ts";
 import { token } from "./tokens.ts";
 import { WIDE } from "./wide.ts";
@@ -9,11 +9,19 @@ export const page = style({
 	paddingBlock: `${token("space-4")} ${token("space-12")}`,
 	paddingInline: margin,
 	containerType: "inline-size",
+	viewTransitionName: "page",
 	"@media": {
 		[WIDE]: {
 			paddingBlock: `${token("space-12")} ${token("space-16")}`,
 		},
 	},
+});
+
+globalStyle(":root", { viewTransitionName: "none" });
+
+globalStyle("::view-transition-group(page)", {
+	animationName: "none",
+	animationDuration: "0.1s",
 });
 
 export const columns = style({
