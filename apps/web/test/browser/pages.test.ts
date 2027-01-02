@@ -2,6 +2,7 @@ import { deepStrictEqual, match, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import type { Browser, Page } from "playwright-core";
 import { serveBuiltSite } from "../build/built-site.ts";
+import { baselineBrowser } from "./baseline-browser.ts";
 import { alike, byEngine, inEveryEngine } from "./browsers.ts";
 import { cramped } from "./cramped.ts";
 import { finishedFades, recordFades } from "./fades.ts";
@@ -9,6 +10,7 @@ import { findings } from "./findings.ts";
 import { looks } from "./looks.ts";
 import { gaps, places } from "./places.ts";
 import { arrival, tab, visitPage } from "./visit.ts";
+import { watch } from "./watched-page.ts";
 
 const origin = await serveBuiltSite();
 
@@ -41,13 +43,14 @@ test("each part of the site has no finding in the light and the dark scheme", as
 	);
 });
 
+const STATUS_REPORT =
+	"Failed to load resource: the server responded with a status of 404 (Not Found)";
+
 test("the page for an unknown address has no finding but the report of its status", async () => {
-	const report =
-		"Failed to load resource: the server responded with a status of 404 (Not Found)";
 	deepStrictEqual(
 		await inEveryEngine((browser) => visits(browser, "/nowhere")),
 		byEngine((name) => {
-			const errors = name === "firefox" ? [] : [report];
+			const errors = name === "firefox" ? [] : [STATUS_REPORT];
 			return { light: { ...CLEAN, errors }, dark: { ...CLEAN, errors } };
 		}),
 	);
@@ -804,6 +807,75 @@ test("the first page fits a narrow screen and enlarges its title on a wide one",
 		alike({
 			narrow: { title: "28px", fits: true },
 			wide: { title: "36px", fits: true },
+		}),
+	);
+});
+
+test("each page has no further finding in a baseline browser", async () => {
+	const visit = (browser: Browser, path: string): Promise<unknown> =>
+		findings(baselineBrowser(browser), new URL(path, origin).href);
+	deepStrictEqual(
+		await inEveryEngine(async (browser) => ({
+			events: await visit(browser, "/"),
+			coverage: await visit(browser, "/coverage"),
+			about: await visit(browser, "/about"),
+			unknown: await visit(browser, "/nowhere"),
+		})),
+		byEngine((name) => {
+			const errors = name === "firefox" ? [] : [STATUS_REPORT];
+			const unknown = { ...CLEAN, errors };
+			return { events: CLEAN, coverage: CLEAN, about: CLEAN, unknown };
+		}),
+	);
+});
+
+test("each link opens its page in a baseline browser", async () => {
+	const read = async (browser: Browser): Promise<unknown> => {
+		const address = new URL("/nowhere", origin).href;
+		await using page = await visitPage(baselineBrowser(browser), address);
+		const { foreign, errors } = await watch(page.context(), origin);
+		await page.click("main a");
+		const events = await arrival(page, "イベントを探す | event");
+		await page.goBack();
+		const unknown = await arrival(page, "ページが見つかりません | event");
+		await page.click('header a[href="/coverage"]');
+		const coverage = await arrival(page, "収録範囲 | event");
+		await page.click('footer a[href="/about"]');
+		const about = await arrival(page, "サイトについて | event");
+		const opened = [events, unknown, coverage, about];
+		const pages = opened.map(({ focused, kept }) => [focused, kept]);
+		return { foreign, errors, pages };
+	};
+	deepStrictEqual(
+		await inEveryEngine(read),
+		alike({
+			foreign: [],
+			errors: [],
+			pages: [
+				["h1 イベントを探す", true],
+				["h1 ページが見つかりません", true],
+				["h1 収録範囲", true],
+				["h1 サイトについて", true],
+			],
+		}),
+	);
+});
+
+test("the page for a failure leads on in a baseline browser", async () => {
+	const read = async (browser: Browser): Promise<unknown> => {
+		await using page = await visitPage(baselineBrowser(browser), origin);
+		const failure = await openFailure(page);
+		await page.unroute(SCRIPT_OF_ABOUT);
+		await page.click("main button");
+		const { title, kept } = await arrival(page, "サイトについて | event");
+		return { failure: failure.focused, title, kept };
+	};
+	deepStrictEqual(
+		await inEveryEngine(read),
+		alike({
+			failure: "h1 ページを表示できませんでした",
+			title: "サイトについて | event",
+			kept: false,
 		}),
 	);
 });
