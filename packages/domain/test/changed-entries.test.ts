@@ -1,8 +1,37 @@
-import { deepStrictEqual, ok } from "node:assert/strict";
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import * as domain from "../src/index.ts";
-import { at, between, day, hours, STATUSES, span } from "./schedule-values.ts";
+import {
+	at,
+	between,
+	day,
+	hours,
+	known,
+	STATUSES,
+	span,
+} from "./schedule-values.ts";
 import { event, lasting, listed, once, shown } from "./view-values.ts";
+
+function listOf(words: string): domain.Dated {
+	const shows = words.split(" ").map((word) => {
+		const [, on, letter = "", hour] = /^(\d+)(\w)@?(\d+)?$/.exec(word) ?? [];
+		const status = known(STATUSES.find((each) => each.startsWith(letter)));
+		const start = hour === undefined ? undefined : at(Number(hour));
+		return once(Number(on), { start, status });
+	});
+	return listed(...shows);
+}
+
+function wordsOf(
+	entries: readonly domain.DayEntry<domain.Scheduled>[],
+): string {
+	const words = entries.map(({ day: on, rank, lastDay, status }) => {
+		const last = rank === "run" ? `-${lastDay}` : "";
+		const start = typeof rank === "number" ? `@${rank / 60}` : "";
+		return `${on}${last}${status.charAt(0)}${start}`;
+	});
+	return words.join(" ");
+}
 
 test("changedEntries lists each cancelled or postponed occurrence", () => {
 	ok("changedEntries" in domain);
@@ -20,11 +49,9 @@ test("changedEntries lists each cancelled or postponed occurrence", () => {
 
 test("changedEntries lists a cancelled occurrence only inside the range", () => {
 	ok("changedEntries" in domain);
-	const days = [20_829, 20_830, 20_832, 20_833];
-	const held = days.map((on) => once(on, { status: "cancelled" }));
-	const fair = event("a", listed(...held));
-	const entries = domain.changedEntries([fair], between(20_830, 20_832));
-	deepStrictEqual(shown(entries), ["20830 unstated a", "20832 unstated a"]);
+	const fair = event("a", listOf("9c 10s 11c 12s 13c 14s 15c"));
+	const entries = domain.changedEntries([fair], between(11, 13));
+	strictEqual(wordsOf(entries), "11c 13c");
 });
 
 test("changedEntries orders like the daily view", () => {
@@ -84,7 +111,7 @@ test("changedEntries judges the end of each occurrence alone", () => {
 	deepStrictEqual(ended, [true, false, false, false]);
 	const range = between(20_820, 20_830);
 	const entries = domain.changedEntries([event("a", whole)], range);
-	deepStrictEqual(shown(entries), ["20813 unstated a"]);
+	strictEqual(wordsOf(entries), "20813p");
 });
 
 test("changedEntries lists each changed day of a shorter span", () => {
