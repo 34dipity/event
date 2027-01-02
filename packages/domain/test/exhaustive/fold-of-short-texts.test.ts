@@ -10,7 +10,8 @@ const LETTERS: ReadonlyMap<string, string> = new Map([
 	["1", "1"],
 	["C", "c"],
 ]);
-const SIGNS = [...LETTERS.keys(), ACCENT, VOICED_MARK, "-", "ー", "+", "★"];
+const OTHER_SIGNS = [ACCENT, VOICED_MARK, "ヽ", "-", "ー", "+", "★"];
+const SIGNS = [...LETTERS.keys(), ...OTHER_SIGNS];
 
 function texts(length: number): string[] {
 	return length === 0
@@ -30,6 +31,8 @@ function groupsOf(text: string): string[] {
 			groups.push(last);
 		} else if (sign === VOICED_MARK) {
 			groups.push(last + sign);
+		} else if (sign === "ヽ") {
+			groups.push(last, last[0] === "カ" ? "カ" : "★");
 		} else {
 			groups.push(last, sign);
 		}
@@ -57,7 +60,7 @@ function foldOf(groups: readonly string[], place: number): string {
 test("foldedText agrees with a model of groups on every short text", () => {
 	ok("foldedText" in domain);
 	const written = [0, 1, 2, 3, 4, 5].flatMap(texts);
-	strictEqual(written.length, 111_111);
+	strictEqual(written.length, 177_156);
 	const wrong = written.filter((text) => {
 		const groups = groupsOf(text);
 		const folds = groups.map((_, place) => foldOf(groups, place));

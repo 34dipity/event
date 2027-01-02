@@ -36,7 +36,7 @@ test("the built page links a style sheet with both color schemes", async () => {
 	const sheet = await fetch(new URL(href, origin));
 	strictEqual(sheet.status, 200);
 	const rules = await sheet.text();
-	match(rules, /^:root\{[^}]*--color-paper:#fff;/);
+	match(rules, /(?<!\{):root\{[^}]*--color-paper:#fff;/);
 	match(
 		rules,
 		/@media \(prefers-color-scheme:dark\)\{:root\{[^}]*--color-paper:#000;/,

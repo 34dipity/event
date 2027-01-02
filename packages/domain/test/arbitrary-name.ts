@@ -4,6 +4,7 @@ import {
 	integer,
 	oneof,
 	string,
+	tuple,
 } from "fast-check";
 
 const LATIN_AND_ACCENTS = [0x0020, 0x036f] as const;
@@ -31,14 +32,25 @@ const BLOCKS = [
 	SELECTORS,
 	FULL_AND_HALF_WIDTH,
 ];
-const FREQUENT = Array.from("カかﾞ゛髙齋1C-ーｰ〜+#★™ \u3000\n\u3099\u0301");
+const FREQUENT = Array.from("カかﾞ゛ゝヾ髙齋1C-ーｰ〜+#★™ \u3000\n\u3099\u0301");
 
 const anySign = oneof(
 	...BLOCKS.map(([min, max]) =>
 		integer({ min, max }).map((point) => String.fromCodePoint(point)),
 	),
 );
-const sign = oneof(anySign, constantFrom(...FREQUENT));
+const kana = integer({ min: 0x3041, max: 0x30fa }).map((point) =>
+	String.fromCodePoint(point),
+);
+const iterationMarks = string({
+	unit: constantFrom("ゝ", "ゞ", "ヽ", "ヾ"),
+	minLength: 1,
+	maxLength: 2,
+});
+const repeatedKana = tuple(kana, iterationMarks).map(
+	([letter, marks]) => letter + marks,
+);
+const sign = oneof(anySign, constantFrom(...FREQUENT), repeatedKana);
 
 export const writtenNames: Arbitrary<string> = string({
 	unit: sign,

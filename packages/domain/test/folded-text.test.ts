@@ -52,7 +52,7 @@ test("foldedText gives a katakana the form of its hiragana", () => {
 		["ダヂヅデドバビブベボ", "だぢづでどばびぶべぼ"],
 		["パピプペポヴカ\u309A", "ぱぴぷぺぽゔか\u309A"],
 		["ﾎｼｿﾞﾗﾊﾟﾝﾀﾞ㌔㋐", "ほしぞらぱんだきろあ"],
-		["ヽヾ𛄢", "ゝゞ𛄟"],
+		["ヽヾ𛄢", "𛄟"],
 		["ほしゾラの市", "ほしぞらの市"],
 	];
 	for (const [text, fold] of folds) {
@@ -87,6 +87,57 @@ test("foldedText gives an old kana the form of its modern kana", () => {
 		["ヸヹヺ", "い\u3099え\u3099お\u3099"],
 		["ヱヴリデヰ", "えゔりでい"],
 		["ﾎｼｦみる", "ほしおみる"],
+	];
+	for (const [text, fold] of folds) {
+		strictEqual(domain.foldedText(text), fold);
+	}
+});
+
+test("foldedText writes an iteration mark as the kana that it repeats", () => {
+	ok("foldedText" in domain);
+	const folds: [text: string, fold: string][] = [
+		["みすゞ", "みすず"],
+		["こゝろ", "こころ"],
+		["づゝ", "づつ"],
+		["ばゞ", "ばば"],
+		["イスヾ", "いすず"],
+		["ｽヽﾞ", "すず"],
+		["は\u3099ヽ\u309A", "ばぱ"],
+		["ソヽラゞ", "そそらら\u3099"],
+		["ッヽヰゝ㋐ゝ", "つついいああ"],
+		["𛀚ゝ𛄢ヽ", "𛀚𛀚𛄟𛄟"],
+		["すゝゝゝ", "すすすす"],
+		["すゞゝす\u3099ゝゞ", "すずすずすず"],
+		["こゝろのすゝき", "こころのすすき"],
+		["すゝーのほゞ－", "すす-のほぼ-"],
+		["か\uFE00ゝ", "かか"],
+		["はゝ\u309Aゝ", "はぱは"],
+		["かゝ\uFE00ゝ", "かかか"],
+	];
+	for (const [text, fold] of folds) {
+		strictEqual(domain.foldedText(text), fold);
+	}
+});
+
+test("foldedText drops an iteration mark without a kana directly before it", () => {
+	ok("foldedText" in domain);
+	const folds: [text: string, fold: string][] = [
+		["ゝ", ""],
+		["ゝろ", "ろ"],
+		["ゞゝろ", "ろ"],
+		["カ！ゝ", "か"],
+		["カ！ゝゞ", "か"],
+		["カ\u200Bゝ", "か"],
+		["カ ゞ", "か"],
+		["カーゞ", "か-"],
+		["すゝ ゝ", "すす"],
+		["すゝ！ゞ", "すす"],
+		["星ゞ", "星"],
+		["Ａヽ", "a"],
+		["𛀀ヽ", "𛀀"],
+		["ゝー", ""],
+		["1ゝ-2", "12"],
+		["Cゝ+", "c"],
 	];
 	for (const [text, fold] of folds) {
 		strictEqual(domain.foldedText(text), fold);
@@ -159,7 +210,9 @@ test("foldedText writes each dash behind a kana as the sign of a long vowel", ()
 		strictEqual(domain.foldedText(`スタ${dash}の市`), "すた-の市");
 		strictEqual(domain.foldedText(`ソラガ${dash}`), "そらが-");
 		strictEqual(domain.foldedText(`か\u309A${dash}`), "か\u309A-");
-		strictEqual(domain.foldedText(`ミスヾ${dash}`), "みすゞ-");
+		strictEqual(domain.foldedText(`ミスヾ${dash}`), "みすず-");
+		strictEqual(domain.foldedText(`𛀚${dash}`), "𛀚-");
+		strictEqual(domain.foldedText(`か\uFE00${dash}`), "か-");
 	}
 });
 
@@ -175,6 +228,7 @@ test("foldedText drops a dash behind another sign and a wave behind a kana", () 
 		["ソラ～ホシ~", "そらほし"],
 		["ソラ〰ー", "そら"],
 		["ソラ゠ホシ", "そらほし"],
+		["𛀀ー", "𛀀"],
 	];
 	for (const [text, fold] of folds) {
 		strictEqual(domain.foldedText(text), fold);
