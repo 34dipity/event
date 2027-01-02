@@ -33,8 +33,17 @@ function setting(...names: readonly string[]): unknown {
 	return names.reduce<unknown>(field, JSON.parse(text));
 }
 
-test("the campaign mutates every source file of every package", () => {
+test("the campaign mutates the sources that the report check expects", () => {
 	deepStrictEqual(setting("mutate"), [CAMPAIGN]);
+});
+
+test("the campaign leaves out the samples and no other source", () => {
+	const sourcesOf = (name: string): string[] =>
+		globSync(`packages/${name}/src/**/*.ts`, { cwd: root });
+	const samples = sourcesOf("samples");
+	ok(samples.length > 0);
+	const covered = [...globSync(CAMPAIGN, { cwd: root }), ...samples];
+	deepStrictEqual(covered.sort(), sourcesOf("*").sort());
 });
 
 test("the campaign runs every fast test except those of the compiler", () => {

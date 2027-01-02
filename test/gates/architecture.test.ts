@@ -12,7 +12,7 @@ function cruisePlantedDefects(): string {
 		cwd: plantedDefects,
 		encoding: "utf8",
 	});
-	strictEqual(cruise.status, 3, cruise.stderr);
+	strictEqual(cruise.status, 4, cruise.stderr);
 	return cruise.stdout;
 }
 
@@ -35,5 +35,12 @@ test("the dependency rules reject an import that does not resolve", () => {
 	match(
 		cruisePlantedDefects(),
 		/no-unresolvable-imports: packages\/domain\/src\/imports-undeclared-package\.ts → @event\/adapters/,
+	);
+});
+
+test("the dependency rules reject a source that imports the samples", () => {
+	match(
+		cruisePlantedDefects(),
+		/samples-stay-out-of-every-source: packages\/adapters\/src\/imports-samples\.ts → packages\/samples\/src\/index\.ts/,
 	);
 });

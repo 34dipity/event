@@ -1,4 +1,5 @@
 export { bookingMarkerText, bookingText } from "./booking-text.ts";
+export { type CatalogFiles, catalogFiles } from "./catalog-files.ts";
 export { type CategoryLabels, categoryLabels } from "./category-labels.ts";
 export {
 	changeText,
@@ -16,6 +17,7 @@ export { readAreaTable } from "./official-areas.ts";
 export { readPublicHolidays } from "./official-holidays.ts";
 export { periodText, periodTextWithYear } from "./period-text.ts";
 export { type PlaceParts, placeParts } from "./place-parts.ts";
+export { POINTER_PATH } from "./pointer.ts";
 export { priceSummaryText } from "./price-text.ts";
 export {
 	cancelledDaysText,
@@ -23,4 +25,6 @@ export {
 	specialHoursTexts,
 } from "./span-text.ts";
 export { statusText } from "./status-text.ts";
+export { storedCatalog } from "./stored-catalog.ts";
+export type { ReadFile } from "./stored-file.ts";
 export { systemClock } from "./system-clock.ts";
