@@ -141,7 +141,7 @@ export function changedLines(
 	{ event, days, run, stretches }: ListedDays,
 	range: domain.DayRange,
 ): string[] {
-	const waits = (held: domain.OpenDay, status: domain.Status): boolean =>
+	const waits = (held: domain.OpenDay, status = held.status): boolean =>
 		status === "postponed" &&
 		held.day < range.first &&
 		!domain.hasEnded(endingOf(event, held), range.first);
@@ -150,8 +150,14 @@ export function changedLines(
 		const isShown = days.some(liesIn(range)) || isAwaited;
 		return isShown ? lineOver(event, run.status, days) : [];
 	}
-	return stretches
-		.flat()
-		.filter((each) => liesIn(range)(each) || waits(each, each.status))
-		.map((each) => lineOf(event, each));
+	const isBefore = ({ day, status }: domain.OpenDay): boolean =>
+		status === "postponed" && day < range.first;
+	return stretches.flatMap((stretch) => {
+		const left = stretch.filter((each) => !isBefore(each) || waits(each));
+		const seen = left.filter((each) => liesIn(range)(each) || isBefore(each));
+		const isJoined = new Set(left.map(({ day }) => day)).size > 1;
+		return isJoined && event.schedule.kind === "dated"
+			? seen.slice(0, 1).flatMap(({ status }) => lineOver(event, status, left))
+			: seen.map((each) => lineOf(event, each));
+	});
 }

@@ -47,6 +47,27 @@ test("changedEntries lists each cancelled or postponed occurrence", () => {
 	]);
 });
 
+test("changedEntries joins neighboring days of one status", () => {
+	ok("changedEntries" in domain);
+	const cases: [shows: string, entries: string][] = [
+		["10c 11c 12s 13c", "10-11c 13c"],
+		["10c@13 10s@18 11c", "10c@13 11c"],
+		["10s@9 10c@13 11c", "10c@13 11c"],
+		["10c@13 10c@18", "10c@13 10c@18"],
+		["10c 11p", "10c 11p"],
+		["10c@13 10c@18 15c", "10-15c"],
+		["10c 11c@9 11p 12p", "10c 11c@9 11p 12p"],
+		["9p 10p 11p 12p 13c", "9-12p 13c"],
+		["10c 11r 12c 14c", "10c 12-14c"],
+		["9m 10c 11p 12c", "10c 11p 12c"],
+	];
+	for (const [shows, entries] of cases) {
+		const fair = event("a", listOf(shows));
+		const found = domain.changedEntries([fair], between(9, 15));
+		strictEqual(wordsOf(found), entries);
+	}
+});
+
 test("changedEntries lists a cancelled occurrence only inside the range", () => {
 	ok("changedEntries" in domain);
 	const fair = event("a", listOf("9c 10s 11c 12s 13c 14s 15c"));
@@ -111,7 +132,7 @@ test("changedEntries judges the end of each occurrence alone", () => {
 	deepStrictEqual(ended, [true, false, false, false]);
 	const range = between(20_820, 20_830);
 	const entries = domain.changedEntries([event("a", whole)], range);
-	strictEqual(wordsOf(entries), "20813p");
+	strictEqual(wordsOf(entries), "20813-20850p");
 });
 
 test("changedEntries lists each changed day of a shorter span", () => {
