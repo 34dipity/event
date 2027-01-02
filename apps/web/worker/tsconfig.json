@@ -1,6 +1,10 @@
 {
 	"extends": "../../../tsconfig.base.json",
-	"compilerOptions": { "rootDir": ".." },
+	"compilerOptions": {
+		"target": "ES2024",
+		"lib": ["ES2024"],
+		"rootDir": ".."
+	},
 	"include": [
 		"**/*.ts",
 		"../.cloudflare/types/index.d.ts",
